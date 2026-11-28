@@ -10,7 +10,9 @@
   font-size: var(--text-h1);
 }
 
+/* Note under the full-width warn button, centred to match it. */
 .hint {
+  text-align: center;
   font-size: var(--text-caption);
   color: var(--color-text-faint);
   font-weight: 400;

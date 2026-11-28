@@ -17,9 +17,10 @@
   font-weight: 700;
 }
 
+/* Big number and its caption, centred on each other. */
 .stat {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
 }
 

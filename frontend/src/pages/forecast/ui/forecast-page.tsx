@@ -89,7 +89,6 @@ function ForecastPanel({
         </Stat>
         <Button
           variant="hostile"
-          compact
           onClick={() => void copy(warningText(sim, scenarios))}
           aria-describedby="warn-hint"
         >
