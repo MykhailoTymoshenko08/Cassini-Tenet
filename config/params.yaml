@@ -1,0 +1,160 @@
+# Defaults from docs/context.md, Section 4A.
+# Values marked [A] are engineering assumptions; only these (and mixture weights/ranges)
+# may be tuned by F3 calibration.
+
+aoi:                      # Lithuania + Belarus launch belt + margins
+  lon_min: 22.5
+  lon_max: 28.5
+  lat_min: 53.0
+  lat_max: 56.5
+
+crs:
+  metric: "EPSG:3346"     # LKS-94, for metric work
+  export: "EPSG:4326"     # GeoJSON export
+
+timezone: "Europe/Vilnius"
+
+grid:
+  balloon_cell_km: 1
+  drone_cell_m: 250
+
+# --- Balloons -----------------------------------------------------------------
+balloon:
+  n_runs_ui: 1000
+  n_runs_validation: 5000
+  dt_s: 30
+  integrator: rk2         # midpoint
+
+  launch:
+    dist_km:              # km inside BY, perpendicular to the LT-BY border
+      - {weight: 0.7, uniform: [5, 40]}
+      - {weight: 0.3, uniform: [0, 5]}
+    along_border_lon: [23.5, 27.0]   # [A]; replaced by F4 hotspot prior when available
+    time_local: ["18:00", "03:00"]   # uniform, Europe/Vilnius
+
+  ascent_rate_ms: {mean: 5.0, std: 1.0, clip: [3, 7]}
+
+  cruise_alt_km:
+    - {name: low,     weight: 0.5, uniform: [1.5, 4.5]}
+    - {name: high,    weight: 0.4, uniform: [4.5, 11]}
+    - {name: extreme, weight: 0.1, uniform: [11, 13]}
+  cruise_alt_jitter:      # [A] random walk, imitates remote altitude control
+    step_m: 200
+    interval_min: 10
+
+  landing_mode:           # [A]
+    controlled: 0.6
+    passive: 0.4
+
+  controlled:             # [A] descent trigger driven by pickup_score raster
+    check_interval_s: 60
+    max_inland_km: 150
+    target_mean_flight_in_lt_h: [1, 2]
+    descent_rate_ms: [3, 6]          # uniform, venting
+
+  passive:
+    float_duration_h: [0.5, 4]       # [A] uniform, after reaching cruise altitude
+    descent_rate_ms: [6, 12]         # uniform average
+
+  wind:
+    ens_members: 51                  # control + 50 perturbed
+    deterministic_noise_sigma_ms: 2.5
+    deterministic_noise_corr_h: 1
+
+  sanity:
+    max_horizontal_speed_ms: 70      # flag runs above this (wind-data bug)
+
+# --- Drones -------------------------------------------------------------------
+drone:
+  range_prior:            # [A] P ∝ exp(-d / mean_km), hard cap
+    mean_km: 3
+    cap_km: 15
+  landcover:              # [A] CORINE classes
+    forest_edge: 1.0
+    forest_edge_buffer_m: 100
+    agricultural: 0.7
+    pasture: 0.6
+    urban: -1.0
+    water: -.inf
+  minor_road:             # [A] OSM tertiary/unclassified/track
+    best_range_m: [50, 500]
+    best_score: 1.0
+    zero_at_m: 2000
+    primary_or_closer_than_m: 20
+    primary_or_close_score: -0.5
+  settlement:             # [A]
+    near_m: 300
+    near_score: -1.0
+    far_m: 1000
+    far_score: 0.3
+  border_infra:           # [A] patrol roads, posts
+    within_m: 300
+    score: -0.5
+  slope:
+    max_deg: 10
+    penalty: -0.5
+  historical_kde:
+    weight: 1.0
+    min_finds: 20
+  weather_gate:           # [A]
+    calm_wind_ms: 8
+    calm_precip_mmh: 0.5
+    calm_p: 1.0
+    moderate_wind_ms: 12
+    moderate_p: 0.5
+    bad_p: 0.1
+  weights: {}             # per-feature w_i in sigmoid(Σ w_i·f_i); default 1.0
+
+# --- Interception -------------------------------------------------------------
+interception:
+  n_patrols: 6                       # [A]
+  dispatch_delay_min: 5              # [A]
+  road_speeds_kmh:                   # [A]
+    motorway: 110
+    trunk: 90
+    primary: 80
+    secondary: 70
+    tertiary: 60
+    unclassified: 40
+    residential: 40
+    track: 20
+  walk_last_leg:                     # [A]
+    speed_kmh: 4
+    max_km: 1
+  helper_time_min: [10, 45]          # [A] uniform, landing to pickup
+  current_interception_rate: 0.33    # VSAT estimate
+  profitability_threshold: 0.33      # interception above ~33-40% hurts smugglers
+
+# --- Wind data ----------------------------------------------------------------
+era5:
+  pressure_levels_dataset: reanalysis-era5-pressure-levels
+  single_levels_dataset: reanalysis-era5-single-levels
+  pressure_variables: [u_component_of_wind, v_component_of_wind, geopotential]
+  single_variables:
+    - 10m_u_component_of_wind
+    - 10m_v_component_of_wind
+    - 100m_u_component_of_wind
+    - 100m_v_component_of_wind
+    - total_precipitation
+  levels_hpa: [1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650,
+               600, 550, 500, 450, 400, 350, 300, 250, 225, 200, 175, 150]
+  area_nwse: [56.5, 22.5, 53.0, 28.5]
+  window_local: ["18:00", "08:00"]   # previous day 18:00 to 08:00
+
+ecmwf_open:
+  levels_hpa: [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150]
+  params: [u, v, gh]
+  surface_params: ["10u", "10v", "100u", "100v", tp]
+
+demo_nights:              # date of the evening the night starts
+  - "2025-10-03"
+  - "2025-10-21"
+  - "2025-10-26"
+  - "2025-11-28"
+  - "2026-01-27"
+
+paths:
+  data: data
+  wind_cache: data/wind
+  rasters: data/rasters
+  finds: data/history/finds.csv
