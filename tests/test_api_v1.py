@@ -775,6 +775,9 @@ def test_examples_up_to_date_and_valid():
         "simulate": s.SimulationResponse, "assimilate": s.AssimilationResponse,
         "plan": s.PlanResponse, "backtrack": s.BacktrackResponse,
         "finds": s.FindsResponse, "validate": s.ValidationResponse,
+        "finds_report_gnss": s.FieldFindResponse, "finds_report_map_click": s.FieldFindResponse,
+        "finds_field_report": s.FindsResponse, "find_detail": s.FindDetailResponse,
+        "launch_stats": s.LaunchStatsResponse,
         "error_404": s.ErrorResponse, "error_422": s.ErrorResponse,
     }  # fmt: skip
     current = build_examples()

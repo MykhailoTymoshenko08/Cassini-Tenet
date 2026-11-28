@@ -2832,60 +2832,63 @@
                 [25.17437, 54.3809],
                 [25.17354, 54.38055],
                 [25.17263, 54.38083],
-                [25.17208, 54.38052],
+                [25.1718, 54.38047],
                 [25.17089, 54.38075],
-                [25.17005, 54.3804],
+                [25.16977, 54.38042],
                 [25.16914, 54.38068],
                 [25.16751, 54.37978],
                 [25.16659, 54.38006],
                 [25.16548, 54.37972],
                 [25.16485, 54.37998],
-                [25.16245, 54.37836],
-                [25.16306, 54.37787],
-                [25.16257, 54.37734],
+                [25.16164, 54.37781],
                 [25.16311, 54.37702],
                 [25.1627, 54.37632],
                 [25.16331, 54.37584],
                 [25.16283, 54.37531],
-                [25.16438, 54.37435],
+                [25.1643, 54.37451],
                 [25.16389, 54.37382],
-                [25.16447, 54.37317],
+                [25.1645, 54.37333],
                 [25.16402, 54.3728],
                 [25.16549, 54.37201],
                 [25.16508, 54.37131],
                 [25.16749, 54.37005],
                 [25.16712, 54.36933],
+                [25.17398, 54.36587],
+                [25.1742, 54.3654],
+                [25.17379, 54.36501],
+                [25.17467, 54.36458],
+                [25.17522, 54.36489],
+                [25.17603, 54.36483],
                 [25.19317, 54.35618],
                 [25.19434, 54.3565],
                 [25.19683, 54.3553],
-                [25.19739, 54.35561],
+                [25.19766, 54.35565],
                 [25.19857, 54.35537],
-                [25.19941, 54.35573],
+                [25.19969, 54.35571],
                 [25.20032, 54.35545],
                 [25.20353, 54.35762],
                 [25.20299, 54.35794],
                 [25.2034, 54.35863],
                 [25.20279, 54.35912],
                 [25.20408, 54.3602],
-                [25.20355, 54.36052],
+                [25.20347, 54.36068],
                 [25.20396, 54.36121],
                 [25.20335, 54.3617],
                 [25.20383, 54.36223],
                 [25.20325, 54.36288],
                 [25.2037, 54.36325],
                 [25.2013, 54.36451],
-                [25.20171, 54.36521],
-                [25.19855, 54.36681],
-                [25.19833, 54.36727],
+                [25.20167, 54.36524],
+                [25.19837, 54.36694],
                 [25.19878, 54.36764],
                 [25.19637, 54.3689],
                 [25.19678, 54.3696],
-                [25.19621, 54.37025],
-                [25.19746, 54.37116],
-                [25.19693, 54.37148],
+                [25.19617, 54.37008],
+                [25.19666, 54.37062],
+                [25.19608, 54.37127],
                 [25.19734, 54.37218],
-                [25.19672, 54.37266],
-                [25.19721, 54.3732],
+                [25.19587, 54.37297],
+                [25.19627, 54.37367],
                 [25.18788, 54.3779]
               ]
             ]
@@ -2906,8 +2909,8 @@
                 [25.18906, 54.38022],
                 [25.18475, 54.38235],
                 [25.18358, 54.38203],
-                [25.18015, 54.38371],
-                [25.17903, 54.38337],
+                [25.17927, 54.38416],
+                [25.1781, 54.38384],
                 [25.1756, 54.38504],
                 [25.17477, 54.38469],
                 [25.17292, 54.38544],
@@ -2932,10 +2935,10 @@
                 [25.14961, 54.37624],
                 [25.15291, 54.37454],
                 [25.15254, 54.37381],
-                [25.15958, 54.37022],
-                [25.15922, 54.3695],
-                [25.19181, 54.35306],
-                [25.19298, 54.35338],
+                [25.15865, 54.37069],
+                [25.15828, 54.36997],
+                [25.19274, 54.35259],
+                [25.19392, 54.35291],
                 [25.19547, 54.35217],
                 [25.19659, 54.35251],
                 [25.19815, 54.35177],
@@ -2968,13 +2971,13 @@
                 [25.21148, 54.36409],
                 [25.20907, 54.36535],
                 [25.20948, 54.36605],
-                [25.20794, 54.36701],
+                [25.20801, 54.36684],
                 [25.20842, 54.36754],
-                [25.20785, 54.36819],
+                [25.20781, 54.36802],
                 [25.20829, 54.36855],
                 [25.20683, 54.36935],
                 [25.20723, 54.37004],
-                [25.20569, 54.371],
+                [25.20576, 54.37084],
                 [25.20617, 54.37153],
                 [25.20283, 54.37327],
                 [25.2032, 54.37399],
@@ -2984,7 +2987,7 @@
           },
           "properties": {
             "level": 0.8,
-            "area_km2": 9.4
+            "area_km2": 9.42
           }
         },
         {
@@ -2994,17 +2997,16 @@
             "type": "Polygon",
             "coordinates": [
               [
-                [25.2066, 54.37513],
-                [25.19359, 54.3817],
-                [25.19298, 54.38141],
-                [25.19217, 54.38147],
+                [25.1926, 54.38219],
+                [25.19205, 54.38188],
+                [25.19123, 54.38194],
                 [25.1853, 54.38493],
                 [25.1847, 54.38463],
                 [25.18388, 54.38469],
                 [25.17795, 54.38768],
                 [25.17735, 54.38739],
                 [25.17653, 54.38745],
-                [25.17153, 54.38996],
+                [25.17148, 54.38998],
                 [25.17036, 54.38964],
                 [25.16787, 54.39085],
                 [25.16704, 54.39049],
@@ -3013,24 +3015,26 @@
                 [25.16251, 54.39164],
                 [25.16139, 54.39131],
                 [25.1589, 54.39251],
-                [25.15778, 54.39217],
+                [25.15835, 54.3922],
+                [25.15753, 54.39226],
                 [25.15528, 54.39338],
-                [25.15417, 54.39304],
+                [25.15445, 54.39302],
                 [25.15261, 54.39377],
                 [25.15178, 54.39342],
                 [25.15086, 54.3937],
                 [25.14975, 54.39336],
                 [25.14912, 54.39362],
-                [25.14675, 54.39203],
-                [25.14729, 54.39134],
+                [25.14671, 54.392],
+                [25.14725, 54.39168],
+                [25.14715, 54.3912],
                 [25.14361, 54.3888],
                 [25.14423, 54.38831],
                 [25.14294, 54.38723],
                 [25.14351, 54.38658],
                 [25.14226, 54.38567],
                 [25.14283, 54.38502],
-                [25.13999, 54.38305],
-                [25.14054, 54.38236],
+                [25.13916, 54.38247],
+                [25.13977, 54.38199],
                 [25.13848, 54.38091],
                 [25.13909, 54.38042],
                 [25.13861, 54.37989],
@@ -3045,11 +3049,10 @@
                 [25.16565, 54.36244],
                 [25.16587, 54.36198],
                 [25.16542, 54.36161],
-                [25.16858, 54.36001],
-                [25.1688, 54.35955],
+                [25.16876, 54.35988],
                 [25.16836, 54.35918],
-                [25.17076, 54.35792],
-                [25.17039, 54.3572],
+                [25.16982, 54.35839],
+                [25.16946, 54.35767],
                 [25.17869, 54.35301],
                 [25.17986, 54.35333],
                 [25.18235, 54.35212],
@@ -3101,24 +3104,25 @@
                 [25.22869, 54.35545],
                 [25.22909, 54.35614],
                 [25.22755, 54.3571],
-                [25.22803, 54.35763],
-                [25.22746, 54.35829],
+                [25.22965, 54.35872],
+                [25.22904, 54.35921],
                 [25.22952, 54.35974],
                 [25.21516, 54.36701],
                 [25.21494, 54.36747],
                 [25.21539, 54.36783],
                 [25.21299, 54.3691],
                 [25.21339, 54.36979],
-                [25.21006, 54.37153],
-                [25.21043, 54.37225],
-                [25.20619, 54.37443],
-                [25.2066, 54.37513]
+                [25.21099, 54.37106],
+                [25.2114, 54.37175],
+                [25.20713, 54.37396],
+                [25.2075, 54.37469],
+                [25.1926, 54.38219]
               ]
             ]
           },
           "properties": {
             "level": 0.95,
-            "area_km2": 17.19
+            "area_km2": 17.23
           }
         }
       ]
@@ -3629,7 +3633,7 @@
             "coordinates": [25.18435, 54.37111]
           },
           "properties": {
-            "intensity": 0.8454
+            "intensity": 0.8453
           }
         },
         {
@@ -3882,7 +3886,7 @@
             "coordinates": [25.1841, 54.37315]
           },
           "properties": {
-            "intensity": 0.7537
+            "intensity": 0.7536
           }
         },
         {
@@ -4003,7 +4007,7 @@
             "coordinates": [25.18784, 54.37126]
           },
           "properties": {
-            "intensity": 0.7119
+            "intensity": 0.7118
           }
         },
         {
@@ -4058,7 +4062,7 @@
             "coordinates": [25.18971, 54.37032]
           },
           "properties": {
-            "intensity": 0.6868
+            "intensity": 0.6867
           }
         },
         {
@@ -4091,7 +4095,7 @@
             "coordinates": [25.18384, 54.37518]
           },
           "properties": {
-            "intensity": 0.6793
+            "intensity": 0.6791
           }
         },
         {
@@ -4102,7 +4106,7 @@
             "coordinates": [25.18197, 54.37612]
           },
           "properties": {
-            "intensity": 0.679
+            "intensity": 0.6788
           }
         },
         {
@@ -4179,7 +4183,7 @@
             "coordinates": [25.18571, 54.37424]
           },
           "properties": {
-            "intensity": 0.6695
+            "intensity": 0.6692
           }
         },
         {
@@ -4190,7 +4194,7 @@
             "coordinates": [25.1801, 54.37707]
           },
           "properties": {
-            "intensity": 0.6674
+            "intensity": 0.6673
           }
         },
         {
@@ -4300,7 +4304,7 @@
             "coordinates": [25.18758, 54.3733]
           },
           "properties": {
-            "intensity": 0.6518
+            "intensity": 0.6515
           }
         },
         {
@@ -4344,7 +4348,7 @@
             "coordinates": [25.19344, 54.36843]
           },
           "properties": {
-            "intensity": 0.6431
+            "intensity": 0.643
           }
         },
         {
@@ -4410,7 +4414,7 @@
             "coordinates": [25.18945, 54.37235]
           },
           "properties": {
-            "intensity": 0.6291
+            "intensity": 0.6287
           }
         },
         {
@@ -4432,7 +4436,7 @@
             "coordinates": [25.19531, 54.36749]
           },
           "properties": {
-            "intensity": 0.6244
+            "intensity": 0.6243
           }
         },
         {
@@ -4451,10 +4455,10 @@
           "id": 120,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18733, 54.37533]
+            "coordinates": [25.18546, 54.37627]
           },
           "properties": {
-            "intensity": 0.618
+            "intensity": 0.617
           }
         },
         {
@@ -4462,10 +4466,10 @@
           "id": 121,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18546, 54.37627]
+            "coordinates": [25.18733, 54.37533]
           },
           "properties": {
-            "intensity": 0.6178
+            "intensity": 0.6169
           }
         },
         {
@@ -4487,7 +4491,7 @@
             "coordinates": [25.1892, 54.37439]
           },
           "properties": {
-            "intensity": 0.6109
+            "intensity": 0.6095
           }
         },
         {
@@ -4498,7 +4502,7 @@
             "coordinates": [25.18359, 54.37722]
           },
           "properties": {
-            "intensity": 0.6097
+            "intensity": 0.6092
           }
         },
         {
@@ -4520,7 +4524,7 @@
             "coordinates": [25.19718, 54.36655]
           },
           "properties": {
-            "intensity": 0.605
+            "intensity": 0.6049
           }
         },
         {
@@ -4542,7 +4546,7 @@
             "coordinates": [25.19132, 54.37141]
           },
           "properties": {
-            "intensity": 0.6044
+            "intensity": 0.604
           }
         },
         {
@@ -4561,10 +4565,10 @@
           "id": 130,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19107, 54.37345]
+            "coordinates": [25.20142, 54.36059]
           },
           "properties": {
-            "intensity": 0.5972
+            "intensity": 0.5964
           }
         },
         {
@@ -4572,10 +4576,10 @@
           "id": 131,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20142, 54.36059]
+            "coordinates": [25.19107, 54.37345]
           },
           "properties": {
-            "intensity": 0.5964
+            "intensity": 0.5955
           }
         },
         {
@@ -4597,7 +4601,7 @@
             "coordinates": [25.18172, 54.37816]
           },
           "properties": {
-            "intensity": 0.5933
+            "intensity": 0.593
           }
         },
         {
@@ -4641,7 +4645,7 @@
             "coordinates": [25.19905, 54.36561]
           },
           "properties": {
-            "intensity": 0.5823
+            "intensity": 0.5822
           }
         },
         {
@@ -4663,7 +4667,7 @@
             "coordinates": [25.19319, 54.37047]
           },
           "properties": {
-            "intensity": 0.58
+            "intensity": 0.5795
           }
         },
         {
@@ -4674,7 +4678,7 @@
             "coordinates": [25.19293, 54.3725]
           },
           "properties": {
-            "intensity": 0.5776
+            "intensity": 0.5758
           }
         },
         {
@@ -4693,28 +4697,6 @@
           "id": 142,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19081, 54.37548]
-          },
-          "properties": {
-            "intensity": 0.5731
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 143,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19268, 54.37454]
-          },
-          "properties": {
-            "intensity": 0.5709
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 144,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.16455, 54.37538]
           },
           "properties": {
@@ -4723,7 +4705,18 @@
         },
         {
           "type": "Feature",
-          "id": 145,
+          "id": 143,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19081, 54.37548]
+          },
+          "properties": {
+            "intensity": 0.5694
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 144,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1745, 54.3799]
@@ -4734,13 +4727,24 @@
         },
         {
           "type": "Feature",
-          "id": 146,
+          "id": 145,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17985, 54.3791]
           },
           "properties": {
-            "intensity": 0.5682
+            "intensity": 0.568
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 146,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19268, 54.37454]
+          },
+          "properties": {
+            "intensity": 0.5665
           }
         },
         {
@@ -4762,7 +4766,7 @@
             "coordinates": [25.18894, 54.37642]
           },
           "properties": {
-            "intensity": 0.5655
+            "intensity": 0.5627
           }
         },
         {
@@ -4770,26 +4774,15 @@
           "id": 149,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19455, 54.37359]
+            "coordinates": [25.19506, 54.36953]
           },
           "properties": {
-            "intensity": 0.5578
+            "intensity": 0.5563
           }
         },
         {
           "type": "Feature",
           "id": 150,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19506, 54.36953]
-          },
-          "properties": {
-            "intensity": 0.5568
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 151,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20092, 54.36466]
@@ -4800,13 +4793,24 @@
         },
         {
           "type": "Feature",
+          "id": 151,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19455, 54.37359]
+          },
+          "properties": {
+            "intensity": 0.553
+          }
+        },
+        {
+          "type": "Feature",
           "id": 152,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1948, 54.37156]
           },
           "properties": {
-            "intensity": 0.5528
+            "intensity": 0.5509
           }
         },
         {
@@ -4817,7 +4821,7 @@
             "coordinates": [25.18707, 54.37736]
           },
           "properties": {
-            "intensity": 0.5497
+            "intensity": 0.5476
           }
         },
         {
@@ -4891,10 +4895,10 @@
           "id": 160,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19693, 54.36858]
+            "coordinates": [25.17798, 54.38004]
           },
           "properties": {
-            "intensity": 0.5345
+            "intensity": 0.5343
           }
         },
         {
@@ -4902,10 +4906,10 @@
           "id": 161,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.17798, 54.38004]
+            "coordinates": [25.19693, 54.36858]
           },
           "properties": {
-            "intensity": 0.5344
+            "intensity": 0.5341
           }
         },
         {
@@ -4916,7 +4920,7 @@
             "coordinates": [25.19642, 54.37265]
           },
           "properties": {
-            "intensity": 0.5335
+            "intensity": 0.5286
           }
         },
         {
@@ -4927,7 +4931,7 @@
             "coordinates": [25.1852, 54.37831]
           },
           "properties": {
-            "intensity": 0.5269
+            "intensity": 0.5256
           }
         },
         {
@@ -4946,10 +4950,10 @@
           "id": 165,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19667, 54.37062]
+            "coordinates": [25.17263, 54.38084]
           },
           "properties": {
-            "intensity": 0.5233
+            "intensity": 0.5216
           }
         },
         {
@@ -4957,7 +4961,7 @@
           "id": 166,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.17263, 54.38084]
+            "coordinates": [25.19667, 54.37062]
           },
           "properties": {
             "intensity": 0.5216
@@ -5037,7 +5041,7 @@
             "coordinates": [25.1988, 54.36764]
           },
           "properties": {
-            "intensity": 0.5119
+            "intensity": 0.5116
           }
         },
         {
@@ -5059,7 +5063,7 @@
             "coordinates": [25.18333, 54.37925]
           },
           "properties": {
-            "intensity": 0.4985
+            "intensity": 0.4976
           }
         },
         {
@@ -5070,7 +5074,7 @@
             "coordinates": [25.19829, 54.37171]
           },
           "properties": {
-            "intensity": 0.4985
+            "intensity": 0.4938
           }
         },
         {
@@ -5092,7 +5096,7 @@
             "coordinates": [25.17611, 54.38099]
           },
           "properties": {
-            "intensity": 0.493
+            "intensity": 0.4929
           }
         },
         {
@@ -5114,7 +5118,7 @@
             "coordinates": [25.19854, 54.36967]
           },
           "properties": {
-            "intensity": 0.4899
+            "intensity": 0.4883
           }
         },
         {
@@ -5136,7 +5140,7 @@
             "coordinates": [25.20066, 54.3667]
           },
           "properties": {
-            "intensity": 0.4874
+            "intensity": 0.4872
           }
         },
         {
@@ -5177,7 +5181,7 @@
           "id": 186,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.1943, 54.37563]
+            "coordinates": [25.1728, 54.36551]
           },
           "properties": {
             "intensity": 0.4764
@@ -5188,26 +5192,15 @@
           "id": 187,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.1728, 54.36551]
+            "coordinates": [25.20465, 54.36278]
           },
           "properties": {
-            "intensity": 0.4764
+            "intensity": 0.4758
           }
         },
         {
           "type": "Feature",
           "id": 188,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20465, 54.36278]
-          },
-          "properties": {
-            "intensity": 0.4759
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 189,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16081, 54.37727]
@@ -5218,7 +5211,7 @@
         },
         {
           "type": "Feature",
-          "id": 190,
+          "id": 189,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17654, 54.36362]
@@ -5229,7 +5222,7 @@
         },
         {
           "type": "Feature",
-          "id": 191,
+          "id": 190,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17076, 54.38178]
@@ -5240,29 +5233,18 @@
         },
         {
           "type": "Feature",
+          "id": 191,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.1943, 54.37563]
+          },
+          "properties": {
+            "intensity": 0.4702
+          }
+        },
+        {
+          "type": "Feature",
           "id": 192,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19243, 54.37657]
-          },
-          "properties": {
-            "intensity": 0.4712
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 193,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19616, 54.37468]
-          },
-          "properties": {
-            "intensity": 0.4694
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 194,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16056, 54.3793]
@@ -5273,7 +5255,7 @@
         },
         {
           "type": "Feature",
-          "id": 195,
+          "id": 193,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17093, 54.36645]
@@ -5284,7 +5266,18 @@
         },
         {
           "type": "Feature",
-          "id": 196,
+          "id": 194,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19243, 54.37657]
+          },
+          "properties": {
+            "intensity": 0.466
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 195,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1784, 54.36268]
@@ -5295,18 +5288,18 @@
         },
         {
           "type": "Feature",
-          "id": 197,
+          "id": 196,
           "geometry": {
             "type": "Point",
             "coordinates": [25.18147, 54.38019]
           },
           "properties": {
-            "intensity": 0.465
+            "intensity": 0.4645
           }
         },
         {
           "type": "Feature",
-          "id": 198,
+          "id": 197,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16217, 54.38039]
@@ -5317,7 +5310,7 @@
         },
         {
           "type": "Feature",
-          "id": 199,
+          "id": 198,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16727, 54.38163]
@@ -5328,13 +5321,24 @@
         },
         {
           "type": "Feature",
+          "id": 199,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19616, 54.37468]
+          },
+          "properties": {
+            "intensity": 0.4627
+          }
+        },
+        {
+          "type": "Feature",
           "id": 200,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20253, 54.36575]
           },
           "properties": {
-            "intensity": 0.4597
+            "intensity": 0.4595
           }
         },
         {
@@ -5353,28 +5357,6 @@
           "id": 202,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19056, 54.37751]
-          },
-          "properties": {
-            "intensity": 0.4556
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 203,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20016, 54.37076]
-          },
-          "properties": {
-            "intensity": 0.4545
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 204,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.18214, 54.3608]
           },
           "properties": {
@@ -5383,18 +5365,7 @@
         },
         {
           "type": "Feature",
-          "id": 205,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20041, 54.36873]
-          },
-          "properties": {
-            "intensity": 0.4532
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 206,
+          "id": 203,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2038, 54.35558]
@@ -5405,7 +5376,29 @@
         },
         {
           "type": "Feature",
-          "id": 207,
+          "id": 204,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20041, 54.36873]
+          },
+          "properties": {
+            "intensity": 0.452
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 205,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19056, 54.37751]
+          },
+          "properties": {
+            "intensity": 0.4516
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 206,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20516, 54.35871]
@@ -5416,13 +5409,24 @@
         },
         {
           "type": "Feature",
-          "id": 208,
+          "id": 207,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16906, 54.36739]
           },
           "properties": {
             "intensity": 0.4514
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 208,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20016, 54.37076]
+          },
+          "properties": {
+            "intensity": 0.4504
           }
         },
         {
@@ -5441,17 +5445,6 @@
           "id": 210,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19803, 54.37374]
-          },
-          "properties": {
-            "intensity": 0.4496
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 211,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.1632, 54.37225]
           },
           "properties": {
@@ -5460,7 +5453,7 @@
         },
         {
           "type": "Feature",
-          "id": 212,
+          "id": 211,
           "geometry": {
             "type": "Point",
             "coordinates": [25.18588, 54.35891]
@@ -5471,7 +5464,7 @@
         },
         {
           "type": "Feature",
-          "id": 213,
+          "id": 212,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16107, 54.37523]
@@ -5482,13 +5475,24 @@
         },
         {
           "type": "Feature",
-          "id": 214,
+          "id": 213,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17424, 54.38193]
           },
           "properties": {
             "intensity": 0.4459
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 214,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19803, 54.37374]
+          },
+          "properties": {
+            "intensity": 0.4427
           }
         },
         {
@@ -5540,10 +5544,10 @@
           "id": 219,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18869, 54.37846]
+            "coordinates": [25.18962, 54.35702]
           },
           "properties": {
-            "intensity": 0.432
+            "intensity": 0.4313
           }
         },
         {
@@ -5551,10 +5555,10 @@
           "id": 220,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18962, 54.35702]
+            "coordinates": [25.18869, 54.37846]
           },
           "properties": {
-            "intensity": 0.4313
+            "intensity": 0.4291
           }
         },
         {
@@ -5576,7 +5580,7 @@
             "coordinates": [25.2044, 54.36481]
           },
           "properties": {
-            "intensity": 0.4275
+            "intensity": 0.4274
           }
         },
         {
@@ -5587,7 +5591,7 @@
             "coordinates": [25.1796, 54.38114]
           },
           "properties": {
-            "intensity": 0.427
+            "intensity": 0.4268
           }
         },
         {
@@ -5639,17 +5643,6 @@
           "id": 228,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.1999, 54.3728]
-          },
-          "properties": {
-            "intensity": 0.4175
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 229,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.1987, 54.35434]
           },
           "properties": {
@@ -5658,7 +5651,7 @@
         },
         {
           "type": "Feature",
-          "id": 230,
+          "id": 229,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20678, 54.3598]
@@ -5669,7 +5662,7 @@
         },
         {
           "type": "Feature",
-          "id": 231,
+          "id": 230,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1654, 54.38257]
@@ -5680,18 +5673,18 @@
         },
         {
           "type": "Feature",
-          "id": 232,
+          "id": 231,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20228, 54.36779]
           },
           "properties": {
-            "intensity": 0.4145
+            "intensity": 0.4136
           }
         },
         {
           "type": "Feature",
-          "id": 233,
+          "id": 232,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1592, 54.37617]
@@ -5702,7 +5695,7 @@
         },
         {
           "type": "Feature",
-          "id": 234,
+          "id": 233,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19148, 54.35608]
@@ -5713,10 +5706,21 @@
         },
         {
           "type": "Feature",
-          "id": 235,
+          "id": 234,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16133, 54.3732]
+          },
+          "properties": {
+            "intensity": 0.411
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 235,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.1999, 54.3728]
           },
           "properties": {
             "intensity": 0.411
@@ -5738,10 +5742,10 @@
           "id": 237,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20202, 54.36982]
+            "coordinates": [25.16532, 54.36928]
           },
           "properties": {
-            "intensity": 0.4044
+            "intensity": 0.402
           }
         },
         {
@@ -5749,10 +5753,10 @@
           "id": 238,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18682, 54.3794]
+            "coordinates": [25.20202, 54.36982]
           },
           "properties": {
-            "intensity": 0.4025
+            "intensity": 0.4011
           }
         },
         {
@@ -5760,10 +5764,10 @@
           "id": 239,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.16532, 54.36928]
+            "coordinates": [25.18682, 54.3794]
           },
           "properties": {
-            "intensity": 0.402
+            "intensity": 0.4006
           }
         },
         {
@@ -5818,7 +5822,7 @@
             "coordinates": [25.17773, 54.38208]
           },
           "properties": {
-            "intensity": 0.3851
+            "intensity": 0.385
           }
         },
         {
@@ -5881,10 +5885,10 @@
           "id": 250,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20177, 54.37186]
+            "coordinates": [25.16345, 54.37022]
           },
           "properties": {
-            "intensity": 0.375
+            "intensity": 0.3745
           }
         },
         {
@@ -5895,23 +5899,12 @@
             "coordinates": [25.20415, 54.36684]
           },
           "properties": {
-            "intensity": 0.3749
+            "intensity": 0.3742
           }
         },
         {
           "type": "Feature",
           "id": 252,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.16345, 54.37022]
-          },
-          "properties": {
-            "intensity": 0.3745
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 253,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20839, 54.36089]
@@ -5922,7 +5915,7 @@
         },
         {
           "type": "Feature",
-          "id": 254,
+          "id": 253,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20567, 54.35464]
@@ -5933,7 +5926,7 @@
         },
         {
           "type": "Feature",
-          "id": 255,
+          "id": 254,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16353, 54.38352]
@@ -5944,13 +5937,24 @@
         },
         {
           "type": "Feature",
+          "id": 255,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20177, 54.37186]
+          },
+          "properties": {
+            "intensity": 0.3693
+          }
+        },
+        {
+          "type": "Feature",
           "id": 256,
           "geometry": {
             "type": "Point",
             "coordinates": [25.18495, 54.38034]
           },
           "properties": {
-            "intensity": 0.3695
+            "intensity": 0.3683
           }
         },
         {
@@ -6024,17 +6028,6 @@
           "id": 263,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20389, 54.36888]
-          },
-          "properties": {
-            "intensity": 0.3517
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 264,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.20057, 54.3534]
           },
           "properties": {
@@ -6043,13 +6036,24 @@
         },
         {
           "type": "Feature",
-          "id": 265,
+          "id": 264,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1552, 54.38009]
           },
           "properties": {
             "intensity": 0.3495
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 265,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20389, 54.36888]
+          },
+          "properties": {
+            "intensity": 0.3493
           }
         },
         {
@@ -6115,7 +6119,7 @@
             "coordinates": [25.17586, 54.38302]
           },
           "properties": {
-            "intensity": 0.3407
+            "intensity": 0.3406
           }
         },
         {
@@ -6148,7 +6152,7 @@
             "coordinates": [25.20602, 54.3659]
           },
           "properties": {
-            "intensity": 0.3353
+            "intensity": 0.3349
           }
         },
         {
@@ -6170,7 +6174,7 @@
             "coordinates": [25.18308, 54.38128]
           },
           "properties": {
-            "intensity": 0.3345
+            "intensity": 0.3338
           }
         },
         {
@@ -6203,7 +6207,7 @@
             "coordinates": [25.20364, 54.37091]
           },
           "properties": {
-            "intensity": 0.3257
+            "intensity": 0.3211
           }
         },
         {
@@ -6233,17 +6237,6 @@
           "id": 282,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19591, 54.37672]
-          },
-          "properties": {
-            "intensity": 0.3144
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 283,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.2089, 54.35682]
           },
           "properties": {
@@ -6252,18 +6245,7 @@
         },
         {
           "type": "Feature",
-          "id": 284,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19778, 54.37578]
-          },
-          "properties": {
-            "intensity": 0.3123
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 285,
+          "id": 283,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15495, 54.38213]
@@ -6274,13 +6256,35 @@
         },
         {
           "type": "Feature",
-          "id": 286,
+          "id": 284,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15385, 54.37697]
           },
           "properties": {
             "intensity": 0.3114
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 285,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19591, 54.37672]
+          },
+          "properties": {
+            "intensity": 0.3113
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 286,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19778, 54.37578]
+          },
+          "properties": {
+            "intensity": 0.3088
           }
         },
         {
@@ -6310,17 +6314,6 @@
           "id": 289,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19404, 54.37766]
-          },
-          "properties": {
-            "intensity": 0.3077
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 290,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.17305, 54.36347]
           },
           "properties": {
@@ -6329,13 +6322,24 @@
         },
         {
           "type": "Feature",
-          "id": 291,
+          "id": 290,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16931, 54.36536]
           },
           "properties": {
             "intensity": 0.3058
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 291,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19404, 54.37766]
+          },
+          "properties": {
+            "intensity": 0.305
           }
         },
         {
@@ -6387,28 +6391,6 @@
           "id": 296,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19965, 54.37483]
-          },
-          "properties": {
-            "intensity": 0.3005
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 297,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20576, 54.36794]
-          },
-          "properties": {
-            "intensity": 0.3002
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 298,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.15656, 54.38322]
           },
           "properties": {
@@ -6417,7 +6399,7 @@
         },
         {
           "type": "Feature",
-          "id": 299,
+          "id": 297,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16745, 54.3663]
@@ -6428,18 +6410,7 @@
         },
         {
           "type": "Feature",
-          "id": 300,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.18121, 54.38223]
-          },
-          "properties": {
-            "intensity": 0.2987
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 301,
+          "id": 298,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20754, 54.3537]
@@ -6450,7 +6421,18 @@
         },
         {
           "type": "Feature",
-          "id": 302,
+          "id": 299,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20576, 54.36794]
+          },
+          "properties": {
+            "intensity": 0.2985
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 300,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19709, 54.35325]
@@ -6461,7 +6443,18 @@
         },
         {
           "type": "Feature",
-          "id": 303,
+          "id": 301,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.18121, 54.38223]
+          },
+          "properties": {
+            "intensity": 0.2983
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 302,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16328, 54.38555]
@@ -6472,13 +6465,24 @@
         },
         {
           "type": "Feature",
+          "id": 303,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19965, 54.37483]
+          },
+          "properties": {
+            "intensity": 0.297
+          }
+        },
+        {
+          "type": "Feature",
           "id": 304,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20788, 54.36496]
           },
           "properties": {
-            "intensity": 0.2967
+            "intensity": 0.2964
           }
         },
         {
@@ -6508,10 +6512,10 @@
           "id": 307,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19217, 54.3786]
+            "coordinates": [25.15597, 54.37399]
           },
           "properties": {
-            "intensity": 0.2935
+            "intensity": 0.2928
           }
         },
         {
@@ -6519,10 +6523,10 @@
           "id": 308,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.15597, 54.37399]
+            "coordinates": [25.19217, 54.3786]
           },
           "properties": {
-            "intensity": 0.2928
+            "intensity": 0.2915
           }
         },
         {
@@ -6629,17 +6633,6 @@
           "id": 318,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20152, 54.37389]
-          },
-          "properties": {
-            "intensity": 0.2793
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 319,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.18613, 54.35688]
           },
           "properties": {
@@ -6648,7 +6641,7 @@
         },
         {
           "type": "Feature",
-          "id": 320,
+          "id": 319,
           "geometry": {
             "type": "Point",
             "coordinates": [25.188, 54.35593]
@@ -6659,7 +6652,7 @@
         },
         {
           "type": "Feature",
-          "id": 321,
+          "id": 320,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1824, 54.35876]
@@ -6670,7 +6663,7 @@
         },
         {
           "type": "Feature",
-          "id": 322,
+          "id": 321,
           "geometry": {
             "type": "Point",
             "coordinates": [25.18426, 54.35782]
@@ -6681,7 +6674,7 @@
         },
         {
           "type": "Feature",
-          "id": 323,
+          "id": 322,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1541, 54.37493]
@@ -6692,7 +6685,7 @@
         },
         {
           "type": "Feature",
-          "id": 324,
+          "id": 323,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16371, 54.36819]
@@ -6703,13 +6696,24 @@
         },
         {
           "type": "Feature",
-          "id": 325,
+          "id": 324,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20915, 54.35479]
           },
           "properties": {
             "intensity": 0.2761
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 325,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20152, 54.37389]
+          },
+          "properties": {
+            "intensity": 0.276
           }
         },
         {
@@ -6728,10 +6732,10 @@
           "id": 327,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.1903, 54.37955]
+            "coordinates": [25.18987, 54.35499]
           },
           "properties": {
-            "intensity": 0.2738
+            "intensity": 0.2733
           }
         },
         {
@@ -6739,10 +6743,10 @@
           "id": 328,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20551, 54.36997]
+            "coordinates": [25.1903, 54.37955]
           },
           "properties": {
-            "intensity": 0.2738
+            "intensity": 0.2723
           }
         },
         {
@@ -6750,10 +6754,10 @@
           "id": 329,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18987, 54.35499]
+            "coordinates": [25.20551, 54.36997]
           },
           "properties": {
-            "intensity": 0.2733
+            "intensity": 0.2703
           }
         },
         {
@@ -6797,7 +6801,7 @@
             "coordinates": [25.17934, 54.38317]
           },
           "properties": {
-            "intensity": 0.2629
+            "intensity": 0.2628
           }
         },
         {
@@ -6830,7 +6834,7 @@
             "coordinates": [25.20975, 54.36402]
           },
           "properties": {
-            "intensity": 0.2596
+            "intensity": 0.2594
           }
         },
         {
@@ -6871,7 +6875,7 @@
           "id": 340,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20763, 54.36699]
+            "coordinates": [25.21076, 54.35588]
           },
           "properties": {
             "intensity": 0.253
@@ -6882,10 +6886,10 @@
           "id": 341,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.21076, 54.35588]
+            "coordinates": [25.17212, 54.38491]
           },
           "properties": {
-            "intensity": 0.253
+            "intensity": 0.2525
           }
         },
         {
@@ -6893,10 +6897,10 @@
           "id": 342,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.17212, 54.38491]
+            "coordinates": [25.20763, 54.36699]
           },
           "properties": {
-            "intensity": 0.2526
+            "intensity": 0.2519
           }
         },
         {
@@ -6929,23 +6933,12 @@
             "coordinates": [25.18843, 54.38049]
           },
           "properties": {
-            "intensity": 0.2504
+            "intensity": 0.2494
           }
         },
         {
           "type": "Feature",
           "id": 346,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20339, 54.37295]
-          },
-          "properties": {
-            "intensity": 0.2501
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 347,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15146, 54.38198]
@@ -6956,13 +6949,24 @@
         },
         {
           "type": "Feature",
-          "id": 348,
+          "id": 347,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15469, 54.38416]
           },
           "properties": {
             "intensity": 0.2478
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 348,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20339, 54.37295]
+          },
+          "properties": {
+            "intensity": 0.2472
           }
         },
         {
@@ -7105,7 +7109,7 @@
             "coordinates": [25.17747, 54.38411]
           },
           "properties": {
-            "intensity": 0.228
+            "intensity": 0.2279
           }
         },
         {
@@ -7138,7 +7142,7 @@
             "coordinates": [25.18656, 54.38143]
           },
           "properties": {
-            "intensity": 0.2251
+            "intensity": 0.2245
           }
         },
         {
@@ -7149,7 +7153,7 @@
             "coordinates": [25.21162, 54.36307]
           },
           "properties": {
-            "intensity": 0.2245
+            "intensity": 0.2244
           }
         },
         {
@@ -7160,7 +7164,7 @@
             "coordinates": [25.20738, 54.36903]
           },
           "properties": {
-            "intensity": 0.2237
+            "intensity": 0.2213
           }
         },
         {
@@ -7190,17 +7194,6 @@
           "id": 369,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20526, 54.372]
-          },
-          "properties": {
-            "intensity": 0.2153
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 370,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.21374, 54.3601]
           },
           "properties": {
@@ -7209,7 +7202,7 @@
         },
         {
           "type": "Feature",
-          "id": 371,
+          "id": 370,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17025, 54.38585]
@@ -7220,13 +7213,24 @@
         },
         {
           "type": "Feature",
+          "id": 371,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20526, 54.372]
+          },
+          "properties": {
+            "intensity": 0.2129
+          }
+        },
+        {
+          "type": "Feature",
           "id": 372,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.2095, 54.36605]
+            "coordinates": [25.19547, 54.35216]
           },
           "properties": {
-            "intensity": 0.2122
+            "intensity": 0.2118
           }
         },
         {
@@ -7234,10 +7238,10 @@
           "id": 373,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19547, 54.35216]
+            "coordinates": [25.2095, 54.36605]
           },
           "properties": {
-            "intensity": 0.2118
+            "intensity": 0.2115
           }
         },
         {
@@ -7355,17 +7359,6 @@
           "id": 384,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.1847, 54.38238]
-          },
-          "properties": {
-            "intensity": 0.1995
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 385,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.15444, 54.38619]
           },
           "properties": {
@@ -7374,13 +7367,24 @@
         },
         {
           "type": "Feature",
-          "id": 386,
+          "id": 385,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15767, 54.38838]
           },
           "properties": {
             "intensity": 0.1993
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 386,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.1847, 54.38238]
+          },
+          "properties": {
+            "intensity": 0.1991
           }
         },
         {
@@ -7402,7 +7406,7 @@
             "coordinates": [25.1756, 54.38505]
           },
           "properties": {
-            "intensity": 0.1948
+            "intensity": 0.1947
           }
         },
         {
@@ -7424,7 +7428,7 @@
             "coordinates": [25.21349, 54.36213]
           },
           "properties": {
-            "intensity": 0.1921
+            "intensity": 0.192
           }
         },
         {
@@ -7564,17 +7568,6 @@
           "id": 403,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20925, 54.36808]
-          },
-          "properties": {
-            "intensity": 0.1794
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 404,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.14798, 54.38183]
           },
           "properties": {
@@ -7583,7 +7576,7 @@
         },
         {
           "type": "Feature",
-          "id": 405,
+          "id": 404,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19734, 54.35122]
@@ -7594,18 +7587,7 @@
         },
         {
           "type": "Feature",
-          "id": 406,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.21137, 54.36511]
-          },
-          "properties": {
-            "intensity": 0.1785
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 407,
+          "id": 405,
           "geometry": {
             "type": "Point",
             "coordinates": [25.18639, 54.35484]
@@ -7616,18 +7598,29 @@
         },
         {
           "type": "Feature",
-          "id": 408,
+          "id": 406,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20712, 54.37106]
+            "coordinates": [25.21137, 54.36511]
           },
           "properties": {
-            "intensity": 0.1783
+            "intensity": 0.1782
           }
         },
         {
           "type": "Feature",
-          "id": 409,
+          "id": 407,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20925, 54.36808]
+          },
+          "properties": {
+            "intensity": 0.1779
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 408,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19012, 54.35296]
@@ -7638,7 +7631,7 @@
         },
         {
           "type": "Feature",
-          "id": 410,
+          "id": 409,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14662, 54.3787]
@@ -7649,7 +7642,7 @@
         },
         {
           "type": "Feature",
-          "id": 411,
+          "id": 410,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21561, 54.35915]
@@ -7660,7 +7653,7 @@
         },
         {
           "type": "Feature",
-          "id": 412,
+          "id": 411,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17518, 54.3605]
@@ -7671,10 +7664,21 @@
         },
         {
           "type": "Feature",
-          "id": 413,
+          "id": 412,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14875, 54.37573]
+          },
+          "properties": {
+            "intensity": 0.1766
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 413,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20712, 54.37106]
           },
           "properties": {
             "intensity": 0.1766
@@ -7710,7 +7714,7 @@
             "coordinates": [25.18283, 54.38332]
           },
           "properties": {
-            "intensity": 0.1746
+            "intensity": 0.1744
           }
         },
         {
@@ -7894,6 +7898,17 @@
           "id": 433,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.1994, 54.37687]
+          },
+          "properties": {
+            "intensity": 0.1612
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 434,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.15257, 54.38714]
           },
           "properties": {
@@ -7902,7 +7917,18 @@
         },
         {
           "type": "Feature",
-          "id": 434,
+          "id": 435,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19753, 54.37781]
+          },
+          "properties": {
+            "intensity": 0.1605
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 436,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14934, 54.38495]
@@ -7913,7 +7939,7 @@
         },
         {
           "type": "Feature",
-          "id": 435,
+          "id": 437,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15648, 54.36992]
@@ -7924,7 +7950,7 @@
         },
         {
           "type": "Feature",
-          "id": 436,
+          "id": 438,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15095, 54.38604]
@@ -7935,18 +7961,7 @@
         },
         {
           "type": "Feature",
-          "id": 437,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.1994, 54.37687]
-          },
-          "properties": {
-            "intensity": 0.1577
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 438,
+          "id": 439,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14688, 54.37667]
@@ -7957,18 +7972,18 @@
         },
         {
           "type": "Feature",
-          "id": 439,
+          "id": 440,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19753, 54.37781]
+            "coordinates": [25.20126, 54.37592]
           },
           "properties": {
-            "intensity": 0.1573
+            "intensity": 0.1564
           }
         },
         {
           "type": "Feature",
-          "id": 440,
+          "id": 441,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2145, 54.35399]
@@ -7979,7 +7994,18 @@
         },
         {
           "type": "Feature",
-          "id": 441,
+          "id": 442,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19566, 54.37875]
+          },
+          "properties": {
+            "intensity": 0.1551
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 443,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15928, 54.38947]
@@ -7990,18 +8016,7 @@
         },
         {
           "type": "Feature",
-          "id": 442,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20126, 54.37592]
-          },
-          "properties": {
-            "intensity": 0.1529
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 443,
+          "id": 444,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16651, 54.38773]
@@ -8012,21 +8027,10 @@
         },
         {
           "type": "Feature",
-          "id": 444,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19566, 54.37875]
-          },
-          "properties": {
-            "intensity": 0.1524
-          }
-        },
-        {
-          "type": "Feature",
           "id": 445,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.21323, 54.36416]
+            "coordinates": [25.15461, 54.37086]
           },
           "properties": {
             "intensity": 0.1518
@@ -8037,10 +8041,10 @@
           "id": 446,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.15461, 54.37086]
+            "coordinates": [25.21323, 54.36416]
           },
           "properties": {
-            "intensity": 0.1518
+            "intensity": 0.1517
           }
         },
         {
@@ -8062,7 +8066,7 @@
             "coordinates": [25.18096, 54.38426]
           },
           "properties": {
-            "intensity": 0.1514
+            "intensity": 0.1513
           }
         },
         {
@@ -8092,6 +8096,28 @@
           "id": 451,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.20313, 54.37498]
+          },
+          "properties": {
+            "intensity": 0.1462
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 452,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19379, 54.3797]
+          },
+          "properties": {
+            "intensity": 0.146
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 453,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.21748, 54.35821]
           },
           "properties": {
@@ -8100,7 +8126,7 @@
         },
         {
           "type": "Feature",
-          "id": 452,
+          "id": 454,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20804, 54.34963]
@@ -8111,7 +8137,7 @@
         },
         {
           "type": "Feature",
-          "id": 453,
+          "id": 455,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21611, 54.35508]
@@ -8122,7 +8148,7 @@
         },
         {
           "type": "Feature",
-          "id": 454,
+          "id": 456,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21152, 54.34978]
@@ -8133,7 +8159,7 @@
         },
         {
           "type": "Feature",
-          "id": 455,
+          "id": 457,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15274, 54.37181]
@@ -8144,18 +8170,7 @@
         },
         {
           "type": "Feature",
-          "id": 456,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19379, 54.3797]
-          },
-          "properties": {
-            "intensity": 0.144
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 457,
+          "id": 458,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19921, 54.35028]
@@ -8166,24 +8181,13 @@
         },
         {
           "type": "Feature",
-          "id": 458,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.21111, 54.36714]
-          },
-          "properties": {
-            "intensity": 0.1433
-          }
-        },
-        {
-          "type": "Feature",
           "id": 459,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20313, 54.37498]
+            "coordinates": [25.14475, 54.37964]
           },
           "properties": {
-            "intensity": 0.1429
+            "intensity": 0.1428
           }
         },
         {
@@ -8191,10 +8195,10 @@
           "id": 460,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20899, 54.37012]
+            "coordinates": [25.21111, 54.36714]
           },
           "properties": {
-            "intensity": 0.1428
+            "intensity": 0.1424
           }
         },
         {
@@ -8202,10 +8206,10 @@
           "id": 461,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.14475, 54.37964]
+            "coordinates": [25.20899, 54.37012]
           },
           "properties": {
-            "intensity": 0.1428
+            "intensity": 0.1416
           }
         },
         {
@@ -8290,6 +8294,17 @@
           "id": 469,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.19192, 54.38064]
+          },
+          "properties": {
+            "intensity": 0.1344
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 470,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.14611, 54.38277]
           },
           "properties": {
@@ -8298,7 +8313,7 @@
         },
         {
           "type": "Feature",
-          "id": 470,
+          "id": 471,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21475, 54.35196]
@@ -8309,18 +8324,18 @@
         },
         {
           "type": "Feature",
-          "id": 471,
+          "id": 472,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.19192, 54.38064]
+            "coordinates": [25.205, 54.37404]
           },
           "properties": {
-            "intensity": 0.1329
+            "intensity": 0.1311
           }
         },
         {
           "type": "Feature",
-          "id": 472,
+          "id": 473,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2151, 54.36322]
@@ -8331,7 +8346,7 @@
         },
         {
           "type": "Feature",
-          "id": 473,
+          "id": 474,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17909, 54.3852]
@@ -8342,7 +8357,7 @@
         },
         {
           "type": "Feature",
-          "id": 474,
+          "id": 475,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15741, 54.39041]
@@ -8353,7 +8368,7 @@
         },
         {
           "type": "Feature",
-          "id": 475,
+          "id": 476,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16464, 54.38868]
@@ -8364,7 +8379,7 @@
         },
         {
           "type": "Feature",
-          "id": 476,
+          "id": 477,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19573, 54.35013]
@@ -8375,24 +8390,13 @@
         },
         {
           "type": "Feature",
-          "id": 477,
+          "id": 478,
           "geometry": {
             "type": "Point",
             "coordinates": [25.149, 54.37369]
           },
           "properties": {
             "intensity": 0.1286
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 478,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.205, 54.37404]
-          },
-          "properties": {
-            "intensity": 0.1282
           }
         },
         {
@@ -8455,6 +8459,17 @@
           "id": 484,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.19005, 54.38158]
+          },
+          "properties": {
+            "intensity": 0.1212
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 485,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.21637, 54.35305]
           },
           "properties": {
@@ -8463,24 +8478,13 @@
         },
         {
           "type": "Feature",
-          "id": 485,
+          "id": 486,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14747, 54.38589]
           },
           "properties": {
             "intensity": 0.1205
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 486,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19005, 54.38158]
-          },
-          "properties": {
-            "intensity": 0.1202
           }
         },
         {
@@ -8535,7 +8539,7 @@
             "coordinates": [25.21298, 54.3662]
           },
           "properties": {
-            "intensity": 0.1163
+            "intensity": 0.1159
           }
         },
         {
@@ -8642,10 +8646,10 @@
           "id": 501,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18291, 54.35469]
+            "coordinates": [25.20687, 54.37309]
           },
           "properties": {
-            "intensity": 0.1125
+            "intensity": 0.1126
           }
         },
         {
@@ -8653,7 +8657,7 @@
           "id": 502,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18104, 54.35564]
+            "coordinates": [25.18291, 54.35469]
           },
           "properties": {
             "intensity": 0.1125
@@ -8664,6 +8668,17 @@
           "id": 503,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.18104, 54.35564]
+          },
+          "properties": {
+            "intensity": 0.1125
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 504,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.18664, 54.35281]
           },
           "properties": {
@@ -8672,24 +8687,13 @@
         },
         {
           "type": "Feature",
-          "id": 504,
+          "id": 505,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17722, 54.38615]
           },
           "properties": {
-            "intensity": 0.1122
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 505,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.21086, 54.36917]
-          },
-          "properties": {
-            "intensity": 0.1117
+            "intensity": 0.1121
           }
         },
         {
@@ -8730,10 +8734,10 @@
           "id": 509,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20108, 54.34933]
+            "coordinates": [25.21086, 54.36917]
           },
           "properties": {
-            "intensity": 0.1105
+            "intensity": 0.1109
           }
         },
         {
@@ -8741,10 +8745,10 @@
           "id": 510,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20687, 54.37309]
+            "coordinates": [25.20108, 54.34933]
           },
           "properties": {
-            "intensity": 0.1102
+            "intensity": 0.1105
           }
         },
         {
@@ -8843,7 +8847,7 @@
             "coordinates": [25.18818, 54.38252]
           },
           "properties": {
-            "intensity": 0.1068
+            "intensity": 0.1074
           }
         },
         {
@@ -8997,7 +9001,7 @@
             "coordinates": [25.21485, 54.36525]
           },
           "properties": {
-            "intensity": 0.0981
+            "intensity": 0.0979
           }
         },
         {
@@ -9041,7 +9045,7 @@
             "coordinates": [25.17535, 54.38709]
           },
           "properties": {
-            "intensity": 0.0968
+            "intensity": 0.0967
           }
         },
         {
@@ -9148,10 +9152,10 @@
           "id": 547,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20643, 54.34854]
+            "coordinates": [25.18631, 54.38347]
           },
           "properties": {
-            "intensity": 0.0939
+            "intensity": 0.094
           }
         },
         {
@@ -9159,10 +9163,10 @@
           "id": 548,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18631, 54.38347]
+            "coordinates": [25.20643, 54.34854]
           },
           "properties": {
-            "intensity": 0.0936
+            "intensity": 0.0939
           }
         },
         {
@@ -9192,6 +9196,17 @@
           "id": 551,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.20874, 54.37215]
+          },
+          "properties": {
+            "intensity": 0.0927
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 552,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.22283, 54.35741]
           },
           "properties": {
@@ -9200,7 +9215,7 @@
         },
         {
           "type": "Feature",
-          "id": 552,
+          "id": 553,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14721, 54.38793]
@@ -9211,7 +9226,7 @@
         },
         {
           "type": "Feature",
-          "id": 553,
+          "id": 554,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22333, 54.35335]
@@ -9222,24 +9237,13 @@
         },
         {
           "type": "Feature",
-          "id": 554,
+          "id": 555,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22071, 54.36039]
           },
           "properties": {
             "intensity": 0.0913
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 555,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20874, 54.37215]
-          },
-          "properties": {
-            "intensity": 0.0909
           }
         },
         {
@@ -9335,17 +9339,6 @@
           "id": 564,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.21273, 54.36823]
-          },
-          "properties": {
-            "intensity": 0.0873
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 565,
-          "geometry": {
-            "type": "Point",
             "coordinates": [25.14127, 54.37949]
           },
           "properties": {
@@ -9354,13 +9347,24 @@
         },
         {
           "type": "Feature",
+          "id": 565,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.21273, 54.36823]
+          },
+          "properties": {
+            "intensity": 0.0868
+          }
+        },
+        {
+          "type": "Feature",
           "id": 566,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.21672, 54.36431]
+            "coordinates": [25.14262, 54.38262]
           },
           "properties": {
-            "intensity": 0.0869
+            "intensity": 0.0868
           }
         },
         {
@@ -9368,7 +9372,7 @@
           "id": 567,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.14262, 54.38262]
+            "coordinates": [25.21672, 54.36431]
           },
           "properties": {
             "intensity": 0.0868
@@ -9459,7 +9463,7 @@
             "coordinates": [25.17348, 54.38803]
           },
           "properties": {
-            "intensity": 0.0842
+            "intensity": 0.0841
           }
         },
         {
@@ -9555,7 +9559,7 @@
           "id": 584,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20295, 54.34839]
+            "coordinates": [25.18444, 54.38441]
           },
           "properties": {
             "intensity": 0.0814
@@ -9566,10 +9570,10 @@
           "id": 585,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18444, 54.38441]
+            "coordinates": [25.20295, 54.34839]
           },
           "properties": {
-            "intensity": 0.0813
+            "intensity": 0.0814
           }
         },
         {
@@ -9745,7 +9749,7 @@
             "coordinates": [25.22045, 54.36242]
           },
           "properties": {
-            "intensity": 0.0768
+            "intensity": 0.0767
           }
         },
         {
@@ -9863,10 +9867,10 @@
           "id": 612,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.21364, 54.3468]
+            "coordinates": [25.21061, 54.37121]
           },
           "properties": {
-            "intensity": 0.0733
+            "intensity": 0.0735
           }
         },
         {
@@ -9874,7 +9878,7 @@
           "id": 613,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.23055, 54.35161]
+            "coordinates": [25.21364, 54.3468]
           },
           "properties": {
             "intensity": 0.0733
@@ -9885,6 +9889,17 @@
           "id": 614,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.23055, 54.35161]
+          },
+          "properties": {
+            "intensity": 0.0733
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 615,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.22086, 54.34506]
           },
           "properties": {
@@ -9893,7 +9908,7 @@
         },
         {
           "type": "Feature",
-          "id": 615,
+          "id": 616,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22197, 54.35022]
@@ -9904,21 +9919,10 @@
         },
         {
           "type": "Feature",
-          "id": 616,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.17008, 54.35926]
-          },
-          "properties": {
-            "intensity": 0.0722
-          }
-        },
-        {
-          "type": "Feature",
           "id": 617,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.21061, 54.37121]
+            "coordinates": [25.17008, 54.35926]
           },
           "properties": {
             "intensity": 0.0722
@@ -9984,10 +9988,10 @@
           "id": 623,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.2146, 54.36729]
+            "coordinates": [25.18257, 54.38535]
           },
           "properties": {
-            "intensity": 0.0704
+            "intensity": 0.0705
           }
         },
         {
@@ -9995,10 +9999,10 @@
           "id": 624,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18257, 54.38535]
+            "coordinates": [25.20829, 54.3476]
           },
           "properties": {
-            "intensity": 0.0704
+            "intensity": 0.0703
           }
         },
         {
@@ -10006,10 +10010,10 @@
           "id": 625,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.20829, 54.3476]
+            "coordinates": [25.2146, 54.36729]
           },
           "properties": {
-            "intensity": 0.0703
+            "intensity": 0.0702
           }
         },
         {
@@ -10171,6 +10175,17 @@
           "id": 640,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.20101, 54.37796]
+          },
+          "properties": {
+            "intensity": 0.066
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 641,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.1518, 54.39324]
           },
           "properties": {
@@ -10179,7 +10194,7 @@
         },
         {
           "type": "Feature",
-          "id": 641,
+          "id": 642,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22596, 54.3463]
@@ -10190,7 +10205,7 @@
         },
         {
           "type": "Feature",
-          "id": 642,
+          "id": 643,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2257, 54.34833]
@@ -10201,7 +10216,7 @@
         },
         {
           "type": "Feature",
-          "id": 643,
+          "id": 644,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16974, 54.38992]
@@ -10212,7 +10227,7 @@
         },
         {
           "type": "Feature",
-          "id": 644,
+          "id": 645,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17407, 54.35534]
@@ -10223,7 +10238,29 @@
         },
         {
           "type": "Feature",
-          "id": 645,
+          "id": 646,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20288, 54.37701]
+          },
+          "properties": {
+            "intensity": 0.0649
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 647,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19914, 54.3789]
+          },
+          "properties": {
+            "intensity": 0.0646
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 648,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1394, 54.38044]
@@ -10234,7 +10271,7 @@
         },
         {
           "type": "Feature",
-          "id": 646,
+          "id": 649,
           "geometry": {
             "type": "Point",
             "coordinates": [25.18503, 54.35172]
@@ -10245,7 +10282,7 @@
         },
         {
           "type": "Feature",
-          "id": 647,
+          "id": 650,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14237, 54.38465]
@@ -10256,7 +10293,7 @@
         },
         {
           "type": "Feature",
-          "id": 648,
+          "id": 651,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13965, 54.3784]
@@ -10267,7 +10304,7 @@
         },
         {
           "type": "Feature",
-          "id": 649,
+          "id": 652,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22919, 54.34848]
@@ -10278,7 +10315,7 @@
         },
         {
           "type": "Feature",
-          "id": 650,
+          "id": 653,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16821, 54.3602]
@@ -10289,7 +10326,7 @@
         },
         {
           "type": "Feature",
-          "id": 651,
+          "id": 654,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22621, 54.34427]
@@ -10300,7 +10337,7 @@
         },
         {
           "type": "Feature",
-          "id": 652,
+          "id": 655,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17594, 54.3544]
@@ -10311,7 +10348,7 @@
         },
         {
           "type": "Feature",
-          "id": 653,
+          "id": 656,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21551, 54.34586]
@@ -10322,7 +10359,7 @@
         },
         {
           "type": "Feature",
-          "id": 654,
+          "id": 657,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1722, 54.35628]
@@ -10333,7 +10370,7 @@
         },
         {
           "type": "Feature",
-          "id": 655,
+          "id": 658,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14373, 54.38778]
@@ -10344,7 +10381,7 @@
         },
         {
           "type": "Feature",
-          "id": 656,
+          "id": 659,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22792, 54.35865]
@@ -10355,7 +10392,7 @@
         },
         {
           "type": "Feature",
-          "id": 657,
+          "id": 660,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23242, 54.35066]
@@ -10366,7 +10403,7 @@
         },
         {
           "type": "Feature",
-          "id": 658,
+          "id": 661,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22818, 54.35662]
@@ -10377,7 +10414,7 @@
         },
         {
           "type": "Feature",
-          "id": 659,
+          "id": 662,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22757, 54.34739]
@@ -10388,7 +10425,7 @@
         },
         {
           "type": "Feature",
-          "id": 660,
+          "id": 663,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2258, 54.36163]
@@ -10399,7 +10436,7 @@
         },
         {
           "type": "Feature",
-          "id": 661,
+          "id": 664,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22767, 54.36069]
@@ -10410,29 +10447,51 @@
         },
         {
           "type": "Feature",
-          "id": 662,
+          "id": 665,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1807, 54.38629]
           },
           "properties": {
-            "intensity": 0.0614
+            "intensity": 0.0615
           }
         },
         {
           "type": "Feature",
-          "id": 663,
+          "id": 666,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19727, 54.37984]
+          },
+          "properties": {
+            "intensity": 0.0611
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 667,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20475, 54.37607]
+          },
+          "properties": {
+            "intensity": 0.061
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 668,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21647, 54.36635]
           },
           "properties": {
-            "intensity": 0.0606
+            "intensity": 0.0605
           }
         },
         {
           "type": "Feature",
-          "id": 664,
+          "id": 669,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22394, 54.36257]
@@ -10443,7 +10502,7 @@
         },
         {
           "type": "Feature",
-          "id": 665,
+          "id": 670,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22459, 54.34317]
@@ -10454,7 +10513,7 @@
         },
         {
           "type": "Feature",
-          "id": 666,
+          "id": 671,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22954, 54.35974]
@@ -10465,7 +10524,7 @@
         },
         {
           "type": "Feature",
-          "id": 667,
+          "id": 672,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13991, 54.37637]
@@ -10476,18 +10535,7 @@
         },
         {
           "type": "Feature",
-          "id": 668,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20101, 54.37796]
-          },
-          "properties": {
-            "intensity": 0.0592
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 669,
+          "id": 673,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22782, 54.34536]
@@ -10498,7 +10546,7 @@
         },
         {
           "type": "Feature",
-          "id": 670,
+          "id": 674,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1869, 54.35077]
@@ -10509,18 +10557,7 @@
         },
         {
           "type": "Feature",
-          "id": 671,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19914, 54.3789]
-          },
-          "properties": {
-            "intensity": 0.0584
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 672,
+          "id": 675,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22207, 54.36352]
@@ -10531,7 +10568,7 @@
         },
         {
           "type": "Feature",
-          "id": 673,
+          "id": 676,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23216, 54.3527]
@@ -10542,7 +10579,7 @@
         },
         {
           "type": "Feature",
-          "id": 674,
+          "id": 677,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14075, 54.38356]
@@ -10553,18 +10590,7 @@
         },
         {
           "type": "Feature",
-          "id": 675,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20288, 54.37701]
-          },
-          "properties": {
-            "intensity": 0.0579
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 676,
+          "id": 678,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20481, 54.34745]
@@ -10575,7 +10601,7 @@
         },
         {
           "type": "Feature",
-          "id": 677,
+          "id": 679,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14831, 54.39309]
@@ -10586,7 +10612,7 @@
         },
         {
           "type": "Feature",
-          "id": 678,
+          "id": 680,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17781, 54.35345]
@@ -10597,7 +10623,7 @@
         },
         {
           "type": "Feature",
-          "id": 679,
+          "id": 681,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23105, 54.34754]
@@ -10608,7 +10634,7 @@
         },
         {
           "type": "Feature",
-          "id": 680,
+          "id": 682,
           "geometry": {
             "type": "Point",
             "coordinates": [25.20133, 54.3473]
@@ -10619,7 +10645,7 @@
         },
         {
           "type": "Feature",
-          "id": 681,
+          "id": 683,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17033, 54.35722]
@@ -10630,7 +10656,7 @@
         },
         {
           "type": "Feature",
-          "id": 682,
+          "id": 684,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16251, 54.39165]
@@ -10641,32 +10667,10 @@
         },
         {
           "type": "Feature",
-          "id": 683,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.16787, 54.39086]
-          },
-          "properties": {
-            "intensity": 0.0569
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 684,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.23267, 54.34863]
-          },
-          "properties": {
-            "intensity": 0.0569
-          }
-        },
-        {
-          "type": "Feature",
           "id": 685,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.22979, 54.35771]
+            "coordinates": [25.21248, 54.37027]
           },
           "properties": {
             "intensity": 0.0569
@@ -10677,6 +10681,39 @@
           "id": 686,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.16787, 54.39086]
+          },
+          "properties": {
+            "intensity": 0.0569
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 687,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.23267, 54.34863]
+          },
+          "properties": {
+            "intensity": 0.0569
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 688,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.22979, 54.35771]
+          },
+          "properties": {
+            "intensity": 0.0569
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 689,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.21738, 54.34491]
           },
           "properties": {
@@ -10685,21 +10722,10 @@
         },
         {
           "type": "Feature",
-          "id": 687,
+          "id": 690,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21833, 54.3654]
-          },
-          "properties": {
-            "intensity": 0.0567
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 688,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.2202, 54.36446]
           },
           "properties": {
             "intensity": 0.0566
@@ -10707,7 +10733,18 @@
         },
         {
           "type": "Feature",
-          "id": 689,
+          "id": 691,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.2202, 54.36446]
+          },
+          "properties": {
+            "intensity": 0.0565
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 692,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22944, 54.34645]
@@ -10718,29 +10755,18 @@
         },
         {
           "type": "Feature",
-          "id": 690,
+          "id": 693,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.21248, 54.37027]
+            "coordinates": [25.1954, 54.38079]
           },
           "properties": {
-            "intensity": 0.0561
+            "intensity": 0.0563
           }
         },
         {
           "type": "Feature",
-          "id": 691,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19727, 54.37984]
-          },
-          "properties": {
-            "intensity": 0.056
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 692,
+          "id": 694,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16634, 54.36114]
@@ -10751,7 +10777,7 @@
         },
         {
           "type": "Feature",
-          "id": 693,
+          "id": 695,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23004, 54.35567]
@@ -10762,7 +10788,7 @@
         },
         {
           "type": "Feature",
-          "id": 694,
+          "id": 696,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23141, 54.3588]
@@ -10773,7 +10799,7 @@
         },
         {
           "type": "Feature",
-          "id": 695,
+          "id": 697,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1467, 54.392]
@@ -10784,29 +10810,29 @@
         },
         {
           "type": "Feature",
-          "id": 696,
+          "id": 698,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.20662, 54.37513]
+          },
+          "properties": {
+            "intensity": 0.0547
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 699,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17883, 54.38724]
           },
           "properties": {
-            "intensity": 0.0545
+            "intensity": 0.0546
           }
         },
         {
           "type": "Feature",
-          "id": 697,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20475, 54.37607]
-          },
-          "properties": {
-            "intensity": 0.0545
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 698,
+          "id": 700,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13914, 54.38247]
@@ -10817,7 +10843,7 @@
         },
         {
           "type": "Feature",
-          "id": 699,
+          "id": 701,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22808, 54.34332]
@@ -10828,7 +10854,7 @@
         },
         {
           "type": "Feature",
-          "id": 700,
+          "id": 702,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21016, 54.34665]
@@ -10839,7 +10865,7 @@
         },
         {
           "type": "Feature",
-          "id": 701,
+          "id": 703,
           "geometry": {
             "type": "Point",
             "coordinates": [25.18876, 54.34983]
@@ -10850,7 +10876,7 @@
         },
         {
           "type": "Feature",
-          "id": 702,
+          "id": 704,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15528, 54.39339]
@@ -10861,7 +10887,7 @@
         },
         {
           "type": "Feature",
-          "id": 703,
+          "id": 705,
           "geometry": {
             "type": "Point",
             "coordinates": [25.21925, 54.34397]
@@ -10872,18 +10898,7 @@
         },
         {
           "type": "Feature",
-          "id": 704,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.1954, 54.38079]
-          },
-          "properties": {
-            "intensity": 0.0523
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 705,
+          "id": 706,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14211, 54.38669]
@@ -10894,7 +10909,7 @@
         },
         {
           "type": "Feature",
-          "id": 706,
+          "id": 707,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19785, 54.34715]
@@ -10905,7 +10920,7 @@
         },
         {
           "type": "Feature",
-          "id": 707,
+          "id": 708,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13804, 54.37731]
@@ -10916,7 +10931,7 @@
         },
         {
           "type": "Feature",
-          "id": 708,
+          "id": 709,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22646, 54.34223]
@@ -10927,7 +10942,18 @@
         },
         {
           "type": "Feature",
-          "id": 709,
+          "id": 710,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19353, 54.38173]
+          },
+          "properties": {
+            "intensity": 0.0507
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 711,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23428, 54.34972]
@@ -10938,7 +10964,7 @@
         },
         {
           "type": "Feature",
-          "id": 710,
+          "id": 712,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23166, 54.35676]
@@ -10949,7 +10975,7 @@
         },
         {
           "type": "Feature",
-          "id": 711,
+          "id": 713,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23327, 54.35786]
@@ -10960,7 +10986,7 @@
         },
         {
           "type": "Feature",
-          "id": 712,
+          "id": 714,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14508, 54.3909]
@@ -10971,7 +10997,7 @@
         },
         {
           "type": "Feature",
-          "id": 713,
+          "id": 715,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22969, 54.34441]
@@ -10982,7 +11008,7 @@
         },
         {
           "type": "Feature",
-          "id": 714,
+          "id": 716,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17968, 54.35251]
@@ -10993,7 +11019,7 @@
         },
         {
           "type": "Feature",
-          "id": 715,
+          "id": 717,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17696, 54.38818]
@@ -11004,7 +11030,7 @@
         },
         {
           "type": "Feature",
-          "id": 716,
+          "id": 718,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16447, 54.36209]
@@ -11015,7 +11041,7 @@
         },
         {
           "type": "Feature",
-          "id": 717,
+          "id": 719,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14017, 54.37433]
@@ -11026,7 +11052,7 @@
         },
         {
           "type": "Feature",
-          "id": 718,
+          "id": 720,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13778, 54.37934]
@@ -11037,7 +11063,7 @@
         },
         {
           "type": "Feature",
-          "id": 719,
+          "id": 721,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23292, 54.34659]
@@ -11048,18 +11074,7 @@
         },
         {
           "type": "Feature",
-          "id": 720,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20662, 54.37513]
-          },
-          "properties": {
-            "intensity": 0.049
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 721,
+          "id": 722,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16847, 54.35817]
@@ -11070,7 +11085,7 @@
         },
         {
           "type": "Feature",
-          "id": 722,
+          "id": 723,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2313, 54.3455]
@@ -11081,7 +11096,7 @@
         },
         {
           "type": "Feature",
-          "id": 723,
+          "id": 724,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23191, 54.35473]
@@ -11092,7 +11107,7 @@
         },
         {
           "type": "Feature",
-          "id": 724,
+          "id": 725,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14204, 54.37339]
@@ -11103,7 +11118,7 @@
         },
         {
           "type": "Feature",
-          "id": 725,
+          "id": 726,
           "geometry": {
             "type": "Point",
             "coordinates": [25.166, 54.3918]
@@ -11114,7 +11129,7 @@
         },
         {
           "type": "Feature",
-          "id": 726,
+          "id": 727,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22111, 54.34303]
@@ -11125,7 +11140,7 @@
         },
         {
           "type": "Feature",
-          "id": 727,
+          "id": 728,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1383, 54.37528]
@@ -11136,24 +11151,13 @@
         },
         {
           "type": "Feature",
-          "id": 728,
+          "id": 729,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23403, 54.35175]
           },
           "properties": {
             "intensity": 0.048
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 729,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19353, 54.38173]
-          },
-          "properties": {
-            "intensity": 0.0478
           }
         },
         {
@@ -11205,6 +11209,17 @@
           "id": 734,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.20849, 54.37419]
+          },
+          "properties": {
+            "intensity": 0.0467
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 735,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.16064, 54.39259]
           },
           "properties": {
@@ -11213,7 +11228,7 @@
         },
         {
           "type": "Feature",
-          "id": 735,
+          "id": 736,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17509, 54.38912]
@@ -11224,7 +11239,7 @@
         },
         {
           "type": "Feature",
-          "id": 736,
+          "id": 737,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23453, 54.34768]
@@ -11235,7 +11250,7 @@
         },
         {
           "type": "Feature",
-          "id": 737,
+          "id": 738,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23116, 54.36083]
@@ -11246,7 +11261,7 @@
         },
         {
           "type": "Feature",
-          "id": 738,
+          "id": 739,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22929, 54.36178]
@@ -11257,7 +11272,7 @@
         },
         {
           "type": "Feature",
-          "id": 739,
+          "id": 740,
           "geometry": {
             "type": "Point",
             "coordinates": [25.1626, 54.36303]
@@ -11268,7 +11283,7 @@
         },
         {
           "type": "Feature",
-          "id": 740,
+          "id": 741,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13753, 54.38138]
@@ -11279,7 +11294,7 @@
         },
         {
           "type": "Feature",
-          "id": 741,
+          "id": 742,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14578, 54.37151]
@@ -11290,7 +11305,7 @@
         },
         {
           "type": "Feature",
-          "id": 742,
+          "id": 743,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13643, 54.37622]
@@ -11301,7 +11316,29 @@
         },
         {
           "type": "Feature",
-          "id": 743,
+          "id": 744,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.19166, 54.38267]
+          },
+          "properties": {
+            "intensity": 0.0447
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 745,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.21434, 54.36932]
+          },
+          "properties": {
+            "intensity": 0.0443
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 746,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17322, 54.39007]
@@ -11312,18 +11349,7 @@
         },
         {
           "type": "Feature",
-          "id": 744,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.21434, 54.36932]
-          },
-          "properties": {
-            "intensity": 0.0439
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 745,
+          "id": 747,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22742, 54.36272]
@@ -11334,7 +11360,7 @@
         },
         {
           "type": "Feature",
-          "id": 746,
+          "id": 748,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23302, 54.35989]
@@ -11345,7 +11371,7 @@
         },
         {
           "type": "Feature",
-          "id": 747,
+          "id": 749,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22298, 54.34208]
@@ -11356,7 +11382,7 @@
         },
         {
           "type": "Feature",
-          "id": 748,
+          "id": 750,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23514, 54.35691]
@@ -11367,7 +11393,7 @@
         },
         {
           "type": "Feature",
-          "id": 749,
+          "id": 751,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14765, 54.37057]
@@ -11378,7 +11404,7 @@
         },
         {
           "type": "Feature",
-          "id": 750,
+          "id": 752,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14185, 54.38872]
@@ -11389,7 +11415,7 @@
         },
         {
           "type": "Feature",
-          "id": 751,
+          "id": 753,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23353, 54.35582]
@@ -11400,18 +11426,7 @@
         },
         {
           "type": "Feature",
-          "id": 752,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.19166, 54.38267]
-          },
-          "properties": {
-            "intensity": 0.0428
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 753,
+          "id": 754,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16073, 54.36397]
@@ -11422,7 +11437,7 @@
         },
         {
           "type": "Feature",
-          "id": 754,
+          "id": 755,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13617, 54.37825]
@@ -11433,24 +11448,13 @@
         },
         {
           "type": "Feature",
-          "id": 755,
+          "id": 756,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22994, 54.34238]
           },
           "properties": {
             "intensity": 0.0422
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 756,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.20849, 54.37419]
-          },
-          "properties": {
-            "intensity": 0.0421
           }
         },
         {
@@ -11711,6 +11715,17 @@
           "id": 780,
           "geometry": {
             "type": "Point",
+            "coordinates": [25.18979, 54.38362]
+          },
+          "properties": {
+            "intensity": 0.039
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 781,
+          "geometry": {
+            "type": "Point",
             "coordinates": [25.2032, 54.34636]
           },
           "properties": {
@@ -11719,7 +11734,7 @@
         },
         {
           "type": "Feature",
-          "id": 781,
+          "id": 782,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14644, 54.39403]
@@ -11730,7 +11745,7 @@
         },
         {
           "type": "Feature",
-          "id": 782,
+          "id": 783,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23615, 54.34878]
@@ -11741,7 +11756,7 @@
         },
         {
           "type": "Feature",
-          "id": 783,
+          "id": 784,
           "geometry": {
             "type": "Point",
             "coordinates": [25.16948, 54.39195]
@@ -11752,18 +11767,18 @@
         },
         {
           "type": "Feature",
-          "id": 784,
+          "id": 785,
           "geometry": {
             "type": "Point",
-            "coordinates": [25.18979, 54.38362]
+            "coordinates": [25.21035, 54.37324]
           },
           "properties": {
-            "intensity": 0.0378
+            "intensity": 0.0381
           }
         },
         {
           "type": "Feature",
-          "id": 785,
+          "id": 786,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17246, 54.35425]
@@ -11774,7 +11789,7 @@
         },
         {
           "type": "Feature",
-          "id": 786,
+          "id": 787,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22368, 54.36461]
@@ -11785,7 +11800,7 @@
         },
         {
           "type": "Feature",
-          "id": 787,
+          "id": 788,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2359, 54.35081]
@@ -11796,7 +11811,7 @@
         },
         {
           "type": "Feature",
-          "id": 788,
+          "id": 789,
           "geometry": {
             "type": "Point",
             "coordinates": [25.22485, 54.34114]
@@ -11807,7 +11822,7 @@
         },
         {
           "type": "Feature",
-          "id": 789,
+          "id": 790,
           "geometry": {
             "type": "Point",
             "coordinates": [25.14483, 54.39294]
@@ -11818,7 +11833,7 @@
         },
         {
           "type": "Feature",
-          "id": 790,
+          "id": 791,
           "geometry": {
             "type": "Point",
             "coordinates": [25.15877, 54.39354]
@@ -11829,7 +11844,7 @@
         },
         {
           "type": "Feature",
-          "id": 791,
+          "id": 792,
           "geometry": {
             "type": "Point",
             "coordinates": [25.19972, 54.34621]
@@ -11840,7 +11855,7 @@
         },
         {
           "type": "Feature",
-          "id": 792,
+          "id": 793,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13888, 54.3845]
@@ -11851,7 +11866,7 @@
         },
         {
           "type": "Feature",
-          "id": 793,
+          "id": 794,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17059, 54.35519]
@@ -11862,7 +11877,18 @@
         },
         {
           "type": "Feature",
-          "id": 794,
+          "id": 795,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.21621, 54.36838]
+          },
+          "properties": {
+            "intensity": 0.0363
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 796,
           "geometry": {
             "type": "Point",
             "coordinates": [25.17433, 54.3533]
@@ -11873,18 +11899,7 @@
         },
         {
           "type": "Feature",
-          "id": 795,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.21621, 54.36838]
-          },
-          "properties": {
-            "intensity": 0.036
-          }
-        },
-        {
-          "type": "Feature",
-          "id": 796,
+          "id": 797,
           "geometry": {
             "type": "Point",
             "coordinates": [25.13591, 54.38029]
@@ -11895,7 +11910,7 @@
         },
         {
           "type": "Feature",
-          "id": 797,
+          "id": 798,
           "geometry": {
             "type": "Point",
             "coordinates": [25.23701, 54.35597]
@@ -11906,7 +11921,7 @@
         },
         {
           "type": "Feature",
-          "id": 798,
+          "id": 799,
           "geometry": {
             "type": "Point",
             "coordinates": [25.2364, 54.34674]
@@ -11914,22 +11929,11 @@
           "properties": {
             "intensity": 0.0355
           }
-        },
-        {
-          "type": "Feature",
-          "id": 799,
-          "geometry": {
-            "type": "Point",
-            "coordinates": [25.23676, 54.358]
-          },
-          "properties": {
-            "intensity": 0.0353
-          }
         }
       ]
     },
     "stats": {
-      "zone80_area_km2": 9.4,
+      "zone80_area_km2": 9.42,
       "airport_risk": {
         "probability": 0.0,
         "buffer_km": 10.0
@@ -11939,17 +11943,17 @@
       "share_outside_lithuania": 0.0
     },
     "landcover_summary": {
-      "forest": 0.3403,
-      "agricultural": 0.6064,
+      "forest": 0.3407,
+      "agricultural": 0.6049,
       "wetland": 0.0,
-      "urban": 0.0421,
-      "water": 0.0111,
+      "urban": 0.042,
+      "water": 0.0123,
       "other": 0.0001
     },
     "meta": {
       "warnings": null,
       "request_id": "example-assimilate",
-      "generated_at": "2026-11-28T19:32:25.050595Z",
+      "generated_at": "2026-11-28T20:52:31.710696Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true
@@ -11966,7 +11970,7 @@
     },
     "before_after": {
       "zone80_area_km2_before": 368.42,
-      "zone80_area_km2_after": 9.4,
+      "zone80_area_km2_after": 9.42,
       "reduction_pct": 97.4
     }
   }

@@ -1,0 +1,15 @@
+{
+  "method": "POST",
+  "path": "/api/v1/finds",
+  "body": {
+    "lat": 54.376,
+    "lon": 25.169,
+    "time": "2025-10-05T00:20:00+03:00",
+    "accuracy_m": 15.0,
+    "position_source": "map_click",
+    "type": "balloon",
+    "packs": 1500,
+    "notes": "Demo find (map click)",
+    "client_request_id": "example-demo-0001"
+  }
+}

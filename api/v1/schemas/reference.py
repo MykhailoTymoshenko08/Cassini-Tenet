@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from api.v1.schemas.common import OUTPUT_CONFIG, Bounds, LatLon, Meta, NamedPlace
+from api.v1.schemas.finds import FieldFindRequest
 from api.v1.schemas.simulation import Observation
 
 LandcoverClass = Literal["forest", "agricultural", "wetland", "urban", "water", "other"]
@@ -34,6 +35,11 @@ class ScenarioNight(BaseModel):
     demo_observation: Observation | None = Field(
         None,
         description="SYNTHETIC radar contact to use for /assimilate in the demo; null if none",
+    )
+    demo_find: FieldFindRequest | None = Field(
+        None,
+        description="SYNTHETIC field report (position_source map_click) to prefill the "
+        "'Report find' form and send to POST /finds in the demo; null if none",
     )
 
 

@@ -1,0 +1,84 @@
+{
+  "status": 200,
+  "body": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": "FR-9048EF9CB2",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.169, 54.376]
+        },
+        "properties": {
+          "event_id": "FR-9048EF9CB2",
+          "type": "balloon",
+          "country": "LT",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-05",
+          "time_local": "00:20",
+          "municipality": null,
+          "municipalities": [],
+          "place": null,
+          "count": null,
+          "packs": 1500,
+          "found_by": "field report",
+          "precision": "point",
+          "terrain": null,
+          "source_url": "/api/v1/finds/FR-9048EF9CB2",
+          "notes": "Demo find (map click)",
+          "geocoded": true,
+          "in_aoi": true,
+          "origin": "field_report",
+          "position_source": "map_click",
+          "accuracy_m": 15.0,
+          "backtrack_id": "bt_3f8d1dcb90b77317",
+          "position_note": "Map click (demo)",
+          "synthetic": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "FR-A8A2BF0BCD",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.2954, 54.3312]
+        },
+        "properties": {
+          "event_id": "FR-A8A2BF0BCD",
+          "type": "balloon",
+          "country": "LT",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-05",
+          "time_local": "00:22",
+          "municipality": null,
+          "municipalities": [],
+          "place": null,
+          "count": null,
+          "packs": 1000,
+          "found_by": "field report",
+          "precision": "point",
+          "terrain": null,
+          "source_url": "/api/v1/finds/FR-A8A2BF0BCD",
+          "notes": "Box under a pine, balloon torn",
+          "geocoded": true,
+          "in_aoi": true,
+          "origin": "field_report",
+          "position_source": "gnss",
+          "accuracy_m": 6.5,
+          "backtrack_id": "bt_f61d6b2fad76ee5c",
+          "position_note": "GNSS (Galileo-enabled)",
+          "synthetic": false
+        }
+      }
+    ],
+    "meta": {
+      "warnings": null,
+      "request_id": "example-finds_field_report",
+      "generated_at": "2026-11-28T20:52:32.352666Z",
+      "source": "mock",
+      "api_version": "1.0",
+      "synthetic": true
+    }
+  }
+}
