@@ -105,6 +105,9 @@
       ]
     },
     "district_lift": {
+      "n_entries": 3,
+      "share_lift_gt1": 0.3333,
+      "median_lift": 0.0,
       "mean_lift": 9.267,
       "finds": [
         {
@@ -139,7 +142,7 @@
     },
     "meta": {
       "request_id": "example-validate",
-      "generated_at": "2026-11-28T14:44:26.938261Z",
+      "generated_at": "2026-11-28T14:47:22.319228Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

@@ -387,12 +387,17 @@ District-precision reports are scored against the area of their municipalities, 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `district_lift.mean_lift` | number \| null | Mean of `finds[].lift`. `null` when there are no entries. |
+| `district_lift.n_entries` | int | Number of entries in `finds[]` |
+| `district_lift.share_lift_gt1` | 0–1 \| null | Share of entries with `lift > 1`. `null` when there are no entries. |
+| `district_lift.median_lift` | number \| null | Median of `finds[].lift`. `null` when there are no entries. |
+| `district_lift.mean_lift` | number \| null | Mean of `finds[].lift`. `null` when there are no entries. One large lift can dominate it. |
 | `district_lift.finds[].event_id` | string | |
 | `district_lift.finds[].municipalities` | string[] | As in `/finds` |
 | `district_lift.finds[].p_mass` | 0–1 | Forecast landing probability inside the union of the municipalities |
 | `district_lift.finds[].area_share` | 0–1 | The area of that union as a share of the **reference area**: Lithuania inside the AOI |
 | `district_lift.finds[].lift` | number ≥ 0 | `p_mass / area_share`. Above 1, the forecast concentrates on those municipalities more than a uniform guess over Lithuania would. Below 1, less. |
+
+> **How to present it (UI and pitch):** say "lift > 1 in X of N municipalities", with X = `share_lift_gt1 × n_entries` and N = `n_entries`, and quote **`median_lift`, not `mean_lift`**. The mean is kept for compatibility, but a single municipality with a large lift can dominate it. Each entry is one find, which may cover a set of municipalities.
 
 Municipality areas are mock discs around each centroid for now (`TODO(real)`: GISCO/OSM polygons), so `area_share` is approximate.
 
@@ -469,3 +474,4 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 2 | Examples regenerated with `n_particles: 200` (server default unchanged) and demo night labels in `/scenarios` filled in. **Contract frozen from here: additive changes only.** |
 | 2026-11-28 | 1.0 rev 3 | Additive, `/finds` properties for the final finds dataset: added `country` (`LT` \| `LV`), `report_date`, `time_local`, `found_by`, `notes` and `municipalities` (array). `type` and `precision` are now enums (`balloon` \| `drone` \| `cache` \| `pickup` \| `unknown`; `point` \| `village` \| `district` \| `district-set` \| `none`), a narrowing of the earlier free strings, and `type` is no longer null. Geometry is `null` for an empty municipality or `precision: "none"`. `district-set` finds sit at the centroid of the union of their municipalities. The mock geocoder now knows the Latvian municipalities Augšdaugava, Krāslava, Daugavpils and Ludza. Invalid enum values in the CSV return `503 finds_dataset_invalid`. |
 | 2026-11-28 | 1.0 rev 4 | Additive. `/validate`: new `scored` block (balloon, LT, precision point/village/district, located, in the AOI) and new `district_lift` block (`p_mass`, `area_share`, `lift` per district or district-set balloon find, plus `mean_lift`). New optional request field `types`, which filters only the legacy fields; leaving it out keeps the old behaviour. The existing top-level fields are unchanged and now documented as legacy: **the UI and the pitch should show `scored` and `district_lift`**. `/finds`: new property `in_aoi`. |
+| 2026-11-28 | 1.0 rev 5 | Additive. `/validate` `district_lift`: new `n_entries`, `share_lift_gt1` and `median_lift`. `mean_lift` is unchanged. The UI and the pitch should show "lift > 1 in X of N municipalities" and the median, not the mean. |

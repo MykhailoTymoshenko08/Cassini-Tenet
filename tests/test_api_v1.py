@@ -480,6 +480,9 @@ def test_validate_scored_excludes_non_landings(monkeypatch, sim):
         assert e.area_share > 0 and abs(e.lift - e.p_mass / e.area_share) < 0.01
     assert lift.finds[0].municipalities == ["Šalčininkai district", "Varėna district"]
     assert abs(lift.mean_lift - sum(e.lift for e in lift.finds) / 3) < 0.01
+    lifts = sorted(e.lift for e in lift.finds)
+    assert lift.n_entries == 3 and lift.median_lift == lifts[1]
+    assert lift.share_lift_gt1 == round(sum(v > 1 for v in lifts) / 3, 4)
 
 
 def test_validate_types_affects_only_legacy(monkeypatch, sim):
@@ -533,6 +536,18 @@ def test_district_lift_above_one_when_zone_covers_municipality():
     assert lift["in"] > 1 and lift["set"] > 1
     assert lift["far"] < 1
     assert lift["in"] > lift["set"], "a larger area dilutes the lift"
+    assert (out["n_entries"], out["share_lift_gt1"]) == (3, round(2 / 3, 4))
+    assert out["median_lift"] == sorted(lift.values())[1]
+
+
+def test_district_lift_summary_empty(monkeypatch):
+    monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
+    other = post("/simulate", {"night": "2025-11-28", "n_particles": 200})
+    dl = post("/validate", {"simulation_id": other["simulation_id"]})["district_lift"]
+    assert dl == {
+        "n_entries": 0, "share_lift_gt1": None, "median_lift": None, "mean_lift": None,
+        "finds": [],
+    }  # fmt: skip
 
 
 def test_validate_no_finds(monkeypatch):

@@ -1071,6 +1071,37 @@
       },
       "DistrictLift": {
         "properties": {
+          "n_entries": {
+            "type": "integer",
+            "title": "N Entries",
+            "description": "Number of entries in finds[]"
+          },
+          "share_lift_gt1": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Lift Gt1",
+            "description": "Share of entries with lift > 1; null when empty. Show as 'lift > 1 in X of N' with X = share_lift_gt1 * n_entries"
+          },
+          "median_lift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Lift",
+            "description": "Median of finds[].lift; null when empty. Show this, not the mean"
+          },
           "mean_lift": {
             "anyOf": [
               {
@@ -1081,7 +1112,7 @@
               }
             ],
             "title": "Mean Lift",
-            "description": "Mean of finds[].lift; null when empty"
+            "description": "Mean of finds[].lift; null when empty. Sensitive to one large lift"
           },
           "finds": {
             "items": {
@@ -1094,6 +1125,9 @@
         },
         "type": "object",
         "required": [
+          "n_entries",
+          "share_lift_gt1",
+          "median_lift",
           "mean_lift",
           "finds"
         ],

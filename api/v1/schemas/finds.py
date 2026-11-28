@@ -104,7 +104,17 @@ class DistrictLiftEntry(BaseModel):
 
 
 class DistrictLift(BaseModel):
-    mean_lift: float | None = Field(description="Mean of finds[].lift; null when empty")
+    n_entries: int = Field(description="Number of entries in finds[]")
+    share_lift_gt1: Share | None = Field(
+        description="Share of entries with lift > 1; null when empty. Show as "
+        "'lift > 1 in X of N' with X = share_lift_gt1 * n_entries"
+    )
+    median_lift: float | None = Field(
+        description="Median of finds[].lift; null when empty. Show this, not the mean"
+    )
+    mean_lift: float | None = Field(
+        description="Mean of finds[].lift; null when empty. Sensitive to one large lift"
+    )
     finds: list[DistrictLiftEntry] = Field(
         description="Balloon finds with precision district or district-set whose municipalities "
         "are known and overlap the reference area"

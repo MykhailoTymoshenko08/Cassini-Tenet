@@ -379,8 +379,23 @@ export interface components {
         /** DistrictLift */
         DistrictLift: {
             /**
+             * N Entries
+             * @description Number of entries in finds[]
+             */
+            n_entries: number;
+            /**
+             * Share Lift Gt1
+             * @description Share of entries with lift > 1; null when empty. Show as 'lift > 1 in X of N' with X = share_lift_gt1 * n_entries
+             */
+            share_lift_gt1: number | null;
+            /**
+             * Median Lift
+             * @description Median of finds[].lift; null when empty. Show this, not the mean
+             */
+            median_lift: number | null;
+            /**
              * Mean Lift
-             * @description Mean of finds[].lift; null when empty
+             * @description Mean of finds[].lift; null when empty. Sensitive to one large lift
              */
             mean_lift: number | null;
             /**

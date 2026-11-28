@@ -198,6 +198,9 @@ def _district_lift(pr: Products, finds: list[Find]) -> dict:
         )
     lifts = [e["lift"] for e in entries]
     return {
+        "n_entries": len(lifts),
+        "share_lift_gt1": round(sum(v > 1 for v in lifts) / len(lifts), 4) if lifts else None,
+        "median_lift": round(float(np.median(lifts)), 3) if lifts else None,
         "mean_lift": round(float(np.mean(lifts)), 3) if lifts else None,
         "finds": entries,
     }
