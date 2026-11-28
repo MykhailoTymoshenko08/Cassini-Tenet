@@ -7,6 +7,7 @@ import { prepareMapAnimation, type MapMotion } from "../lib/animate-map";
 import { isLowEndDevice } from "../lib/device";
 import { useSectionScroll } from "../lib/use-section-scroll";
 import { LIMITS, NEXT, PIPELINE, SPACE_DATA, STEPS, type SvgLoader } from "../model/content";
+import N from "../model/demo-numbers.json";
 import { CountUp } from "./count-up";
 import styles from "./landing-page.module.css";
 
@@ -143,7 +144,8 @@ export function LandingPage({ onConsoleIntent }: { onConsoleIntent?: () => void 
           <figure className={styles.heroFigure}>
             <PaperMap svg={heroMap} ratio="1000 / 775" motion="forecast" label="Forecast landing zone for the night of 4 October 2025" />
             <figcaption className={styles.caption}>
-              Forecast for the night of 4–5 October 2025 on ERA5 winds. Red line: 80% of landings, 1 365 km².
+              Illustration. The model on ERA5 winds for the night of 4–5 October 2025 puts 80% of landings inside{" "}
+              {N.zone80_km2.toLocaleString("en-US").replace(/,/g, " ")} km².
             </figcaption>
           </figure>
           <div className={styles.heroText}>
@@ -153,8 +155,8 @@ export function LandingPage({ onConsoleIntent }: { onConsoleIntent?: () => void 
               border guard on duty has a radar blip and a map.
             </p>
             <p className={`${styles.lead} ${styles.muted}`}>
-              TENET gives them the landing zone, a route for the nearest crew and the roads to close before the
-              collectors get there.
+              TENET gives them the landing zone and a route for the nearest crew that gets there before the
+              collectors.
             </p>
             <div className={styles.actions}>
               <Link
@@ -202,14 +204,15 @@ export function LandingPage({ onConsoleIntent }: { onConsoleIntent?: () => void 
       </Screen>
 
       {STEPS.map((step, i) => (
-        <Screen key={step.time} id={stepId(i)} className={styles.ruledScreen}>
+        <Screen key={stepId(i)} id={stepId(i)} className={styles.ruledScreen}>
           <div className={styles.inner}>
             {i === 0 && (
               <div className={`${styles.sectionIntro} ${styles.reveal}`}>
                 <h2 className={styles.h2}>The night of 4 October, step by step</h2>
                 <p className={`${styles.body} ${styles.muted}`}>
-                  A reconstruction on real ERA5 winds and real roads. The radar contact, the crews and the found cargo
-                  are invented for the demo and are marked as synthetic in the console.
+                  A reconstruction on real ERA5 winds and real roads. The radar contacts, the crews and the found cargo
+                  are invented for the demo and are marked as synthetic in the console. The maps are illustrations;
+                  the numbers come from the model run.
                 </p>
               </div>
             )}
