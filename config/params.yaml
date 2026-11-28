@@ -1,11 +1,11 @@
-# Defaults from docs/context.md, Section 4A.
+# Defaults from docs/context.md (DriftWatch). Section numbers below (§) refer to that file.
 # Values marked [A] are engineering assumptions; only these (and mixture weights/ranges)
-# may be tuned by F3 calibration.
+# may be tuned by calibration (§5.2).
 
-aoi:                      # Lithuania + Belarus launch belt + margins
-  lon_min: 22.5
-  lon_max: 28.5
-  lat_min: 53.0
+aoi:                      # §8: cached data region
+  lon_min: 23.0
+  lon_max: 27.5
+  lat_min: 53.5
   lat_max: 56.5
 
 crs:
@@ -15,99 +15,79 @@ crs:
 timezone: "Europe/Vilnius"
 
 grid:
-  balloon_cell_km: 1
-  drone_cell_m: 250
+  balloon_cell_km: 0.5    # §5.4: KDE grid 500 m
 
-# --- Balloons -----------------------------------------------------------------
+# --- Balloons: Monte Carlo (§5.2) ---------------------------------------------
 balloon:
-  n_runs_ui: 1000
-  n_runs_validation: 5000
-  dt_s: 30
-  integrator: rk2         # midpoint
+  n_runs_ui: 2000         # N virtual balloons
+  n_runs_validation: 5000 # [A]
+  dt_s: 60
+  integrator: rk2         # [A] midpoint
 
-  launch:
-    dist_km:              # km inside BY, perpendicular to the LT-BY border
+  launch:                 # prior along the Belarusian side of the border
+    dist_km:              # [A] km inside BY, perpendicular to the LT-BY border
       - {weight: 0.7, uniform: [5, 40]}
       - {weight: 0.3, uniform: [0, 5]}
-    along_border_lon: [23.5, 27.0]   # [A]; replaced by F4 hotspot prior when available
-    time_local: ["18:00", "03:00"]   # uniform, Europe/Vilnius
+    along_border_lon: [23.5, 27.0]   # [A]; replaced by back-trajectory launch prior (§5.8) when available
+    time_local: ["18:00", "03:00"]   # [A] uniform, Europe/Vilnius
 
-  ascent_rate_ms: {mean: 5.0, std: 1.0, clip: [3, 7]}
+  ascent_rate_ms: {mean: 5.0, std: 1.0, clip: [3, 7]}   # [A]
 
-  cruise_alt_km:
-    - {name: low,     weight: 0.5, uniform: [1.5, 4.5]}
-    - {name: high,    weight: 0.4, uniform: [4.5, 11]}
-    - {name: extreme, weight: 0.1, uniform: [11, 13]}
+  cruise_alt_km:          # drift altitude; Lithuanian data: 4-6 km (§5.1)
+    - {name: reported, weight: 0.7, uniform: [4.0, 5.5]}  # [A] capped at the 500 hPa wind level
+    - {name: low,      weight: 0.3, uniform: [1.5, 4.0]}  # [A]
   cruise_alt_jitter:      # [A] random walk, imitates remote altitude control
     step_m: 200
     interval_min: 10
 
-  landing_mode:           # [A]
-    controlled: 0.6
-    passive: 0.4
+  flight:                 # flight duration / moment of descent: a calibrated parameter, not a constant
+    duration_h: [0.5, 4]             # [A] uniform prior, after reaching drift altitude
+    calibrate_to: finds_border_distance   # match distance-from-border distribution of known finds
+    descent_rate_ms: [3, 12]         # [A] uniform
 
-  controlled:             # [A] descent trigger driven by pickup_score raster
-    check_interval_s: 60
-    max_inland_km: 150
-    target_mean_flight_in_lt_h: [1, 2]
-    descent_rate_ms: [3, 6]          # uniform, venting
-
-  passive:
-    float_duration_h: [0.5, 4]       # [A] uniform, after reaching cruise altitude
-    descent_rate_ms: [6, 12]         # uniform average
-
-  wind:
-    ens_members: 51                  # control + 50 perturbed
-    deterministic_noise_sigma_ms: 2.5
-    deterministic_noise_corr_h: 1
+  wind_noise:             # [A] per-particle wind perturbation
+    sigma_ms: 2.5
+    corr_h: 1
 
   sanity:
     max_horizontal_speed_ms: 70      # flag runs above this (wind-data bug)
 
-# --- Drones -------------------------------------------------------------------
-drone:
-  range_prior:            # [A] P ∝ exp(-d / mean_km), hard cap
-    mean_km: 3
-    cap_km: 15
-  landcover:              # [A] CORINE classes
-    forest_edge: 1.0
-    forest_edge_buffer_m: 100
-    agricultural: 0.7
-    pasture: 0.6
-    urban: -1.0
-    water: -.inf
-  minor_road:             # [A] OSM tertiary/unclassified/track
-    best_range_m: [50, 500]
-    best_score: 1.0
-    zero_at_m: 2000
-    primary_or_closer_than_m: 20
-    primary_or_close_score: -0.5
-  settlement:             # [A]
-    near_m: 300
-    near_score: -1.0
-    far_m: 1000
-    far_score: 0.3
-  border_infra:           # [A] patrol roads, posts
-    within_m: 300
-    score: -0.5
-  slope:
-    max_deg: 10
-    penalty: -0.5
-  historical_kde:
-    weight: 1.0
-    min_finds: 20
-  weather_gate:           # [A]
-    calm_wind_ms: 8
-    calm_precip_mmh: 0.5
-    calm_p: 1.0
-    moderate_wind_ms: 12
-    moderate_p: 0.5
-    bad_p: 0.1
-  weights: {}             # per-feature w_i in sigmoid(Σ w_i·f_i); default 1.0
+# --- Radar assimilation: particle filter (§5.3) -------------------------------
+assimilation:
+  sigma_horizontal_km: 1.5           # range 1-2 km
+  sigma_vertical_m: 500              # used only when the contact has an altitude
+  resampling: systematic             # [A]
+  min_effective_fraction: 0.5        # [A] resample when ESS < this x N
 
-# --- Interception -------------------------------------------------------------
+# --- Landing zone (§5.4) ------------------------------------------------------
+zone:
+  contours: [0.5, 0.8, 0.95]
+
+# --- Search priority (§5.5) ---------------------------------------------------
+# priority = P(landing) x accessibility x crew arrival speed
+search_priority:
+  road_distance_zero_at_m: 2000      # [A] accessibility falls to 0 this far from a road
+  landcover_access:                  # [A] CORINE / WorldCover classes
+    field: 1.0
+    forest: 0.6
+    wetland: 0.2
+    urban: 0.8
+    water: 0.0
+
+# --- Back-trajectories (§5.8) -------------------------------------------------
+backtrack:
+  n_runs: 2000                       # [A] ensemble over flight durations (balloon.flight.duration_h)
+
+# --- Airport risk (§5.9) ------------------------------------------------------
+airport:
+  name: Vilnius
+  lat: 54.634
+  lon: 25.286
+  buffer_km: 10
+
+# --- Interception: crew routing (§5.6) and road blocks (§5.7) -----------------
 interception:
-  n_patrols: 6                       # [A]
+  n_patrols: 6                       # [A] crews
   dispatch_delay_min: 5              # [A]
   road_speeds_kmh:                   # [A]
     motorway: 110
@@ -121,8 +101,8 @@ interception:
   walk_last_leg:                     # [A]
     speed_kmh: 4
     max_km: 1
-  helper_time_min: [10, 45]          # [A] uniform, landing to pickup
-  stations:                          # [A] PLACEHOLDER town centres, not real VSAT posts
+  helper_time_min: [10, 45]          # [A] uniform, landing to pickup by the collector
+  stations:                          # [A] PLACEHOLDER town centres, not real VSAT posts (synthetic)
     - {id: vilnius,      name: Vilnius,      lat: 54.687, lon: 25.280}
     - {id: salcininkai,  name: Šalčininkai,  lat: 54.309, lon: 25.383}
     - {id: varena,       name: Varėna,       lat: 54.218, lon: 24.570}
@@ -132,32 +112,25 @@ interception:
     - {id: trakai,       name: Trakai,       lat: 54.638, lon: 24.934}
     - {id: lazdijai,     name: Lazdijai,     lat: 54.234, lon: 23.517}
   observe_radius_km: 10
-  current_interception_rate: 0.33    # VSAT estimate
-  profitability_threshold: 0.33      # interception above ~33-40% hurts smugglers
+  road_block:                        # minimum node cut between "inside" and "outside" supernodes
+    zone_contour: 0.8
+    drivable_only: true
+    expected_points: [2, 4]
 
-# --- Wind data ----------------------------------------------------------------
-era5:
+# --- Wind data (§5.1, §9) -----------------------------------------------------
+era5:                     # backtest, calibration, back-trajectories
   pressure_levels_dataset: reanalysis-era5-pressure-levels
-  single_levels_dataset: reanalysis-era5-single-levels
   pressure_variables: [u_component_of_wind, v_component_of_wind, geopotential]
-  single_variables:
-    - 10m_u_component_of_wind
-    - 10m_v_component_of_wind
-    - 100m_u_component_of_wind
-    - 100m_v_component_of_wind
-    - total_precipitation
-  levels_hpa: [1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650,
-               600, 550, 500, 450, 400, 350, 300, 250, 225, 200, 175, 150]
-  area_nwse: [56.5, 22.5, 53.0, 28.5]
+  levels_hpa: [850, 700, 600, 500]   # ≈1.5-5.5 km
+  area_nwse: [56.5, 23.0, 53.5, 27.5]
   window_local: ["18:00", "08:00"]   # previous day 18:00 to 08:00
 
-ecmwf_open:
-  levels_hpa: [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150]
+ecmwf_open:               # IFS open data: forecast for the coming night
+  levels_hpa: [850, 700, 600, 500]
   params: [u, v, gh]
-  surface_params: ["10u", "10v", "100u", "100v", tp]
 
 demo_nights:              # date of the evening the night starts
-  - "2025-10-03"
+  - "2025-10-03"          # first Vilnius airport closure: main demo night (§7)
   - "2025-10-21"
   - "2025-10-26"
   - "2025-11-28"

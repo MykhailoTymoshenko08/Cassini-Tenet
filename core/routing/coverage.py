@@ -1,7 +1,7 @@
 """Patrol coverage and greedy max-coverage placement.
 
 Travel time here is straight-line distance x detour factor at a fixed speed: a placeholder
-until the OSM road graph (F2) replaces `travel_min`.
+until the OSM road graph (context §5.6) replaces `travel_min`.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""F4: back-trajectory from a find to probable launch zones."""
+"""Context §5.8 (Mode 3): back-trajectory from a find to probable launch zones."""
 
 from datetime import datetime
 

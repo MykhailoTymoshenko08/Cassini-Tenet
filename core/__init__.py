@@ -1,1 +1,1 @@
-"""Core library for contraband balloon and drone landing prediction."""
+"""Core library for contraband balloon landing prediction."""

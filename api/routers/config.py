@@ -18,7 +18,6 @@ def config() -> s.AppConfig:
         aoi=s.BBox(**p["aoi"]),
         timezone=p["timezone"],
         balloon_cell_km=p["grid"]["balloon_cell_km"],
-        drone_cell_m=p["grid"]["drone_cell_m"],
         demo_nights=[date.fromisoformat(d) for d in p["demo_nights"]],
         defaults=s.Defaults(
             n_runs=p["balloon"]["n_runs_ui"],

@@ -13,7 +13,6 @@ from core.config import data_path
 class Find:
     date: date
     night: date | None
-    kind: str
     district: str | None
     village: str | None
     lat: float | None
@@ -46,7 +45,6 @@ def load_finds() -> list[Find]:
                 Find(
                     date=date.fromisoformat(row["date"].strip()),
                     night=date.fromisoformat(night) if night else None,
-                    kind=_opt(row.get("kind")) or "balloon",
                     district=_opt(row.get("district")),
                     village=_opt(row.get("village")),
                     lat=float(lat) if lat else None,

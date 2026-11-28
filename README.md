@@ -1,13 +1,13 @@
 # Casinni
 
-Forecasts where contraband balloons and drones from Belarus land in Lithuania, using Copernicus wind data, and plans patrol positions to intercept them.
+**DriftWatch.** Turns wind forecasts, radar contacts and Copernicus land data into ground action against contraband balloons from Belarus: where the cargo lands, which road the crew takes, and which entries to block to catch the pickup.
 
 Project context: [docs/context.md](docs/context.md). Frontend API contract: [docs/api.md](docs/api.md). Parameters: [config/params.yaml](config/params.yaml).
 
 ## Layout
 
 ```
-api/          FastAPI app; one router per feature (F1–F7)
+api/          FastAPI app; one router per endpoint
   schemas.py  frontend contract (see docs/api.md)
   providers/  model interface; MockProvider serves synthetic data for now
 core/         Python library
@@ -15,7 +15,6 @@ core/         Python library
   sim/        balloon trajectory ensemble (forward / backward)
   grid/       probability grids, GeoJSON export
   routing/    OSM road graph, max-coverage patrol placement
-  drones/     drone touchdown feature rasters + scoring
   history/    finds dataset, geocoding, validation metrics
 config/       params.yaml (all model and operational defaults)
 data/         local cache, git-ignored except data/history/finds.csv

@@ -12,7 +12,6 @@ from api.providers import NightNotAvailable, get_provider
 from api.routers import (
     backtrack,
     config,
-    drones,
     finds,
     forecast,
     nights,
@@ -34,7 +33,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (config, nights, forecast, observe, patrols, backtrack, drones, validate, finds):
+for r in (config, nights, forecast, observe, patrols, backtrack, validate, finds):
     app.include_router(r.router, prefix="/api")
 
 

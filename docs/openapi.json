@@ -124,7 +124,7 @@
               "type": "integer",
               "maximum": 5000,
               "minimum": 100,
-              "default": 1000,
+              "default": 2000,
               "title": "N Runs"
             }
           },
@@ -181,7 +181,7 @@
               "type": "integer",
               "maximum": 5000,
               "minimum": 100,
-              "default": 1000,
+              "default": 2000,
               "title": "N Runs"
             }
           },
@@ -352,61 +352,6 @@
         }
       }
     },
-    "/api/drones": {
-      "get": {
-        "tags": [
-          "drones"
-        ],
-        "summary": "Drones",
-        "operationId": "drones_api_drones_get",
-        "parameters": [
-          {
-            "name": "night",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Night"
-            }
-          },
-          {
-            "name": "max_cells",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 20000,
-              "minimum": 100,
-              "default": 3000,
-              "title": "Max Cells"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DroneHotspots"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/validate": {
       "get": {
         "tags": [
@@ -501,26 +446,6 @@
               ],
               "title": "To"
             }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "balloon",
-                    "drone"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
           }
         ],
         "responses": {
@@ -584,10 +509,6 @@
             "type": "number",
             "title": "Balloon Cell Km"
           },
-          "drone_cell_m": {
-            "type": "number",
-            "title": "Drone Cell M"
-          },
           "demo_nights": {
             "items": {
               "type": "string",
@@ -609,7 +530,6 @@
           "aoi",
           "timezone",
           "balloon_cell_km",
-          "drone_cell_m",
           "demo_nights",
           "defaults",
           "stations"
@@ -760,78 +680,6 @@
           "p"
         ],
         "title": "DensityProps"
-      },
-      "DroneCellProps": {
-        "properties": {
-          "p": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "P",
-            "description": "Normalised touchdown probability"
-          },
-          "score": {
-            "type": "number",
-            "title": "Score",
-            "description": "Raw suitability score before normalisation"
-          }
-        },
-        "type": "object",
-        "required": [
-          "p",
-          "score"
-        ],
-        "title": "DroneCellProps"
-      },
-      "DroneHotspots": {
-        "properties": {
-          "night": {
-            "type": "string",
-            "format": "date",
-            "title": "Night"
-          },
-          "drone_risk": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Drone Risk"
-          },
-          "p_fly": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "P Fly",
-            "description": "Weather gate for the night"
-          },
-          "cell_size_m": {
-            "type": "number",
-            "title": "Cell Size M"
-          },
-          "hotspots": {
-            "$ref": "#/components/schemas/FeatureCollection_Polygon_DroneCellProps_"
-          },
-          "weights": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "type": "object",
-            "title": "Weights"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "type": "object",
-        "required": [
-          "night",
-          "drone_risk",
-          "p_fly",
-          "cell_size_m",
-          "hotspots",
-          "weights",
-          "meta"
-        ],
-        "title": "DroneHotspots"
       },
       "EnsembleStats": {
         "properties": {
@@ -999,28 +847,6 @@
           "features"
         ],
         "title": "FeatureCollection[Polygon, DensityProps]"
-      },
-      "FeatureCollection_Polygon_DroneCellProps_": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "FeatureCollection",
-            "title": "Type",
-            "default": "FeatureCollection"
-          },
-          "features": {
-            "items": {
-              "$ref": "#/components/schemas/Feature_Polygon_DroneCellProps_"
-            },
-            "type": "array",
-            "title": "Features"
-          }
-        },
-        "type": "object",
-        "required": [
-          "features"
-        ],
-        "title": "FeatureCollection[Polygon, DroneCellProps]"
       },
       "FeatureCollection_Union_Point__NoneType__FindProps_": {
         "properties": {
@@ -1260,42 +1086,6 @@
         ],
         "title": "Feature[Polygon, DensityProps]"
       },
-      "Feature_Polygon_DroneCellProps_": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "Feature",
-            "title": "Type",
-            "default": "Feature"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "geometry": {
-            "$ref": "#/components/schemas/Polygon"
-          },
-          "properties": {
-            "$ref": "#/components/schemas/DroneCellProps"
-          }
-        },
-        "type": "object",
-        "required": [
-          "geometry",
-          "properties"
-        ],
-        "title": "Feature[Polygon, DroneCellProps]"
-      },
       "Feature_Union_Point__NoneType__FindProps_": {
         "properties": {
           "type": {
@@ -1357,14 +1147,6 @@
               }
             ],
             "title": "Night"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "balloon",
-              "drone"
-            ],
-            "title": "Kind"
           },
           "district": {
             "anyOf": [
@@ -1428,7 +1210,6 @@
         "required": [
           "date",
           "night",
-          "kind",
           "district",
           "village",
           "count",
@@ -1779,12 +1560,6 @@
             "minimum": 0.0,
             "title": "Balloon Risk"
           },
-          "drone_risk": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Drone Risk"
-          },
           "wind_from_by": {
             "type": "boolean",
             "title": "Wind From By",
@@ -1799,7 +1574,6 @@
         "required": [
           "night",
           "balloon_risk",
-          "drone_risk",
           "wind_from_by",
           "is_demo"
         ],

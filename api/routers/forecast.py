@@ -1,4 +1,4 @@
-"""F1 + F6: balloon landing heat-map and nightly risk index."""
+"""Context §5.1–5.4, §5.9 (Mode 1): balloon landing heat-map and nightly risk index."""
 
 from datetime import date
 
@@ -13,7 +13,7 @@ router = APIRouter(tags=["forecast"])
 @router.get("/forecast", response_model=s.Forecast)
 def forecast(
     night: date,
-    n_runs: int = Query(1000, ge=100, le=5000),
+    n_runs: int = Query(2000, ge=100, le=5000),
     max_cells: int = Query(5000, ge=100, le=20000),
     provider: Provider = Depends(get_provider),
 ) -> s.Forecast:

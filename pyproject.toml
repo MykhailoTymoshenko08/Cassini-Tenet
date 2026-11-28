@@ -1,7 +1,7 @@
 [project]
 name = "casinni"
 version = "0.1.0"
-description = "Contraband balloon and drone landing prediction from Copernicus wind data"
+description = "Contraband balloon landing prediction from Copernicus wind data"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

@@ -1,4 +1,4 @@
-"""F6: per-night risk summary for the night selector and 7-day outlook."""
+"""Context §4 (Mode 1): per-night risk summary for the night selector and 7-day outlook."""
 
 from datetime import date, timedelta
 

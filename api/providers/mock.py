@@ -23,8 +23,6 @@ from core.routing.coverage import DETOUR, coverage, greedy_positions, travel_min
 
 EARLIEST = date(2023, 1, 1)
 FORECAST_DAYS = 7
-# Rough drone hotspot anchors near the LT-BY border (lat, lon). Synthetic.
-DRONE_ANCHORS = [(54.27, 25.45), (54.05, 24.60), (54.00, 24.05), (55.15, 26.35), (54.60, 25.65)]
 
 
 def _rng(*key) -> np.random.Generator:
@@ -139,12 +137,10 @@ class MockProvider(Provider):
         d = start
         while d <= end:
             if EARLIEST <= d <= date.today() + timedelta(days=FORECAST_DAYS):
-                r = _rng("night", d)
                 out.append(
                     s.NightSummary(
                         night=d,
                         balloon_risk=_risk(d),
-                        drone_risk=float(np.round(r.uniform(0, 100), 1)),
                         wind_from_by=bool(_risk(d) > 40),
                         is_demo=d in demo,
                     )
@@ -323,50 +319,6 @@ class MockProvider(Provider):
             launch_density=_cells_fc(grid, p, max_cells, lambda i, v: s.DensityProps(p=float(v))),
             hotspots=s.FeatureCollection(features=hot),
             meta=_meta("ERA5"),
-        )
-
-    # --- drones -----------------------------------------------------------------
-    def drones(self, night, max_cells):
-        _check_night(night)
-        rng = _rng("drone", night)
-        grid = make_grid(
-            load_params()["grid"]["drone_cell_m"],
-            {"lon_min": 23.3, "lon_max": 27.0, "lat_min": 53.8, "lat_max": 55.8},
-        )
-        x, y = grid.centers()
-        lat, lon = map(np.array, zip(*DRONE_ANCHORS))
-        cxy = list(zip(*to_metric(lon, lat)))
-        sig = rng.uniform(2_500, 6_000, len(DRONE_ANCHORS))
-        w = rng.dirichlet(np.ones(len(DRONE_ANCHORS)) * 2)
-        dens, _ = _gauss_mix(x, y, cxy, sig, w)
-        p = dens / dens.sum()
-        score = np.log(np.maximum(dens, 1e-12))
-        p_fly = float(rng.choice([0.1, 0.5, 1.0], p=[0.2, 0.3, 0.5]))
-        score_flat = score.ravel()
-        return s.DroneHotspots(
-            night=night,
-            drone_risk=float(np.round(p_fly * rng.uniform(40, 100), 1)),
-            p_fly=p_fly,
-            cell_size_m=grid.cell_m,
-            hotspots=_cells_fc(
-                grid,
-                p,
-                max_cells,
-                lambda i, v: s.DroneCellProps(p=float(v), score=round(float(score_flat[i]), 3)),
-            ),
-            weights={
-                k: 1.0
-                for k in (
-                    "dist_border",
-                    "landcover",
-                    "minor_road",
-                    "settlement",
-                    "border_infra",
-                    "slope",
-                    "historical_kde",
-                )
-            },
-            meta=_meta(_wind_source(night)),
         )
 
     # --- validate ---------------------------------------------------------------

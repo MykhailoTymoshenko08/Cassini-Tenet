@@ -47,17 +47,16 @@ Mock serves nights from 2023-01-01 to today + 7 days.
 
 ## Endpoints
 
-| Method | Path | Feature | Purpose |
+| Method | Path | Context | Purpose |
 |---|---|---|---|
 | GET | `/health` | | Liveness, version, provider |
 | GET | `/config` | | AOI, defaults, demo nights, patrol stations. Load once at startup |
-| GET | `/nights` | F6 | Risk per night: night selector, 7-day outlook |
-| GET | `/forecast` | F1, F6 | Balloon landing heat-map + risk for one night |
-| POST | `/observe` | F7 | Forecast re-computed on a reported crossing |
-| POST | `/patrols` | F2 | Patrol positions, routes, coverage vs baseline |
-| GET | `/backtrack` | F4 | Launch-zone density from a find |
-| GET | `/drones` | F5 | Drone touchdown hotspots for one night |
-| GET | `/validate` | F3 | Hit-rate scores vs baselines over a date range |
+| GET | `/nights` | Mode 1 | Risk per night: night selector, 7-day outlook |
+| GET | `/forecast` | §5.1–5.4, §5.9 | Balloon landing heat-map + risk for one night |
+| POST | `/observe` | §5.3 | Forecast re-computed on a reported crossing |
+| POST | `/patrols` | §5.6–5.7 | Patrol positions, routes, coverage vs baseline |
+| GET | `/backtrack` | §5.8 | Launch-zone density from a find |
+| GET | `/validate` | §10 | Hit-rate scores vs baselines over a date range |
 | GET | `/finds` | | Historical finds overlay (real data, never mocked) |
 
 ### GET /api/health
@@ -70,11 +69,11 @@ Mock serves nights from 2023-01-01 to today + 7 days.
 
 ```jsonc
 {
-  "aoi": { "lon_min": 22.5, "lon_max": 28.5, "lat_min": 53.0, "lat_max": 56.5 },
+  "aoi": { "lon_min": 23.0, "lon_max": 27.5, "lat_min": 53.5, "lat_max": 56.5 },
   "timezone": "Europe/Vilnius",
-  "balloon_cell_km": 1, "drone_cell_m": 250,
+  "balloon_cell_km": 0.5,
   "demo_nights": ["2025-10-03", "2025-10-21", "2025-10-26", "2025-11-28", "2026-01-27"],
-  "defaults": { "n_runs": 1000, "n_patrols": 6, "helper_time_min": [10, 45], "observe_radius_km": 10 },
+  "defaults": { "n_runs": 2000, "n_patrols": 6, "helper_time_min": [10, 45], "observe_radius_km": 10 },
   "stations": { "type": "FeatureCollection", "features": [
     { "type": "Feature", "id": "vilnius", "geometry": { "type": "Point", "coordinates": [25.28, 54.687] },
       "properties": { "id": "vilnius", "name": "Vilnius" } }
@@ -90,11 +89,11 @@ Mock serves nights from 2023-01-01 to today + 7 days.
 
 ```jsonc
 { "nights": [
-    { "night": "2025-10-03", "balloon_risk": 52.7, "drone_risk": 31.0, "wind_from_by": true, "is_demo": true }
+    { "night": "2025-10-03", "balloon_risk": 52.7, "wind_from_by": true, "is_demo": true }
   ], "meta": { ... } }
 ```
 
-### GET /api/forecast?night=&n_runs=1000&max_cells=5000
+### GET /api/forecast?night=&n_runs=2000&max_cells=5000
 
 `n_runs` 100–5000, `max_cells` 100–20000.
 
@@ -112,7 +111,7 @@ Mock serves nights from 2023-01-01 to today + 7 days.
       "properties": { "p": 0.00041, "eta": "2025-10-04T01:12:00+03:00" } }
   ]},
   "grid_mass": 0.83,            // sum of p over returned cells (< 1 when capped)
-  "stats": { "n_runs": 1000, "share_landed_lt": 0.74, "share_back_to_by": 0.15, "share_other": 0.11, "flagged_runs": 2 },
+  "stats": { "n_runs": 2000, "share_landed_lt": 0.74, "share_back_to_by": 0.15, "share_other": 0.11, "flagged_runs": 2 },
   "conditioned_on": null,       // ObservationIn when returned by /observe
   "meta": { ... }
 }
@@ -174,20 +173,6 @@ Routes are straight lines for now and will become road paths. Treat `coordinates
 }
 ```
 
-### GET /api/drones?night=&max_cells=3000
-
-```jsonc
-{
-  "night": "2025-10-03",
-  "drone_risk": 47.7,
-  "p_fly": 1.0,                 // weather gate: 1 calm, 0.5 marginal, 0.1 bad
-  "cell_size_m": 250,
-  "hotspots": { "type": "FeatureCollection", "features": [ /* Polygon cells, properties: { "p": 0.0009, "score": -3.2 } */ ] },
-  "weights": { "dist_border": 1.0, "landcover": 1.0, "minor_road": 1.0, "settlement": 1.0, "border_infra": 1.0, "slope": 1.0, "historical_kde": 1.0 },
-  "meta": { ... }
-}
-```
-
 ### GET /api/validate?from=&to=
 
 Both parameters are required.
@@ -201,7 +186,7 @@ Both parameters are required.
 }
 ```
 
-### GET /api/finds?from=&to=&kind=balloon|drone
+### GET /api/finds?from=&to=
 
 All parameters are optional. Reads `data/history/finds.csv`, which is empty until the dataset is filled.
 
@@ -209,8 +194,7 @@ All parameters are optional. Reads `data/history/finds.csv`, which is empty unti
 { "finds": { "type": "FeatureCollection", "features": [
   { "type": "Feature", "id": 0,
     "geometry": null,           // null when only the district is known; else Point
-    "properties": { "date": "2025-10-04", "night": "2025-10-03", "kind": "balloon",
-                    "district": "Šalčininkai", "village": null, "count": 3, "cargo": "cigarettes",
+    "properties": { "date": "2025-10-04", "night": "2025-10-03", "district": "Šalčininkai", "village": null, "count": 3, "cargo": "cigarettes",
                     "precision": "district", "source_url": "https://..." } } ]}}
 ```
 
@@ -219,7 +203,7 @@ All parameters are optional. Reads `data/history/finds.csv`, which is empty unti
 ## Typical UI flow
 
 1. At startup, call `GET /config` and `GET /nights` to get the next 7 days, plus `from`/`to` around the `demo_nights`.
-2. When a night is selected, call `GET /forecast`, `GET /drones` and `GET /finds?from=night&to=night+1`.
+2. When a night is selected, call `GET /forecast` and `GET /finds?from=night&to=night+1`.
 3. "Plan patrols": `POST /patrols` with `{night}` or with the user's units.
 4. Map click "radar crossing": `POST /observe`, then `POST /patrols` with `observation`.
 5. Click a find: `GET /backtrack`.

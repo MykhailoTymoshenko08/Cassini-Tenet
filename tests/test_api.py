@@ -14,9 +14,10 @@ OBS = {"night": NIGHT, "lat": 54.6, "lon": 25.6, "time": "2025-10-03T22:00:00+03
 
 def test_params_load():
     p = load_params()
-    assert p["aoi"]["lon_min"] == 22.5
+    assert p["aoi"]["lon_min"] == 23.0
     assert abs(sum(m["weight"] for m in p["balloon"]["cruise_alt_km"]) - 1) < 1e-9
-    assert abs(sum(p["balloon"]["landing_mode"].values()) - 1) < 1e-9
+    lo, hi = p["balloon"]["flight"]["duration_h"]
+    assert 0 < lo < hi
 
 
 @pytest.mark.parametrize(
@@ -27,7 +28,6 @@ def test_params_load():
         ("/api/nights?from=2025-10-01&to=2025-10-07", s.NightList),
         (f"/api/forecast?night={NIGHT}&max_cells=500", s.Forecast),
         ("/api/backtrack?lat=54.5&lon=25&time=2025-10-04T02:00:00Z&max_cells=500", s.Backtrack),
-        (f"/api/drones?night={NIGHT}&max_cells=500", s.DroneHotspots),
         ("/api/validate?from=2025-09-01&to=2026-02-01", s.Validation),
         ("/api/finds", s.Finds),
     ],

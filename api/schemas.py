@@ -99,7 +99,6 @@ class AppConfig(BaseModel):
     aoi: BBox
     timezone: str
     balloon_cell_km: float
-    drone_cell_m: float
     demo_nights: list[date]
     defaults: Defaults
     stations: FeatureCollection[Point, StationProps] = Field(
@@ -113,7 +112,6 @@ class AppConfig(BaseModel):
 class NightSummary(BaseModel):
     night: date
     balloon_risk: float = Field(ge=0, le=100)
-    drone_risk: float = Field(ge=0, le=100)
     wind_from_by: bool = Field(description="Mid-level wind blows from Belarus into Lithuania")
     is_demo: bool
 
@@ -233,24 +231,6 @@ class Backtrack(BaseModel):
     meta: Meta
 
 
-# --- /api/drones ---------------------------------------------------------------
-
-
-class DroneCellProps(BaseModel):
-    p: float = Field(ge=0, le=1, description="Normalised touchdown probability")
-    score: float = Field(description="Raw suitability score before normalisation")
-
-
-class DroneHotspots(BaseModel):
-    night: date
-    drone_risk: float = Field(ge=0, le=100)
-    p_fly: float = Field(ge=0, le=1, description="Weather gate for the night")
-    cell_size_m: float
-    hotspots: FeatureCollection[Polygon, DroneCellProps]
-    weights: dict[str, float]
-    meta: Meta
-
-
 # --- /api/validate -------------------------------------------------------------
 
 
@@ -283,7 +263,6 @@ class Validation(BaseModel):
 class FindProps(BaseModel):
     date: date
     night: date | None
-    kind: Literal["balloon", "drone"]
     district: str | None
     village: str | None
     count: int | None

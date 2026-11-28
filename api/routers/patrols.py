@@ -1,4 +1,4 @@
-"""F2: patrol placement and routing."""
+"""Context §5.6–5.7 (Mode 2): patrol placement and routing."""
 
 from fastapi import APIRouter, Depends, HTTPException
 
