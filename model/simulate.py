@@ -144,10 +144,15 @@ def launch_window_utc(night: str, window_local: tuple[str, str] | None = None) -
     return start.timestamp(), end.timestamp()
 
 
+# full launch window once wind covers the last launch + this margin (a partial next day is fine;
+# flights still airborne when the wind ends stop as out_of_time and are counted)
+PARTIAL_MARGIN_S = 4 * 3600
+
+
 def needs_partial_window(night: str, wind: WindField | None = None) -> bool:
-    """true if cached wind ends before the last launch could finish (next utc day missing)."""
+    """true if cached wind ends before last launch + PARTIAL_MARGIN_S (next utc day missing)."""
     wf = wind or get_wind_field()
-    return wf.t_max < launch_window_utc(night)[1] + cfg.MAX_FLIGHT_S
+    return wf.t_max < launch_window_utc(night)[1] + PARTIAL_MARGIN_S
 
 
 def classify_landing(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:

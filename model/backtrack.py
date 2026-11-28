@@ -15,7 +15,7 @@ from model import config as cfg
 from model import postprocess as pp
 from model.simulate import (
     ACTIVE, LANDED_BY, LANDED_LT, LANDED_OTHER, LEFT_REGION, MAX_FLIGHT, OUT_OF_TIME, PENDING,
-    STATUS_NAMES, State, border_distance_km, integrate, launch_window_utc,
+    STATUS_NAMES, State, border_distance_km, integrate, launch_window_utc, needs_partial_window,
 )
 from model.wind import WindField, from_epoch, get_wind_field
 
@@ -171,7 +171,7 @@ def backtrack(lon: float, lat: float, t_find: float, n: int = 5000, seed: int = 
         "share_launch_in_window_by": round(float(in_window[by].mean()), 4) if by.size else 0.0,
         "t_float_median_s": med, "t_float_sigma": sig,
         "wind_range": [from_epoch(wf.t_min), from_epoch(wf.t_max)],
-        "partial_wind": bool(wf.t_max < w1 + cfg.MAX_FLIGHT_S),
+        "partial_wind": bool(needs_partial_window(night, wf)),
     }
     if by.size < 50:
         params["warning"] = f"only {by.size} of {n} back-trajectories reach the ground in Belarus"
