@@ -22,7 +22,7 @@ TRUTH_SEED = 9999  # independent forward ensemble (same as filter validation)
 N_TRUTHS = 20
 FIND_NOISE_M = 300.0
 FIND_DELAY_MAX_S = 3 * 3600
-VALIDATION_JSON = cfg.DATA_DIR / "out" / "filter_validation_20251004.json"
+VALIDATION_JSON = cfg.DATA_DIR / "out" / "radar_track_validation_20251004.json"  # demo truth (check_radar_track.py)
 
 
 def _truth_ensemble():
@@ -161,9 +161,9 @@ def main_model() -> int:
     for k, v in summary.items():
         print(f"  {k}: {v}")
 
-    # demo: the typical filter-demo truth
+    # demo: the radar-track demo truth
     v = json.loads(VALIDATION_JSON.read_text())
-    typ = v["typical_case"]
+    typ = v["demo"]
     lon, lat = typ["truth_landing"]
     t_land = to_epoch(typ["truth_landing_time"])
     bt = backtrack(lon, lat, t_land + 3600, n=n, seed=cfg.SEED_BACKTRACK)  # found 1 h after landing
@@ -204,7 +204,7 @@ def main_api() -> int:
     from api.v1 import schemas as s
     from model.wind import from_epoch, to_epoch
 
-    typ = json.loads(VALIDATION_JSON.read_text())["typical_case"]
+    typ = json.loads(VALIDATION_JSON.read_text())["demo"]
     lon, lat = typ["truth_landing"]
     find = {"lat": lat, "lon": lon, "time": from_epoch(to_epoch(typ["truth_landing_time"]) + 3600)}
     client = TestClient(app)
