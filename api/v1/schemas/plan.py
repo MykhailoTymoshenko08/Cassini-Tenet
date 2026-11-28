@@ -21,11 +21,15 @@ RoadClass = Literal[
 class Crew(LatLon):
     id: str
     synthetic: bool = Field(True, description="True for made-up demo crews")
+    agency: Literal["VSAT", "police"] = "VSAT"
+    base_name: str | None = None
+    base: LatLon | None = None
+    stage_radius_km: float = Field(40, gt=0)
 
 
 class PlanRequest(BaseModel):
     staging: Literal["stations", "forecast"] = Field(
-        "stations",
+        "forecast",
         description="Forecast stages before the night using only the original /simulate particles",
     )
     simulation_id: str = Field(description="From /simulate or /assimilate")
@@ -35,6 +39,8 @@ class PlanRequest(BaseModel):
     )
     n_checkpoints: int = Field(3, ge=1, le=10)
     target_level: Literal[0.5, 0.8, 0.95] = Field(0.8, description="Contour to plan on")
+    compare_staging: bool = False
+    reach_min: float | None = Field(None, gt=0, description="Forecast staging reach window")
 
 
 class TargetProps(BaseModel):
@@ -151,6 +157,9 @@ class StagingProps(BaseModel):
     crew_id: str
     synthetic: bool
     mode: Literal["stations", "forecast"]
+    from_base_km: float | None = None
+    drive_from_base_min: float | None = None
+    marginal_share: float | None = None
 
 
 class StagingFeature(Feature[Point, StagingProps]):
@@ -161,8 +170,22 @@ class StagingCollection(FeatureCollection[Point, StagingProps]):
     features: list[StagingFeature]
 
 
+class StagingComparisonMode(BaseModel):
+    cargo_eta_min: float
+    cargo_crew_id: str | None = None
+    margin_or_window_note: float
+    coverage_reach: Share | None = None
+
+
+class StagingComparison(BaseModel):
+    stations: StagingComparisonMode
+    forecast: StagingComparisonMode
+
+
 class PlanResponse(BaseModel):
     staging_positions: StagingCollection | None = None
+    staging_used: Literal["stations", "forecast"] | None = None
+    staging_comparison: StagingComparison | None = None
     simulation_id: str
     target: TargetFeature
     routes: RouteCollection = Field(
