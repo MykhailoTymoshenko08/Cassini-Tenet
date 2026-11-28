@@ -19,6 +19,7 @@ import {
   PanelSection,
   ShareBar,
   Stat,
+  SwapLabel,
   SyntheticBadge,
 } from "@/shared/ui";
 import { AppHeader } from "@/widgets/app-header";
@@ -92,7 +93,7 @@ function ForecastPanel({
           onClick={() => void copy(warningText(sim, scenarios))}
           aria-describedby="warn-hint"
         >
-          {copied ? "Warning copied" : "Warn NCMC and the airport"}
+          <SwapLabel off="Warn NCMC and the airport" on="Warning copied" active={copied} />
         </Button>
         <span id="warn-hint" className={styles.hint}>
           Copies a warning to paste into the NCMC channel.

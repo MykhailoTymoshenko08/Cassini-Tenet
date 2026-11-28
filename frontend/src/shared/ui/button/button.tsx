@@ -18,3 +18,16 @@ export function Button({ variant = "primary", compact = false, className, type =
 export function buttonClass(variant: ButtonVariant = "primary", compact = false): string {
   return [styles.button, styles[variant], compact ? styles.compact : ""].join(" ");
 }
+
+/**
+ * Button text that switches (e.g. "Copy" → "Copied") without changing the button's width:
+ * both labels sit in the same grid cell, the hidden one keeps the space.
+ */
+export function SwapLabel({ on, off, active }: { on: string; off: string; active: boolean }) {
+  return (
+    <span className={styles.swap}>
+      <span className={active ? styles.swapHidden : undefined}>{off}</span>
+      <span className={active ? undefined : styles.swapHidden}>{on}</span>
+    </span>
+  );
+}

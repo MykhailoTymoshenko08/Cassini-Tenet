@@ -1,6 +1,6 @@
 export { Logo, LogoMark, Wordmark } from "./logo/logo";
 export { DataSource, SyntheticBadge } from "./badges/badges";
-export { Button, buttonClass, type ButtonVariant } from "./button/button";
+export { Button, buttonClass, SwapLabel, type ButtonVariant } from "./button/button";
 export { ErrorAlert, Loading, Muted, PanelSection, ShareBar, Stat, type ShareItem } from "./panel/panel";
 export {
   AirportSymbol,

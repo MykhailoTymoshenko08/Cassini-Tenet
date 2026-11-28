@@ -54,3 +54,24 @@
   border-color: var(--color-hover);
   color: var(--color-on-hover);
 }
+
+/* Warnings (red outline) fill red on hover instead of the shared blue. */
+.hostile:hover:not(:disabled) {
+  background: var(--color-hostile);
+  border-color: var(--color-hostile);
+  color: var(--color-on-hover);
+}
+
+/* SwapLabel: both labels in one cell, so the button is as wide as the longer one. */
+.swap {
+  display: inline-grid;
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+
+.swapHidden {
+  visibility: hidden;
+}
