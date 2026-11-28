@@ -11,7 +11,8 @@ and warns. Steps:
    edges leaving the buffered boundary are dropped;
 3. largest weakly connected component; removed Lithuanian nodes -> out/removed_lt_nodes.geojson;
 4. urban mask (OSM landuse=residential/commercial/industrial, place=city/town polygons):
-   node attribute `urban`, used to keep checkpoints out of built-up areas.
+   node attribute `urban` (within 50 m of one; residential polygons < 0.2 km2 ignored), used
+   to keep checkpoints out of built-up areas. `--urban-only` recomputes just these flags on an existing pickle.
 Output: pickle of {"graph": lat/lon MultiDiGraph, "meta": {...}}; the projected copy
 (EPSG:3346) is computed on load by api/v1/services/osm_routing.py.
 """
@@ -28,7 +29,6 @@ import geopandas as gpd
 import osmnx as ox
 import shapely
 from shapely.geometry import LineString
-from shapely.ops import unary_union
 
 from core.config import ROOT, load_params
 
@@ -41,6 +41,8 @@ FILTER_NO_TRACKS = FILTER_WITH_TRACKS.replace("|track", "")
 KEEP_EDGE = ("highway", "name", "ref", "length", "speed_kph", "travel_time", "geometry")
 BOUNDARY = ROOT / "data" / "boundaries" / "lt.geojson"
 CLIP_BUFFER_M = 100
+URBAN_BUFFER_M = 50
+URBAN_MIN_RESIDENTIAL_KM2 = 0.2  # smaller residential polygons = hamlets/homesteads: rural
 URBAN_TAGS = {"landuse": ["residential", "commercial", "industrial"], "place": ["city", "town"]}
 
 
@@ -79,11 +81,49 @@ def clip_to(G, area_ll, buffer_m: float):
     return H, len(leaving)
 
 
-def urban_mask(bbox, area_ll):
-    """Union of built-up polygons inside area (lon/lat); empty polygon if none."""
+def flag_urban(G, bbox) -> tuple[int, int]:
+    """Set node attr `urban`: within URBAN_BUFFER_M of an OSM built-up polygon.
+
+    Built-up = landuse commercial/industrial, residential >= URBAN_MIN_RESIDENTIAL_KM2, or
+    place=city/town polygons. The buffer matters: landuse polygons cover blocks, not the
+    streets between them, so city arterials would otherwise count as rural. Small residential
+    polygons (hamlets) are skipped, else ~80 % of rural nodes become "urban".
+    Uses an STRtree (no polygon union). Returns (polygons used, urban nodes).
+    """
     f = ox.features_from_bbox(bbox, tags=URBAN_TAGS)
-    f = f[f.geom_type.isin(["Polygon", "MultiPolygon"])]
-    return unary_union(f.geometry.values).intersection(area_ll), len(f)
+    f = f[f.geom_type.isin(["Polygon", "MultiPolygon"])].to_crs(3346)
+    landuse = f["landuse"] if "landuse" in f else gpd.pd.Series(None, index=f.index)
+    small = (landuse == "residential") & (f.area < URBAN_MIN_RESIDENTIAL_KM2 * 1e6)
+    f = f[~small]
+    polys = shapely.buffer(f.geometry.values, URBAN_BUFFER_M, quad_segs=2)
+    tree = shapely.STRtree(polys)
+    ids = list(G.nodes)
+    pts = gpd.GeoSeries(
+        gpd.points_from_xy([G.nodes[n]["x"] for n in ids], [G.nodes[n]["y"] for n in ids]),
+        crs=4326,
+    ).to_crs(3346)
+    hit_pts, _ = tree.query(pts.values, predicate="intersects")
+    urban = set(hit_pts.tolist())
+    for k, n in enumerate(ids):
+        G.nodes[n]["urban"] = k in urban
+    return len(f), len(urban)
+
+
+def reflag_urban(path: Path, bbox) -> None:
+    """Recompute `urban` on an existing graph pickle (Overpass data from the cache)."""
+    t0 = time.time()
+    with path.open("rb") as fh:
+        obj = pickle.load(fh)
+    n_poly, n_urban = flag_urban(obj["graph"], bbox)
+    obj["meta"].update(
+        urban_polygons=n_poly, urban_buffer_m=URBAN_BUFFER_M,
+        urban_min_residential_km2=URBAN_MIN_RESIDENTIAL_KM2,
+    )  # fmt: skip
+    with path.open("wb") as fh:
+        pickle.dump(obj, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    n = len(obj["graph"])
+    print(f"urban: {n_poly} polygons (+{URBAN_BUFFER_M} m), {n_urban} of {n} nodes urban "
+          f"({n_urban / n:.1%}); rewrote {path} in {time.time() - t0:.0f} s")  # fmt: skip
 
 
 def removed_report(G_before, G_after, out: Path) -> None:
@@ -154,15 +194,8 @@ def build(bbox, out: Path, tracks: bool = True) -> None:
     removed_report(G_lt, G, ROOT / "out" / "removed_lt_nodes.geojson")
 
     t1 = time.time()
-    mask, n_poly = urban_mask(bbox, lt)
-    shapely.prepare(mask)
-    ids = list(G.nodes)
-    urban = shapely.contains_xy(
-        mask, [G.nodes[n]["x"] for n in ids], [G.nodes[n]["y"] for n in ids]
-    )
-    for n, u in zip(ids, urban):
-        G.nodes[n]["urban"] = bool(u)
-    print(f"urban mask: {n_poly} polygons, {int(urban.sum())} of {len(ids)} nodes urban "
+    n_poly, n_urban = flag_urban(G, bbox)
+    print(f"urban: {n_poly} polygons (+{URBAN_BUFFER_M} m), {n_urban} of {len(G)} nodes urban "
           f"({time.time() - t1:.0f} s)")  # fmt: skip
 
     G = ox.routing.add_edge_speeds(
@@ -179,7 +212,8 @@ def build(bbox, out: Path, tracks: bool = True) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     meta = {"bbox": bbox, "tracks": used_tracks, "built_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "osmnx": ox.__version__, "clipped_to": "LT", "clip_buffer_m": CLIP_BUFFER_M,
-            "nodes_downloaded": n0, "nodes_after_clip": n1, "urban_polygons": n_poly}  # fmt: skip
+            "nodes_downloaded": n0, "nodes_after_clip": n1, "urban_polygons": n_poly,
+            "urban_buffer_m": URBAN_BUFFER_M}  # fmt: skip
     with out.open("wb") as f:
         pickle.dump({"graph": G, "meta": meta}, f, protocol=pickle.HIGHEST_PROTOCOL)
     size = out.stat().st_size / 1e6
@@ -195,12 +229,17 @@ def main(argv=None) -> None:
     ap.add_argument("--out", type=Path, default=None, help="default: routing.graph_path")
     ap.add_argument("--no-tracks", action="store_true", help="exclude highway=track")
     ap.add_argument("--timeout", type=int, default=300, help="Overpass timeout, seconds")
+    ap.add_argument("--urban-only", action="store_true",
+                    help="only recompute node `urban` flags in the existing --out pickle")  # fmt: skip
     a = ap.parse_args(argv)
     bbox = a.bbox if isinstance(a.bbox, tuple) else parse_bbox(a.bbox)
     out = a.out or ROOT / load_params()["routing"]["graph_path"]
     ox.settings.requests_timeout = a.timeout
     ox.settings.use_cache = True  # re-runs skip finished Overpass sub-queries
     ox.settings.cache_folder = str(ROOT / "data" / "roads" / "osmnx_cache")  # git-ignored
+    if a.urban_only:
+        reflag_urban(out, bbox)
+        return
     build(bbox, out, tracks=not a.no_tracks)
 
 

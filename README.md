@@ -76,7 +76,9 @@ ROUTING_BACKEND=osm uv run uvicorn api.main:app --reload
 
 - The builder downloads from Overpass (forest/farm tracks included) and writes `data/roads/demo_roads.pkl` (git-ignored). The demo bbox took about 27 min here, almost all of it Overpass download (179k nodes, 409k edges, 90 MB); re-runs reuse the Overpass cache in `data/roads/osmnx_cache/`.
 - `--bbox aoi` builds the full AOI. It is much slower and may hit Overpass limits.
-- The graph is clipped to Lithuania (+100 m; boundary from Nominatim, cached in `data/boundaries/lt.geojson`) and every node gets an `urban` flag from OSM built-up polygons. Removed Lithuanian nodes (not in the largest connected network) go to `out/removed_lt_nodes.geojson`.
+- The graph is clipped to Lithuania (+100 m; boundary from Nominatim, cached in `data/boundaries/lt.geojson`) and every node gets an `urban` flag from OSM built-up polygons (50 m buffer; residential polygons under 0.2 km² ignored). Removed Lithuanian nodes (not in the largest connected network) go to `out/removed_lt_nodes.geojson`.
+- A full rebuild from the Overpass cache took about 38 min here (7.6 min parsing roads, about 19 min downloading built-up polygons the first time, the rest geometry). `uv run python scripts/build_road_graph.py --urban-only` recomputes only the `urban` flags in about 30 s.
+- The cache key includes the Overpass timeout: keep `--timeout` at its default (300) or the cache is missed and everything is downloaded again.
 - If Overpass times out, the builder retries without tracks and prints a warning.
 - The server loads the graph in the background at startup (about 9 s). Until it is loaded, or if the file is missing, `/plan` uses the mock and says so in `meta.source`.
 - Speeds, walking and checkpoint parameters: `routing` in `config/params.yaml`.
