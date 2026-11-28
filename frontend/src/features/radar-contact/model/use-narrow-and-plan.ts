@@ -1,0 +1,59 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "@/entities/session";
+import {
+  ApiError,
+  apiClient,
+  unwrapAs,
+  type AssimilationResponse,
+  type Observation,
+  type PlanRequest,
+  type PlanResponse,
+  type ScenarioCrew,
+} from "@/shared/api";
+
+type Input = {
+  simulationId: string;
+  observation: Observation;
+  crews: ScenarioCrew[];
+  nCheckpoints: number;
+  targetLevel: number;
+};
+
+function asTargetLevel(level: number): PlanRequest["target_level"] {
+  return level === 0.5 || level === 0.95 ? level : 0.8;
+}
+
+/** Radar contact → particle filter (/assimilate) → crew routes and checkpoints (/plan). */
+export function useNarrowAndPlan() {
+  const queryClient = useQueryClient();
+  const setIntercept = useSession((s) => s.setIntercept);
+
+  return useMutation({
+    mutationFn: async ({ simulationId, observation, crews, nCheckpoints, targetLevel }: Input) => {
+      const assimilation = await unwrapAs<AssimilationResponse>(
+        apiClient.POST("/api/v1/assimilate", { body: { simulation_id: simulationId, observation } }),
+      );
+      // Keep the narrowed zone even if planning fails.
+      setIntercept(assimilation, null);
+
+      const plan = await unwrapAs<PlanResponse>(
+        apiClient.POST("/api/v1/plan", {
+          body: {
+            simulation_id: assimilation.simulation_id,
+            crews: crews.map(({ id, lat, lon, synthetic }) => ({ id, lat, lon, synthetic })),
+            n_checkpoints: nCheckpoints,
+            target_level: asTargetLevel(targetLevel),
+          },
+        }),
+      );
+      setIntercept(assimilation, plan);
+      return { assimilation, plan };
+    },
+    onError: (error) => {
+      // The server forgot the simulation (restart or expiry): get a fresh one.
+      if (error instanceof ApiError && error.code === "simulation_not_found") {
+        void queryClient.invalidateQueries({ queryKey: ["simulate"] });
+      }
+    },
+  });
+}

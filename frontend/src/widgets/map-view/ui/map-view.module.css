@@ -1,0 +1,20 @@
+.root {
+  position: absolute;
+  inset: 0;
+  background: var(--color-map);
+}
+
+.notice {
+  position: absolute;
+  top: 64px;
+  left: 16px;
+  right: 64px;
+  z-index: 3;
+  max-width: 420px;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-overlay);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-caption);
+  color: var(--color-text);
+}

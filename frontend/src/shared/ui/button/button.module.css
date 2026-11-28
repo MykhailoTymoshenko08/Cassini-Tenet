@@ -1,0 +1,56 @@
+.button {
+  min-height: 48px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--text-button);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.compact {
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: var(--text-button);
+}
+
+.primary {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.friendly {
+  background: transparent;
+  border-color: var(--color-friendly);
+  color: var(--color-friendly-soft);
+}
+
+.hostile {
+  background: transparent;
+  border-color: var(--color-hostile);
+  color: var(--color-hostile-soft);
+}
+
+.ghost {
+  background: transparent;
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+/* Every button turns the same blue on hover. */
+.button:hover:not(:disabled) {
+  background: var(--color-hover);
+  border-color: var(--color-hover);
+  color: var(--color-on-hover);
+}

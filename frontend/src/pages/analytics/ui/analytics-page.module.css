@@ -1,0 +1,205 @@
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-h1);
+}
+
+.subtitle {
+  font-size: var(--text-body-small);
+  font-weight: 400;
+}
+
+.coords {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.mono,
+.monoStrong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.monoStrong {
+  color: var(--color-text);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hotspot {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--color-friendly);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: var(--text-number);
+  color: var(--color-friendly-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-size: var(--text-h4);
+  font-weight: 700;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-number);
+  font-weight: 600;
+}
+
+.hitGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hitLabel {
+  font-size: var(--text-body-small);
+  font-weight: 400;
+}
+
+.hit,
+.hitMuted {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: center;
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+.hitMuted {
+  color: var(--color-text-muted);
+}
+
+.hitTrack {
+  height: 8px;
+  background: var(--color-input);
+}
+
+.hitFill,
+.hitFillMuted {
+  height: 100%;
+  background: var(--color-text);
+}
+
+.hitFillMuted {
+  background: var(--color-text-muted);
+}
+
+.hitValue {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-small);
+  font-weight: 400;
+}
+
+.table th {
+  padding: 8px 0;
+  text-align: left;
+  font-weight: 400;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.table td {
+  padding: 9px 8px 9px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.table .right {
+  text-align: right;
+  padding-right: 0;
+}
+
+.selected td {
+  background: rgba(230, 232, 235, 0.05);
+}
+
+.rowButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-small);
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font-weight: 400;
+}
+
+.rowButton:hover,
+.rowButton[aria-pressed="true"] {
+  text-decoration-color: var(--color-text);
+}
+
+.export {
+  flex-shrink: 0;
+}
+
+/* "drone", "stash", "collector caught": anything that is not a plain balloon landing. */
+.typeTag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--color-border);
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}

@@ -1,0 +1,36 @@
+.synthetic {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--color-text-muted);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+  background: var(--hatch-synthetic);
+  font-weight: 400;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.dot,
+.dotMock {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+.dotMock {
+  background: transparent;
+  border: 1px solid var(--color-text-muted);
+}
