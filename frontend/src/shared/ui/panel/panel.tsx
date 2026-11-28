@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 import { describeError } from "@/shared/api";
 import styles from "./panel.module.css";
 
-/** A block of the side panel, separated from the previous one by a rule. */
+/**
+ * A block of the side panel: a rule, 20 px, the title, then the content. Title-to-content and
+ * item-to-item spacing is 12 px in every section, so the panel reads at one rhythm.
+ */
 export function PanelSection({
   title,
   aside,
-  gap = 10,
+  gap = 12,
   children,
 }: {
   title?: ReactNode;

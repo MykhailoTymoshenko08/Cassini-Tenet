@@ -4,7 +4,7 @@ import { Skeleton, SkeletonGroup, SkeletonSection, SkeletonText } from "@/shared
 export function InterceptSkeleton() {
   return (
     <SkeletonGroup label="Loading the forecast for the radar contact…">
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Skeleton width="48%" height={28} />
           <Skeleton width={76} height={22} />

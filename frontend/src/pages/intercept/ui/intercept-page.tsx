@@ -79,7 +79,7 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
 
   return (
     <>
-      <PanelSection title="Orders" gap={4}>
+      <PanelSection title="Orders">
         <ul className={styles.orders}>
           {routesSorted.map((r) => {
             const late = checkpointOf(plan, r)?.properties.feasible === false;
@@ -107,7 +107,7 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
         </Muted>
       </PanelSection>
 
-      <PanelSection title="Sealing the zone" gap={8}>
+      <PanelSection title="Sealing the zone">
         {kpi.checkpoints_needed_to_seal != null && (
           <Muted size={14}>
             {kpi.sealed
@@ -152,7 +152,7 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
 function SearchArea({ a, plan }: { a: AssimilationResponse; plan: PlanResponse | null }) {
   const { before_after: ba } = a;
   return (
-    <PanelSection title="Search area, 80% zone" gap={8}>
+    <PanelSection title="Search area, 80% zone">
       <div className={styles.areaRow}>
         <span className={styles.areaBefore}>{formatArea(ba.zone80_area_km2_before)}</span>
         <span className={styles.areaAfter}>{formatArea(ba.zone80_area_km2_after)}</span>

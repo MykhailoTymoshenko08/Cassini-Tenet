@@ -4,7 +4,7 @@ import { Skeleton, SkeletonGroup, SkeletonSection, SkeletonText } from "@/shared
 export function AnalyticsSkeleton() {
   return (
     <SkeletonGroup label="Loading the night’s finds…">
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Skeleton width="62%" height={28} />
           <Skeleton width={76} height={22} />

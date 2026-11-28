@@ -1,7 +1,7 @@
 .intro {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .title {
@@ -55,7 +55,7 @@
 .legend {
   float: left;
   padding: 0;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   font-size: var(--text-h4);
   font-weight: 700;
 }

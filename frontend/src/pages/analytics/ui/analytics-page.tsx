@@ -74,7 +74,7 @@ function LaunchAreas({ data }: { data: BacktrackResponse }) {
     data.launch_points.features.map((f) => f.properties.flight_duration_min).filter((v): v is number => v !== null),
   );
   return (
-    <PanelSection title="Most likely launch areas" gap={4}>
+    <PanelSection title="Most likely launch areas">
       <ul className={styles.list}>
         {data.top_hotspots.map((h) => (
           <li key={h.rank} className={styles.hotspot}>
@@ -122,7 +122,7 @@ function ForecastScore({ v }: { v: ValidationResponse }) {
   const finds = (n: number) => `${n} find${n === 1 ? "" : "s"}`;
 
   return (
-    <PanelSection title="How the forecast did that night" gap={12}>
+    <PanelSection title="How the forecast did that night">
       {scored.n_finds === 0 ? (
         <Muted size={12}>
           No balloon landing that night has a position precise enough to score against, so there are no hit rates.
@@ -179,7 +179,7 @@ function FindsTable({
   const rankOf = (id: string) =>
     used.has(id) ? (validation?.finds.find((h) => h.event_id === id)?.sector_rank ?? null) : null;
   return (
-    <PanelSection title={`Finds, night of ${formatNightRange(night)}`} gap={8}>
+    <PanelSection title={`Finds, night of ${formatNightRange(night)}`}>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
