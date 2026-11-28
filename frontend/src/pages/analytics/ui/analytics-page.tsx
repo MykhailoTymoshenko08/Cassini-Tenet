@@ -1,21 +1,32 @@
 import { Marker } from "react-map-gl/maplibre";
-import { BacktrackLayers, useBacktrack } from "@/entities/backtrack";
+import { BacktrackLayers, LaunchAreas, useBacktrack } from "@/entities/backtrack";
 import {
+  AllReports,
   bestFindToTrace,
   FindMarkers,
   findPlace,
+  findTitle,
   findTypeLabel,
+  isFieldReport,
   positionKind,
   positionLabel,
+  positionLine,
+  useFindDetail,
   useFinds,
+  useLaunchStats,
   useValidation,
 } from "@/entities/find";
 import { useSession, type BacktrackTarget } from "@/entities/session";
 import { contoursBBox } from "@/entities/simulation";
 import { useNightSimulation } from "@/features/select-night";
-import type { BacktrackResponse, FindFeature, FindsResponse, ValidationResponse } from "@/shared/api";
+import type {
+  BacktrackResponse,
+  FindFeature,
+  FindsResponse,
+  ValidationResponse,
+} from "@/shared/api";
 import { downloadJson } from "@/shared/lib/clipboard";
-import { formatClock, formatCoord, formatDuration, formatLatLon, formatNightRange, formatShortDateTime, localTimeToIso } from "@/shared/lib/format";
+import { formatClock, formatLatLon, formatNightRange, formatShortDateTime, localTimeToIso } from "@/shared/lib/format";
 import { unionBBox, type BBox } from "@/shared/lib/geo";
 import {
   Button,
@@ -47,6 +58,18 @@ function targetFromFind(f: FindFeature, night: string): BacktrackTarget | null {
   const exactTime = /^\d{1,2}:\d{2}$/.test(reported) ? reported : null;
   const time = localTimeToIso(f.properties.night_of ?? night, exactTime ?? ASSUMED_FIND_TIME);
   if (!time) return null;
+  if (isFieldReport(f)) {
+    return {
+      find: { lat, lon, time },
+      label: "Field report",
+      exact: true,
+      synthetic: f.properties.synthetic ?? f.properties.position_source === "map_click",
+      eventId: f.properties.event_id,
+      fieldReportId: f.properties.event_id,
+      positionNote: f.properties.position_note ?? null,
+      accuracyM: f.properties.accuracy_m ?? null,
+    };
+  }
   return {
     find: { lat, lon, time },
     label: findPlace(f),
@@ -61,40 +84,6 @@ function defaultTarget(finds: FindsResponse | undefined, night: string | null): 
   if (!finds || !night) return null;
   const best = bestFindToTrace(finds.features);
   return best ? targetFromFind(best, night) : null;
-}
-
-function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? null;
-}
-
-function LaunchAreas({ data }: { data: BacktrackResponse }) {
-  const flight = median(
-    data.launch_points.features.map((f) => f.properties.flight_duration_min).filter((v): v is number => v !== null),
-  );
-  return (
-    <PanelSection title="Most likely launch areas">
-      <ul className={styles.list}>
-        {data.top_hotspots.map((h) => (
-          <li key={h.rank} className={styles.hotspot}>
-            <span className={styles.rank}>{h.rank}</span>
-            <div className={styles.rowText}>
-              <span className={styles.rowTitle}>Launch area {h.rank}</span>
-              <span className={styles.mono}>
-                {formatCoord(h.lat, "N", "S", 3)} {formatCoord(h.lon, "E", "W", 3)} · within {h.radius_km} km
-              </span>
-            </div>
-            <span className={styles.value}>{Math.round(h.share * 100)}%</span>
-          </li>
-        ))}
-      </ul>
-      <Muted size={12}>
-        {flight !== null ? `Median flight ${formatDuration(flight)}. ` : ""}For briefings and diplomatic notes, not for
-        targeting.
-      </Muted>
-    </PanelSection>
-  );
 }
 
 function HitBar({ label, value, muted }: { label: string; value: number | null; muted?: boolean }) {
@@ -196,6 +185,7 @@ function FindsTable({
               const rank = rankOf(f.properties.event_id);
               const selected = f.properties.event_id === selectedId;
               const typeTag = findTypeLabel(f);
+              const reportTag = isFieldReport(f) ? "field report" : null;
               return (
                 <tr key={f.id} className={selected ? styles.selected : undefined}>
                   <td>
@@ -207,11 +197,12 @@ function FindsTable({
                         onClick={() => onSelect(f)}
                         title="Trace this find back"
                       >
-                        {findPlace(f)}
+                        {findTitle(f)}
                       </button>
                     ) : (
-                      findPlace(f)
+                      findTitle(f)
                     )}
+                    {reportTag && <span className={styles.typeTag}>{reportTag}</span>}
                     {typeTag && <span className={styles.typeTag}>{typeTag}</span>}
                   </td>
                   <td className={styles.mono}>{positionLabel(f)}</td>
@@ -238,10 +229,17 @@ export function AnalyticsPage() {
   const validation = useValidation(sim.data?.simulation_id);
   const chosen = useSession((s) => s.backtrack);
   const setBacktrack = useSession((s) => s.setBacktrack);
+  const launchStats = useLaunchStats();
 
   const target = chosen ?? defaultTarget(finds.data, night);
-  const backtrack = useBacktrack(target?.find);
-  const bt = backtrack.data;
+  // Field reports carry their stored back-track (GET /finds/{id}); other finds are traced on demand.
+  const detail = useFindDetail(target?.fieldReportId);
+  const computed = useBacktrack(target && !target.fieldReportId ? target.find : null);
+  const backtrack = target?.fieldReportId ? detail : computed;
+  const bt: BacktrackResponse | undefined = target?.fieldReportId
+    ? (detail.data?.backtrack ?? undefined)
+    : computed.data;
+  const backtrackMissing = !!target?.fieldReportId && detail.isSuccess && !detail.data.backtrack;
 
   const fitTo: BBox | null =
     unionBBox(
@@ -249,7 +247,9 @@ export function AnalyticsPage() {
       target ? [target.find.lon, target.find.lat, target.find.lon, target.find.lat] : null,
     ) ?? regionBBox;
 
-  const findTime = target?.find.time ? new Date(target.find.time) : null;
+  // The back-track's own time when there is one (field reports), else the target's; may be unknown.
+  const findTimeIso = bt?.find.time ?? target?.find.time ?? null;
+  const findTime = findTimeIso ? new Date(findTimeIso) : null;
 
   const map = (
     <MapView fitTo={fitTo} attribution="C3S ERA5, reversed · finds geocoded approximately">
@@ -339,17 +339,36 @@ export function AnalyticsPage() {
           {target && findTime ? (
             <>
               <span className={styles.subtitle}>
-                Find in {target.label}, {formatShortDateTime(findTime)}
+                {target.fieldReportId ? target.label : `Find in ${target.label}`}, {formatShortDateTime(findTime)}
               </span>
-              <span className={styles.coords}>
-                {formatLatLon(target.find.lat, target.find.lon)} ·{" "}
-                {target.synthetic
-                  ? "synthetic cargo at the target sector"
-                  : `${target.exact ? "exact" : "approximate"} position${target.timeAssumed ? ", time assumed" : ""}`}
-              </span>
+              {target.fieldReportId ? (
+                <>
+                  <span className={styles.coords}>
+                    {formatLatLon(target.find.lat, target.find.lon)}
+                    {target.accuracyM != null && ` · ±${Math.round(target.accuracyM)} m`}
+                  </span>
+                  {positionLine(target.positionNote) && (
+                    <span className={styles.positionNote}>{positionLine(target.positionNote)}</span>
+                  )}
+                </>
+              ) : (
+                <span className={styles.coords}>
+                  {formatLatLon(target.find.lat, target.find.lon)} ·{" "}
+                  {target.synthetic
+                    ? "synthetic cargo at the target sector"
+                    : `${target.exact ? "exact" : "approximate"} position${target.timeAssumed ? ", time assumed" : ""}`}
+                </span>
+              )}
+              {target.warnings && target.warnings.length > 0 && (
+                <ul className={styles.warnings}>
+                  {target.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              )}
             </>
           ) : (
-            <Muted>No find with a position for this night. Trace one from the Intercept screen.</Muted>
+            <Muted>No find with a position for this night yet. Report one on the Report find tab, or trace one from the Intercept screen.</Muted>
           )}
           {bt && <DataSource meta={bt.meta} />}
         </div>
@@ -362,7 +381,14 @@ export function AnalyticsPage() {
             retrying={backtrack.isFetching}
           />
         )}
-        {target && backtrack.isPending && <BacktrackSkeleton />}
+        {target && backtrack.isLoading && <BacktrackSkeleton />}
+        {backtrackMissing && (
+          <PanelSection>
+            <Muted size={14}>
+              The report is stored, but the server couldn’t work out its launch zone, so there’s nothing to draw yet.
+            </Muted>
+          </PanelSection>
+        )}
         {bt && (
           <>
             <PanelSection>
@@ -374,6 +400,8 @@ export function AnalyticsPage() {
             <LaunchAreas data={bt} />
           </>
         )}
+
+        {launchStats.data && launchStats.data.n_finds_used > 0 && <AllReports stats={launchStats.data} />}
 
         {validation.isError && (
           <ErrorAlert

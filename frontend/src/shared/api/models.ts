@@ -34,6 +34,10 @@ export type ValidationResponse = S["ValidationResponse"];
 export type ScoredValidation = S["ScoredValidation"];
 export type DistrictLift = S["DistrictLift"];
 export type FindProps = S["FindProps"];
+export type FieldFindRequest = S["FieldFindRequest"];
+export type FieldFindResponse = S["FieldFindResponse"];
+export type FindDetailResponse = S["FindDetailResponse"];
+export type LaunchStatsResponse = S["LaunchStatsResponse"];
 export type PlanKpi = S["PlanKpi"];
 
 export type LandcoverLayer = S["LandcoverLayer"];

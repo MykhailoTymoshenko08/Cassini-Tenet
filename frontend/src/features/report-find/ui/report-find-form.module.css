@@ -1,0 +1,191 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-h1);
+  font-weight: 700;
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+}
+
+.block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.blockTitle {
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: var(--text-h4);
+  font-weight: 700;
+}
+
+.fieldLegend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.locateRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.or {
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+}
+
+/* The chosen position and the contract's position line. */
+.position {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--color-input);
+  border: 1px solid var(--color-border);
+}
+
+.coords {
+  font-size: var(--text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  font-size: var(--text-caption);
+  color: var(--color-friendly-soft);
+}
+
+.empty {
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+}
+
+.warn {
+  font-size: var(--text-caption);
+  color: var(--color-text);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-input);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+
+.input {
+  height: 44px;
+  padding: 0 12px;
+}
+
+.textarea {
+  padding: 10px 12px;
+  resize: vertical;
+  min-height: 64px;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--color-text-faint);
+}
+
+/* Find type as tappable chips (radio buttons underneath). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:hover {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--color-friendly);
+  outline-offset: 2px;
+}
+
+.chipOn,
+.chipOn:hover {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 600;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-body-small);
+  color: var(--color-hostile-soft);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+
+.actionsSingle {
+  display: grid;
+}

@@ -10,6 +10,7 @@ const MODES: { path: RoutePath; label: string }[] = [
   { path: routes.forecast, label: "Forecast" },
   { path: routes.intercept, label: "Intercept" },
   { path: routes.analytics, label: "Analytics" },
+  { path: routes.report, label: "Report find" },
 ];
 
 function ApiStatus() {

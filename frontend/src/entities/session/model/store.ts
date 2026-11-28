@@ -12,6 +12,13 @@ export type BacktrackTarget = {
   timeAssumed?: boolean;
   /** Event id when the find comes from the /finds dataset. */
   eventId?: string;
+  /** Set for a field report (POST /finds): its stored back-track is read with GET /finds/{id}. */
+  fieldReportId?: string;
+  /** "GNSS (Galileo-enabled)" or "Map click (demo)", from the server. */
+  positionNote?: string | null;
+  accuracyM?: number | null;
+  /** meta.warnings from the report, shown as they are. */
+  warnings?: string[];
 };
 
 type SessionState = {

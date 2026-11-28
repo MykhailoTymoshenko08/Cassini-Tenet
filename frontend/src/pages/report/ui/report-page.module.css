@@ -1,0 +1,48 @@
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-h1);
+  font-weight: 700;
+}
+
+.subtitle {
+  font-size: var(--text-body-small);
+}
+
+.coords {
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* "Position: GNSS (Galileo-enabled)", worded exactly as the contract asks. */
+.positionNote {
+  font-size: var(--text-caption);
+  color: var(--color-friendly-soft);
+}
+
+.warnings {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  border: 1px solid var(--color-border);
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
