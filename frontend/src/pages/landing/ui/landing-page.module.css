@@ -518,21 +518,8 @@
   animation: fade-in 0.6s ease var(--d, 0s) both;
 }
 
-/* Endless loops run only on the screen in view, so hidden screens cost nothing. */
-.screen[data-visible="true"][data-active="true"] .map :global(.a-march) {
-  animation:
-    fade-in 0.6s ease var(--d, 0s) both,
-    march 1.2s linear var(--d, 0s) infinite;
-}
-
 .screen[data-visible="true"] .map :global(.a-pop) {
   animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both;
-}
-
-.screen[data-visible="true"][data-active="true"] .map :global(.a-pop.a-breathe) {
-  animation:
-    pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both,
-    breathe 2.8s ease-in-out calc(var(--d, 0s) + 0.7s) infinite;
 }
 
 .screen[data-visible="true"] .map :global(.a-label) {
@@ -545,12 +532,9 @@
   opacity: 0;
 }
 
+/* The only endless loop: the radar ping, on the screen in view (it stands for a live contact). */
 .screen[data-visible="true"][data-active="true"] .map :global(.a-ping) {
   animation: ping 2.4s ease-out 1.2s infinite;
-}
-
-.screen[data-visible="true"][data-active="true"] .map :global(.a-spin) {
-  animation: march 6s linear 1s infinite;
 }
 
 @keyframes zone-in {
@@ -581,12 +565,6 @@
   }
 }
 
-@keyframes march {
-  to {
-    stroke-dashoffset: var(--period, -28);
-  }
-}
-
 @keyframes pop {
   from {
     opacity: 0;
@@ -595,18 +573,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes breathe {
-  0%,
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.08);
-    opacity: 0.7;
   }
 }
 
@@ -701,23 +667,11 @@
 }
 
 /*
- * Lite (weak devices): the maps still play their one-time entrance, but nothing loops
- * afterwards (no ping, marching dashes, pulsing or turning).
+ * Lite (weak devices): the maps still play their one-time entrance; the radar ping,
+ * the only loop, is off.
  */
 .page[data-lite] .map :global(.a-ping) {
   display: none;
-}
-
-.page[data-lite] .screen[data-active="true"] .map :global(.a-march) {
-  animation: fade-in 0.6s ease var(--d, 0s) both;
-}
-
-.page[data-lite] .screen[data-active="true"] .map :global(.a-pop.a-breathe) {
-  animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both;
-}
-
-.page[data-lite] .screen[data-active="true"] .map :global(.a-spin) {
-  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

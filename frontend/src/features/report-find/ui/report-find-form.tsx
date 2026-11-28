@@ -37,7 +37,10 @@ export function ReportFindForm({ scenarios, onReported, onCancel, cancelLabel = 
   const [formError, setFormError] = useState<string | null>(null);
 
   const hasPosition = draft.lat !== null && draft.lon !== null;
-  const zone = draft.date ? vilniusZoneName(new Date(`${draft.date}T12:00:00Z`)) : "local time";
+  // The date is typed by hand, so only a complete YYYY-MM-DD picks the zone (EET/EEST).
+  const zone = /^\d{4}-\d{2}-\d{2}$/.test(draft.date.trim())
+    ? vilniusZoneName(new Date(`${draft.date.trim()}T12:00:00Z`))
+    : "local time";
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -127,8 +130,9 @@ export function ReportFindForm({ scenarios, onReported, onCancel, cancelLabel = 
         <label className={styles.field}>
           Date
           <input
-            type="date"
             className={styles.input}
+            inputMode="numeric"
+            placeholder="2025-10-05"
             value={draft.date}
             onChange={(e) => draft.set({ date: e.target.value })}
           />
@@ -136,8 +140,9 @@ export function ReportFindForm({ scenarios, onReported, onCancel, cancelLabel = 
         <label className={styles.field}>
           Time, {zone}
           <input
-            type="time"
             className={styles.input}
+            inputMode="numeric"
+            placeholder="HH:MM"
             value={draft.time}
             onChange={(e) => draft.set({ time: e.target.value })}
           />

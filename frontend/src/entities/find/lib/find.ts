@@ -1,10 +1,18 @@
 import type { FindFeature, FindProps } from "@/shared/api";
 
+/**
+ * Where a find was, for people: the village or spot when the report names one, then the
+ * district. District-level reports list their districts ("Šalčininkai district and 4 more");
+ * their `place` column holds dataset notes, not places, so it is left out.
+ */
 export function findPlace(f: FindFeature): string {
-  const { place, municipality, municipalities, event_id } = f.properties;
-  const area = municipalities.length > 0 ? municipalities.join(", ") : municipality;
-  if (place && area) return `${place}, ${area}`;
-  return place ?? area ?? event_id;
+  const { place, municipality, municipalities, precision, event_id } = f.properties;
+  const districts = municipalities.length > 0 ? municipalities : municipality ? [municipality] : [];
+  const area =
+    districts.length > 2 ? `${districts[0]} and ${districts.length - 1} more` : districts.join(", ") || null;
+  const named = (precision === "point" || precision === "village") && place ? place : null;
+  if (named && area) return `${named}, ${area}`;
+  return named ?? area ?? event_id;
 }
 
 export type PositionKind = "exact" | "approximate" | "none";

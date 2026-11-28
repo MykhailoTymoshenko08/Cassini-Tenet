@@ -149,7 +149,7 @@ export function LandingPage({ onConsoleIntent }: { onConsoleIntent?: () => void 
             </figcaption>
           </figure>
           <div className={styles.heroText}>
-            <h1 className={styles.h1}>On 4 October 2025 Vilnius airport closed because of balloons from Belarus.</h1>
+            <h1 className={styles.h1}>On 4 October 2025 Vilnius airport closed because of balloons from Belarus</h1>
             <p className={styles.lead}>
               Each balloon carries cigarettes and a GPS tracker, so the smugglers know exactly where it lands. The
               border guard on duty has a radar blip and a map.

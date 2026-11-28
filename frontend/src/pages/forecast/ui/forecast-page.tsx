@@ -96,7 +96,7 @@ function ForecastPanel({
           <SwapLabel off="Warn NCMC and the airport" on="Warning copied" active={copied} />
         </Button>
         <span id="warn-hint" className={styles.hint}>
-          Copies a warning to paste into the NCMC channel.
+          Copies a warning to paste into the NCMC channel
         </span>
       </PanelSection>
 

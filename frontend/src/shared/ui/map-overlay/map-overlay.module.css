@@ -76,3 +76,12 @@
 .framed > * {
   flex: 1;
 }
+
+/* On the panel the labels are body-small and stay on one line ("Forecast staging"). */
+.framed .segment,
+.framed .segmentOn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--text-body-small);
+  white-space: nowrap;
+}

@@ -171,7 +171,7 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
       <span className={styles.hint}>
         {chained
           ? `${nContacts} contact${nContacts === 1 ? "" : "s"} applied. Each new contact narrows the current zone.`
-          : "Click the map to place the contact."}
+          : "Click the map to place the contact"}
       </span>
       {formError && (
         <p role="alert" className={styles.formError}>

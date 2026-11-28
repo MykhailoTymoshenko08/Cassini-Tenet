@@ -229,7 +229,7 @@ export function ReportPage() {
             </LegendRow>
           </>
         ) : (
-          <span>Click the map where the cargo was found.</span>
+          <span>Click the map where the cargo was found</span>
         )}
       </MapOverlay>
     </MapView>
