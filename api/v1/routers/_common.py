@@ -25,6 +25,18 @@ def check_in_aoi(lat: float, lon: float, what: str) -> None:
         )  # fmt: skip
 
 
+def check_in_lithuania(lat: float, lon: float, what: str) -> None:
+    from core.borders import inside_lithuania
+
+    if not bool(inside_lithuania(lon, lat)):
+        raise ApiError(
+            422,
+            "outside_lithuania",
+            f"{what} is outside Lithuania (+100 m)",
+            {"lat": lat, "lon": lon},
+        )
+
+
 def check_in_night(t: datetime, night, what: str) -> None:
     """Accept times from noon of the night's date to noon of the next day (local)."""
     tz = ZoneInfo(load_params()["timezone"])

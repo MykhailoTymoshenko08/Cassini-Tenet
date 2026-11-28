@@ -1,6 +1,63 @@
 {
   "status": 200,
   "body": {
+    "staging_positions": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "crew-salcininkai",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.402, 54.318]
+          },
+          "properties": {
+            "crew_id": "crew-salcininkai",
+            "synthetic": true,
+            "mode": "stations"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "crew-varena",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [24.598, 54.226]
+          },
+          "properties": {
+            "crew_id": "crew-varena",
+            "synthetic": true,
+            "mode": "stations"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "crew-vilnius",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.462, 54.596]
+          },
+          "properties": {
+            "crew_id": "crew-vilnius",
+            "synthetic": true,
+            "mode": "stations"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "crew-eisiskes",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.012, 54.185]
+          },
+          "properties": {
+            "crew_id": "crew-eisiskes",
+            "synthetic": true,
+            "mode": "stations"
+          }
+        }
+      ]
+    },
     "simulation_id": "sim_dae93c42816d9321",
     "target": {
       "type": "Feature",
@@ -318,6 +375,10 @@
     },
     "collector_eta_min": 16.3,
     "kpi": {
+      "sealed": null,
+      "checkpoints_needed_to_seal": null,
+      "staffed_checkpoints": 3,
+      "leak_share_strict": null,
       "crew_eta_min": 22.1,
       "collector_eta_min": 16.3,
       "margin_min": -5.8,
@@ -328,8 +389,9 @@
       "median_detour_added_min": null
     },
     "meta": {
+      "warnings": null,
       "request_id": "example-plan",
-      "generated_at": "2026-11-28T18:42:22.683623Z",
+      "generated_at": "2026-11-28T19:16:51.240232Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

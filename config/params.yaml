@@ -142,6 +142,8 @@ routing:
   urban_source: corine                        # checkpoint urban filter: corine (raster, default) | osm (graph attr)
   urban_buffer_m: 200                         # corine: urban if a CLC urban cell is within this
   offroad_landcover_walk_km: 0.3              # forest/wetland target + walk over this -> offroad
+  staging_max_candidates: 256               # [A] deterministic discrete p-median candidate budget
+  checkpoint_max_dist_km: 3                 # route_hitting distance from original contour
   checkpoints:
     zone_buffer_m: 300
     max_targets: 30

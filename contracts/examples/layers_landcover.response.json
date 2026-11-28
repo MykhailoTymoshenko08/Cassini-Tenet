@@ -49,8 +49,9 @@
     "resolution_m": null,
     "alternatives": null,
     "meta": {
+      "warnings": null,
       "request_id": "example-layers_landcover",
-      "generated_at": "2026-11-28T17:18:04.186392Z",
+      "generated_at": "2026-11-28T19:16:50.262736Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

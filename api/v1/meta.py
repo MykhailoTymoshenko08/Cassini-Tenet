@@ -20,11 +20,14 @@ def request_id_from(header: str | None) -> str:
     return uuid.uuid4().hex
 
 
-def make_meta(request: Request, *, source: str, synthetic: bool) -> dict:
-    return {
+def make_meta(request: Request, *, source: str, synthetic: bool, warnings=None) -> dict:
+    result = {
         "request_id": getattr(request.state, "request_id", None) or uuid.uuid4().hex,
         "generated_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "source": source,
         "api_version": API_VERSION,
         "synthetic": bool(synthetic),
     }
+    if warnings:
+        result["warnings"] = list(warnings)
+    return result

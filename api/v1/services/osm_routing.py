@@ -1,24 +1,20 @@
 """OsmRoutingService: real road routing, ETAs and checkpoints on the OSM graph.
 
-Selected with ROUTING_BACKEND=osm. The graph (scripts/build_road_graph.py) is loaded once,
-lazily and thread-safe. If it is missing or a call fails, the service falls back to the mock
-for that call (name -> "mock", so meta.source stays honest). It never raises to the API.
+Selected with ROUTING_BACKEND=osm. Background loading and demo warm-up publish a
+ready graph atomically; requests use a fixed mock service while loading. Each
+route/checkpoint plan carries its own provenance. Invalid border inputs or unsafe
+geometry produce shared 422 errors rather than unsafe mock substitution.
 
-Shortest paths use scipy.sparse.csgraph.dijkstra (C) on a CSR matrix built at load:
-- crew / collector ETAs: ONE Dijkstra from the target on the reversed graph (cached per
-  target node), then every start reads its distance and path from that one run;
-- checkpoints: forward Dijkstra from all collector origins at once.
+Shortest paths use scipy.sparse.csgraph.dijkstra on CSR travel-time matrices.
+Reverse target searches are cached for crew and collector ETAs. Forecast staging
+uses original pre-assimilation particles and a greedy discrete road p-median.
 
-Checkpoints ("route-hitting", docs/CONTRACTS.md):
-1. zone = target contour + 300 m; inside nodes = graph nodes in it;
-2. up to 30 target nodes sampled inside, weighted by forecast probability;
-3. origins = collector towns (weight 3) + ring nodes 15-30 km out on tertiary+ roads (weight 1);
-4. shortest path for each origin-target pair, weight = origin weight x target probability;
-5. candidates = path nodes outside the zone, within 3 km of it, merged within 150 m;
-6. greedy max coverage, k picks; leak test = share of weight that still reaches the zone
-   with the chosen nodes removed.
-Exact alternative for small zones: minimum node cut between the zone and the edge of a 5 km
-band (networkx), used when it needs <= k nodes.
+Checkpoint candidates share exact original-contour distance, LT, urban-buffer and
+link-road filters. Route hitting credits only paths through the selected node.
+Zones up to 40 km² search protected-node cuts at seven radii with sparse max-flow,
+selecting the smallest cut and then the narrower radius. A limited staff budget
+returns the most-used subset; strict/fast leak tests remove only staffed nodes.
+
 """
 
 from __future__ import annotations
@@ -28,7 +24,7 @@ import logging
 import pickle
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from pathlib import Path
 from typing import Literal
@@ -36,12 +32,13 @@ from typing import Literal
 import networkx as nx
 import numpy as np
 import shapely
-from scipy.ndimage import binary_dilation
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import breadth_first_order, dijkstra, maximum_flow
 from scipy.spatial import cKDTree
+from shapely.geometry import LineString, Point
 from shapely.geometry.base import BaseGeometry
 
+from api.v1.errors import ApiError
 from api.v1.services import geo
 from api.v1.services.routing import (
     Checkpoint,
@@ -51,6 +48,7 @@ from api.v1.services.routing import (
     Route,
     RouteTarget,
 )
+from core.borders import covers_geometry, inside_lithuania
 from core.config import ROOT, load_params
 
 log = logging.getLogger(__name__)
@@ -80,6 +78,18 @@ def _base_hwy(h) -> str:
     return h.removesuffix("_link")
 
 
+def _is_link(highway):
+    values = highway if isinstance(highway, (list, tuple)) else [highway]
+    return any(str(value).endswith("_link") for value in values)
+
+
+def _is_slip(d: dict) -> bool:
+    """Slip road: any *_link highway value, or a motorway with neither name nor ref."""
+    return _is_link(d.get("highway")) or (
+        _base_hwy(d.get("highway")) == "motorway" and not _name(d)
+    )
+
+
 def _name(d: dict) -> str | None:
     n = d.get("name")
     if isinstance(n, list):
@@ -96,7 +106,7 @@ class EdgeInfo:
     name: str | None
     length_m: float
     coords: list[tuple[float, float]] | None  # lon/lat incl. both ends; None = straight
-    slip: bool = False  # *_link, or motorway with neither name nor ref (slip road)
+    is_link: bool = False  # slip road: *_link, or motorway with neither name nor ref
 
 
 class RoadGraph:
@@ -110,12 +120,16 @@ class RoadGraph:
         self.lon = np.array([G.nodes[n]["x"] for n in ids], float)
         self.lat = np.array([G.nodes[n]["y"] for n in ids], float)
         self.urban = np.array([bool(G.nodes[n].get("urban", False)) for n in ids])
+        self.in_lithuania = inside_lithuania(self.lon, self.lat)
+        self.has_link = np.zeros(self.n, bool)
         self.x, self.y = geo.xy(self.lon, self.lat)
         self.tree = cKDTree(np.column_stack([self.x, self.y]))
 
         best: dict[tuple[int, int], tuple[float, dict]] = {}
         for u, v, d in G.edges(data=True):
             key = (self.idx[u], self.idx[v])
+            if _is_slip(d):  # every parallel edge counts, also slower ones
+                self.has_link[[self.idx[u], self.idx[v]]] = True
             w = max(float(d.get("travel_time", 0.0)), MIN_EDGE_S)
             if key not in best or w < best[key][0]:
                 best[key] = (w, d)
@@ -124,34 +138,24 @@ class RoadGraph:
         vi = np.empty(len(best), np.int32)
         w = np.empty(len(best), float)
         rank = np.full(self.n, -1, np.int8)
-        main_rank = np.full(self.n, -1, np.int8)  # best class over non-slip edges
-        slip_e = np.zeros(len(best), bool)
         has_track = np.zeros(self.n, bool)
         has_road = np.zeros(self.n, bool)
         for k, ((a, b), (wt, d)) in enumerate(best.items()):
             ui[k], vi[k], w[k] = a, b, wt
             geom = d.get("geometry")
-            raw = str(_first(d.get("highway")) or "")
-            hwy = _base_hwy(raw)
-            name = _name(d)
-            slip = raw.endswith("_link") or (hwy == "motorway" and not name)
-            slip_e[k] = slip
+            hwy = _base_hwy(d.get("highway"))
             self.edges[(a, b)] = EdgeInfo(
-                hwy, name, float(d.get("length", 0.0)),
-                list(geom.coords) if geom is not None else None, slip,
+                hwy, _name(d), float(d.get("length", 0.0)),
+                list(geom.coords) if geom is not None else None,
+                _is_slip(d),
             )  # fmt: skip
             r = RANK.get(hwy, 0)
             rank[a] = max(rank[a], r)
             rank[b] = max(rank[b], r)
-            if not slip:
-                main_rank[a] = max(main_rank[a], r)
-                main_rank[b] = max(main_rank[b], r)
             is_track = hwy == "track"
             has_track[[a, b]] |= is_track
             has_road[[a, b]] |= not is_track
         self.u, self.v, self.w = ui, vi, w
-        self.slip_e = slip_e
-        self.on_main = main_rank >= 0  # touches at least one non-slip road (checkpoint-able)
         self.node_rank = rank  # best class of any incident edge
         # preferred checkpoint spots: tertiary or bigger, or the last road node before a track
         self.preferred = (rank >= RANK["tertiary"]) | (has_track & has_road)
@@ -168,6 +172,28 @@ class RoadGraph:
         d, i = self.tree.query([float(x), float(y)])
         return int(i), float(d)
 
+    def snap_visible(self, lon, lat, reachable=None):
+        """Nearest reachable node with a complete LT-contained connector."""
+        if not bool(inside_lithuania(lon, lat)):
+            raise ApiError(422, "outside_lithuania", "Route endpoint is outside Lithuania (+100 m)")
+        x, y = geo.xy(lon, lat)
+        checked = set()
+        for count in dict.fromkeys(min(v, self.n) for v in (1, 8, 32, 128, 512, 2048, self.n)):
+            distances, nodes = self.tree.query([x, y], k=count)
+            for node, distance in zip(np.atleast_1d(nodes), np.atleast_1d(distances)):
+                node = int(node)
+                if node in checked:
+                    continue
+                checked.add(node)
+                if not self.in_lithuania[node] or (reachable is not None and not reachable[node]):
+                    continue
+                connector = LineString([(lon, lat), (self.lon[node], self.lat[node])])
+                if covers_geometry(connector):
+                    return node, float(distance)
+        raise ApiError(
+            422, "route_unreachable", "No reachable road node has an LT-contained connector"
+        )
+
     def neighbors(self, i: int) -> list[int]:
         out = self.csr.indices[self.csr.indptr[i] : self.csr.indptr[i + 1]]
         inn = self.rcsr.indices[self.rcsr.indptr[i] : self.rcsr.indptr[i + 1]]
@@ -180,8 +206,8 @@ class RoadGraph:
             e = self.edges.get((i, j)) or self.edges.get((j, i))
             if e is None:
                 continue
-            key = (not e.slip, RANK.get(e.hwy, 0))
-            if best is None or key > (not best.slip, RANK.get(best.hwy, 0)):
+            key = (not e.is_link, RANK.get(e.hwy, 0))
+            if best is None or key > (not best.is_link, RANK.get(best.hwy, 0)):
                 best = e
         return best
 
@@ -260,24 +286,35 @@ def _weighted_median(values: list[float], weights: list[float]) -> float:
 
 
 def corine_urban_flags(lon: np.ndarray, lat: np.ndarray, buffer_m: float) -> np.ndarray:
-    """True where a CORINE urban cell (class 4, core.landcover) is within buffer_m.
-
-    Equivalent to is_urban() on every point within buffer_m, done once as a raster dilation.
-    Points outside the raster are False.
-    """
+    """Exact distance to nearby CORINE urban cell rectangles, not their centers."""
     from core.landcover import get_raster
 
-    r = get_raster()
-    px = buffer_m / r.resolution_m
-    rad = int(np.ceil(px))
-    yy, xx = np.ogrid[-rad : rad + 1, -rad : rad + 1]
-    mask = binary_dilation(r.data == 4, structure=(xx * xx + yy * yy) <= px * px)
-    x, y = r.to_grid.transform(np.asarray(lon, float), np.asarray(lat, float))
-    col, row = ~r.transform * (np.asarray(x), np.asarray(y))
-    ok = (row >= 0) & (col >= 0) & (row < mask.shape[0]) & (col < mask.shape[1])
-    out = np.zeros(np.shape(lon), bool)
-    out[ok] = mask[np.floor(row[ok]).astype(int), np.floor(col[ok]).astype(int)]
-    return out
+    raster = get_raster()
+    x, y = raster.to_grid.transform(np.asarray(lon, float), np.asarray(lat, float))
+    col, row = ~raster.transform * (np.asarray(x), np.asarray(y))
+    col, row = np.asarray(col), np.asarray(row)
+    base_col, base_row = np.floor(col).astype(int), np.floor(row).astype(int)
+    width, height = abs(raster.transform.a), abs(raster.transform.e)
+    radius = int(np.ceil(buffer_m / min(width, height))) + 1
+    result = np.zeros(np.shape(lon), bool)
+    for dy in range(-radius, radius + 1):
+        for dx in range(-radius, radius + 1):
+            rr, cc = base_row + dy, base_col + dx
+            valid = (
+                (rr >= 0)
+                & (cc >= 0)
+                & (rr < raster.data.shape[0])
+                & (cc < raster.data.shape[1])
+                & ~result
+            )
+            positions = np.flatnonzero(valid)
+            if not positions.size:
+                continue
+            urban = raster.data[rr[valid], cc[valid]] == 4
+            distance_x = np.maximum(np.abs(col[valid] - cc[valid] - 0.5) - 0.5, 0) * width
+            distance_y = np.maximum(np.abs(row[valid] - rr[valid] - 0.5) - 0.5, 0) * height
+            result.flat[positions] |= urban & (distance_x**2 + distance_y**2 <= buffer_m**2)
+    return result
 
 
 def corine_class_at(lon: float, lat: float) -> str | None:
@@ -318,7 +355,7 @@ class _Paths:
 
     origins: list[int]
     targets: list[int]
-    limits_s: list[float] = field(default_factory=list)  # per-origin Dijkstra limit (leak reuses)
+    limits_s: list[float] = field(default_factory=list)  # per-origin path-search limit
     pairs: list[tuple[int, int]] = field(default_factory=list)  # (origin pos, target pos)
     weights: list[float] = field(default_factory=list)
     nodes: list[list[int]] = field(default_factory=list)
@@ -337,44 +374,144 @@ class OsmRoutingService:
         self._tried = graph is not None
         self.urban_source = apply_urban_source(graph) if graph is not None else None
         self._lock = threading.Lock()
+        self._load_lock = threading.Lock()
+        self._start_lock = threading.Lock()
+        self._loading_started = graph is not None
         self._mock = MockRoutingService()
         self._cp_cache: OrderedDict[str, CheckpointPlan] = OrderedDict()
+        self._cut_cache: OrderedDict[tuple, tuple] = OrderedDict()
         self._coll_cache: OrderedDict[tuple, np.ndarray] = OrderedDict()  # collector minutes
+        self._staging_cache: OrderedDict[str, tuple] = OrderedDict()
 
     # --- loading --------------------------------------------------------------------------
 
+    def start_loading(self):
+        with self._start_lock:
+            if self._loading_started or self._tried:
+                return
+            self._loading_started = True
+        threading.Thread(target=self.ensure_loaded, name="road-graph-load", daemon=True).start()
+
     def ensure_loaded(self) -> RoadGraph | None:
+        """Blocking preload for the background loader and explicit offline callers only."""
         if self._tried:
             return self._rg
-        with self._lock:
+        with self._load_lock:
             if not self._tried:
                 try:
                     if not self.path.exists():
-                        log.warning("road graph %s missing: ROUTING_BACKEND=osm falls back to "
-                                    "the mock (run scripts/build_road_graph.py)", self.path)  # fmt: skip
+                        log.warning("road graph %s missing: using mock", self.path)
+                        graph = None
                     else:
-                        self._rg = load_graph(self.path)
-                        self.urban_source = apply_urban_source(self._rg)
-                        log.info("road graph loaded: %d nodes, %.0f %% urban (%s)", self._rg.n,
-                                 100 * self._rg.urban.mean(), self.urban_source)  # fmt: skip
+                        graph = load_graph(self.path)
+                        self.urban_source = apply_urban_source(graph)
+                        try:
+                            self._warm_up(graph)
+                        except Exception:
+                            log.exception("routing warm-up failed; graph remains available")
+                    self._rg = graph
                 except Exception:
-                    log.exception("loading road graph %s failed: falling back to mock", self.path)
+                    log.exception("loading road graph %s failed: using mock", self.path)
                     self._rg = None
                 self._tried = True
         return self._rg
 
+    def _warm_up(self, graph):
+        cfg = load_params()
+        places = [
+            *cfg["scenario"]["crews"],
+            *cfg["scenario"]["collector_origins"],
+            *cfg["scenario"].get("demo_observations", {}).values(),
+        ]
+        for place in places:
+            target, _ = graph.snap(place["lon"], place["lat"])
+            graph.to_target(target, cfg["routing"]["dijkstra_cutoff_min"] * 60)
+        # Default demo requests should exercise warmed routing, including staging
+        # and all cut radii, rather than putting preprocessing on the first user.
+        from datetime import date
+
+        from api.v1.mocks import trajectories
+        from api.v1.schemas import Observation
+        from api.v1.services.landcover import get_landcover_service
+        from api.v1.services.planner import sectors, select_target
+        from api.v1.services.products import build_products
+        from api.v1.services.staging import choose_positions
+
+        night = date.fromisoformat(cfg["demo_nights"][0]["night"])
+        prior = trajectories.simulate(
+            night, cfg["balloon"]["n_runs_ui"], trajectories.default_seed(str(night)), {}
+        )
+        forecast = build_products(prior)
+        crews = [Place(c["lon"], c["lat"], id=c["id"]) for c in cfg["scenario"]["crews"]]
+        staged, _ = choose_positions(self, graph, forecast.particles, crews)
+        products = [forecast]
+        observation = cfg["scenario"].get("demo_observations", {}).get(str(night))
+        if observation:
+            products.append(
+                build_products(trajectories.assimilate(prior, Observation(**observation)))
+            )
+        origins = [Place(**o) for o in cfg["scenario"]["collector_origins"]]
+        self._collector_minutes(graph, origins)  # crew feasibility reads it on every /plan
+        cover = get_landcover_service()
+        for product in products:
+            density = sectors(product)
+            count = min(3, max(0, len(crews) - 1))
+            cp = self._checkpoints(graph, product.contours_ll[0.8], origins, count, density)
+            with self._lock:
+                self._cp_cache[
+                    self._checkpoint_key(product.contours_ll[0.8], origins, count, density)
+                ] = cp
+            for positions in (crews, staged):
+                target = select_target(product, 0.8, positions, cover)
+                destination = RouteTarget(target["lon"], target["lat"], target["access_type"])
+                for place in [*positions, *origins]:
+                    self._route(graph, place, destination, dispatch=True)
+                for checkpoint in cp.checkpoints:
+                    for place in positions:
+                        self._route(
+                            graph, place, RouteTarget(checkpoint.lon, checkpoint.lat), dispatch=True
+                        )
+
+    def ready_graph(self):
+        if not self._tried:
+            self.start_loading()
+        return self._rg if self._tried else None
+
+    @property
+    def status(self):
+        if self._tried:
+            return "ready" if self._rg is not None else "unavailable"
+        return "loading" if self.path.exists() else "unavailable"
+
     @property
     def name(self) -> Literal["osm", "mock"]:
-        return "osm" if self.ensure_loaded() is not None else "mock"
+        return "osm" if self._tried and self._rg is not None else "mock"
+
+    def for_request(self):
+        if self.ready_graph() is not None:
+            return self
+        return MockRoutingService(warnings=(f"routing_{self.status}: /plan uses the mock",))
+
+    def stage(self, particles, crews):
+        from api.v1.services.staging import choose_positions
+
+        graph = self.ready_graph()
+        if graph is None:
+            return crews, [
+                "Forecast staging unavailable while routing is not ready; using stations"
+            ]
+        return choose_positions(self, graph, particles, crews)
 
     # --- routes ---------------------------------------------------------------------------
 
     def route(self, start: Place, target: RouteTarget, *, dispatch: bool = True) -> Route:
-        rg = self.ensure_loaded()
+        rg = self.ready_graph()
         if rg is None:
             return self._mock.route(start, target, dispatch=dispatch)
         try:
             r = self._route(rg, start, target, dispatch)
+        except ApiError:
+            raise
         except Exception:
             log.exception("osm route failed: mock fallback")
             r = None
@@ -383,9 +520,9 @@ class OsmRoutingService:
     def _route(self, rg: RoadGraph, start: Place, target: RouteTarget, dispatch: bool):
         cfg = load_params()["routing"]
         ic = load_params()["interception"]
-        t_idx, t_dist = rg.snap(target.lon, target.lat)
-        s_idx, s_dist = rg.snap(start.lon, start.lat)
+        t_idx, t_dist = rg.snap_visible(target.lon, target.lat)
         secs, nxt = rg.to_target(t_idx, cfg["dijkstra_cutoff_min"] * 60)
+        s_idx, s_dist = rg.snap_visible(start.lon, start.lat, reachable=np.isfinite(secs))
         if not np.isfinite(secs[s_idx]):
             log.warning("no road path within cutoff from %s: mock fallback", start)
             return None
@@ -402,6 +539,13 @@ class OsmRoutingService:
             coords = [*coords, (target.lon, target.lat)]
         access = self._access(rg, target, walk_km)
         coords = [tuple(geo.point_coords(a, b)) for a, b in coords]
+        if len(coords) == 1:
+            coords = [coords[0], coords[0]]
+        line = Point(coords[0]) if all(p == coords[0] for p in coords) else LineString(coords)
+        if not covers_geometry(line):
+            raise ApiError(
+                422, "route_outside_lithuania", "Complete route leaves Lithuania (+100 m)"
+            )
         return Route(
             coords=coords,
             dispatch_min=float(ic["dispatch_delay_min"]) if dispatch else 0.0,
@@ -411,6 +555,7 @@ class OsmRoutingService:
             walk_km=round(walk_km, 2),
             walk_from=walk_from,
             access_type=access,
+            source="osm",
         )
 
     @staticmethod
@@ -432,15 +577,10 @@ class OsmRoutingService:
     def checkpoints(
         self, zone_polygon: BaseGeometry, origins: list[Place], k: int, density=None
     ) -> CheckpointPlan:
-        rg = self.ensure_loaded()
+        rg = self.ready_graph()
         if rg is None:
             return self._mock.checkpoints(zone_polygon, origins, k)
-        key = hashlib.sha256(
-            zone_polygon.wkb
-            + repr([(o.name, round(o.lon, 5), round(o.lat, 5)) for o in origins]).encode()
-            + repr(k).encode()
-            + (b"" if density is None else np.asarray(density[2]).tobytes())
-        ).hexdigest()
+        key = self._checkpoint_key(zone_polygon, origins, k, density)
         with self._lock:
             if key in self._cp_cache:
                 self._cp_cache.move_to_end(key)
@@ -456,48 +596,82 @@ class OsmRoutingService:
                 self._cp_cache.popitem(last=False)
         return plan
 
+    @staticmethod
+    def _checkpoint_key(zone_polygon, origins, k, density):
+        return hashlib.sha256(
+            zone_polygon.wkb
+            + repr([(o.name, round(o.lon, 5), round(o.lat, 5)) for o in origins]).encode()
+            + repr(k).encode()
+            + (b"" if density is None else b"".join(np.asarray(a).tobytes() for a in density))
+        ).hexdigest()
+
     def _checkpoints(self, rg, zone_ll, origins, k, density) -> CheckpointPlan:
         cfg = load_params()["routing"]
         cc = cfg["checkpoints"]
         cutoff = cfg["dijkstra_cutoff_min"] * 60
         zone = geo.geom_to_metric(zone_ll)
         zone_buf = zone.buffer(cc["zone_buffer_m"])
-        near_d = self._dist_to_zone(rg, zone_buf, cc["ring_km"][1] * 1000 + 2000)
+        near_d = self._dist_to_zone(rg, zone, cc["ring_km"][1] * 1000 + 2000)
 
         paths = self._route_hitting_paths(rg, zone_buf, near_d, origins, density, cutoff, cc)
         if not paths.weights:
             log.warning("route-hitting found no origin->zone paths: mock fallback")
             return self._mock.checkpoints(zone_ll, origins, k)
 
-        ctx = {"rg": rg, "paths": paths, "near_d": near_d, "cutoff": cutoff, "rings": []}
+        ctx = {"rg": rg, "paths": paths, "near_d": near_d, "cutoff": cutoff, "needed": None}
         if zone.area / 1e6 <= cc["min_cut_max_area_km2"]:
-            ctx["rings"] = self._ring_cuts(rg, near_d, cc["ring_radii_km"])
-            sized = [(len(cut), r, cut) for r, cut in ctx["rings"] if cut is not None]
-            if sized:
-                size, r, cut = min(sized, key=lambda s: (s[0], s[1]))  # tie: smaller ring
-                if 0 < size <= k:
-                    plan = self._plan_from_cut(rg, cut, paths, cutoff, ring_km=r)
-                    plan.context = ctx
-                    return plan
-        plan = self._greedy(rg, near_d, paths, k, cutoff, cc)
-        plan.context = ctx
-        return plan
+            radii = cc.get("ring_radii_km", [2, 4, 6, 8, 10, 12, 15])
+            cut, radius, sizes = self._narrowest_cut(rg, near_d, radii, origins=paths.origins)
+            if cut:
+                result = self._plan_from_cut(rg, cut, paths, cutoff, k=k)
+                result.cut_sizes_by_ring = sizes
+                for cp in result.checkpoints:
+                    cp.ring_km = radius
+                ctx.update(needed=len(cut), max_km=max(radius, self._max_dist_km()))
+                result.context = ctx
+                return result
+        result = self._greedy(rg, near_d, paths, k, cutoff, cc)
+        ctx["max_km"] = self._max_dist_km()
+        result.context = ctx
+        return result
+
+    @staticmethod
+    def _max_dist_km() -> float:
+        return load_params()["routing"].get("checkpoint_max_dist_km", 3)
+
+    def _narrowest_cut(self, rg, near_d, radii, origins=()):
+        key = (
+            hashlib.sha256(near_d.tobytes() + rg.urban.tobytes()).hexdigest(),
+            tuple(radii),
+            tuple(origins),
+        )
+        with self._lock:
+            if key in self._cut_cache:
+                return self._cut_cache[key]
+        best, radius, sizes = None, None, {}
+        for km in sorted(set(radii)):
+            allowed = self._candidate_mask(rg, near_d, km)
+            cut = self._min_cut(rg, near_d, km * 1000, allowed, origins=origins)
+            sizes[km] = len(cut) if cut else None
+            if cut and (best is None or (len(cut), km) < (len(best), radius)):
+                best, radius = cut, km
+        result = (best, radius, sizes)
+        with self._lock:
+            self._cut_cache[key] = result
+            while len(self._cut_cache) > 16:
+                self._cut_cache.popitem(last=False)
+        return result
 
     @staticmethod
     def _dist_to_zone(rg: RoadGraph, zone_buf, max_m: float) -> np.ndarray:
-        """Metres from each node to the buffered zone (exactly 0 inside); inf beyond max_m.
-
-        Outside distances use the zone simplified to 100 m (KDE contours have thousands of
-        vertices); the inside test uses the exact zone.
-        """
+        """Exact metres from each node to the supplied contour; infinity beyond max_m."""
         minx, miny, maxx, maxy = zone_buf.bounds
         sel = np.nonzero(
             (rg.x >= minx - max_m) & (rg.x <= maxx + max_m)
             & (rg.y >= miny - max_m) & (rg.y <= maxy + max_m)
         )[0]  # fmt: skip
         d = np.full(rg.n, np.inf)
-        simple = zone_buf.simplify(DIST_SIMPLIFY_M)
-        d[sel] = np.maximum(shapely.distance(simple, shapely.points(rg.x[sel], rg.y[sel])), 1.0)
+        d[sel] = shapely.distance(zone_buf, shapely.points(rg.x[sel], rg.y[sel]))
         inside = shapely.contains_xy(zone_buf, rg.x[sel], rg.y[sel])
         d[sel[inside]] = 0.0
         d[d > max_m] = np.inf
@@ -532,8 +706,8 @@ class OsmRoutingService:
         o_w = [cc["weight_town"]] * len(towns) + [cc["weight_ring"]] * (len(o_nodes) - len(towns))
 
         # bound the forward runs: one multi-source reverse run gives each origin's time to the zone
-        # per origin: its own time to the zone + margin (ring origins explore a small ball)
         to_zone = dijkstra(rg.rcsr, indices=targets, min_only=True, limit=cutoff)
+        # per origin: its own time to the zone + margin (ring origins explore a small ball)
         margin = cc.get("path_margin_min", LIMIT_MARGIN_S / 60) * 60
         limits = [min(cutoff, float(to_zone[s]) + margin) for s in o_nodes]
         out = _Paths(origins=o_nodes, targets=targets, limits_s=limits)
@@ -590,17 +764,16 @@ class OsmRoutingService:
         return out
 
     def _greedy(self, rg, near_d, paths: _Paths, k, cutoff, cc) -> CheckpointPlan:
-        cmax = cc["candidate_max_km"] * 1000
+        allowed = self._candidate_mask(rg, near_d, self._max_dist_km())
         hits: dict[int, set[int]] = {}
-        skip_urban = cc.get("exclude_urban", True)
         for pi, nodes in enumerate(paths.nodes):
             for i in nodes:
-                if 0 < near_d[i] <= cmax and rg.on_main[i] and not (skip_urban and rg.urban[i]):
+                if allowed[i]:
                     hits.setdefault(i, set()).add(pi)
         if not hits:
             return CheckpointPlan(
                 checkpoints=[], coverage=0.0, leak_share=1.0, leak_share_fast=1.0,
-                median_detour_added_min=0.0,
+                median_detour_added_min=0.0, source="osm", sealed=False,
             )  # fmt: skip
         wts = np.asarray(paths.weights)
         total = wts.sum()
@@ -620,7 +793,7 @@ class OsmRoutingService:
             ]
             taken[members] = True
             rep = next((cand[b] for b in sorted(members) if rg.preferred[cand[b]]), cand[a])
-            clusters.append((rep, set().union(*(hits[cand[b]] for b in members))))
+            clusters.append((rep, set(hits[rep])))
 
         covered: set[int] = set()
         chosen: list[tuple[int, float]] = []
@@ -648,70 +821,104 @@ class OsmRoutingService:
         ]
         coverage = round(float(wts[list(covered)].sum() / total), 4)
         return CheckpointPlan(
-            cps, coverage, **self._leak(rg, [n for n, _ in chosen], paths, cutoff)
+            cps,
+            coverage,
+            **self._leak(rg, [n for n, _ in chosen], paths, cutoff),
+            source="osm",
+            sealed=False,
         )
 
     @staticmethod
-    def _ring_cut(rg: RoadGraph, near_d: np.ndarray, r_m: float) -> list[int] | None:
-        """Minimum node cut between the zone and a ring r_m around it (undirected, no slips).
+    def _candidate_mask(rg, near_d, max_km):
+        """One eligibility rule for both selection methods, using the original contour."""
+        return (near_d > 0) & (near_d <= max_km * 1000) & rg.in_lithuania & ~rg.urban & ~rg.has_link
 
-        Max flow (scipy, C) on a split-node graph: each node v -> v_in -> v_out with capacity 1.
-        Source -> nodes inside the zone; nodes on the ring (an edge leaves the disc) -> sink.
-        """
-        inside = near_d == 0
-        sub_mask = near_d <= r_m
-        u, v = rg.u[~rg.slip_e], rg.v[~rg.slip_e]
-        iu, iv = sub_mask[u], sub_mask[v]
-        ring = np.zeros(rg.n, bool)
-        cross = iu ^ iv
-        ring[u[cross & iu]] = True
-        ring[v[cross & iv]] = True  # inside nodes count too: a road may leave the zone past r
-        if not inside.any() or not ring.any():
+    @staticmethod
+    def _min_cut(rg, near_d, band_m, allowed=None, origins=()) -> list[int] | None:
+        sub = np.flatnonzero(near_d <= band_m)
+        if not sub.size or not np.any(near_d[sub] == 0):
             return None
-        sub = np.nonzero(sub_mask)[0]
-        m = sub.size
-        loc = np.full(rg.n, -1)
-        loc[sub] = np.arange(m)
-        both = iu & iv
-        a, b = loc[u[both]], loc[v[both]]
-        pairs = np.unique(np.column_stack([np.r_[a, b], np.r_[b, a]]), axis=0)
-        inf = m + 10
-        S, T = 2 * m, 2 * m + 1
-        k = np.arange(m)
-        ins, rng_ = loc[np.nonzero(inside & sub_mask)[0]], loc[np.nonzero(ring)[0]]
-        rows = np.r_[2 * k, 2 * pairs[:, 0] + 1, np.full(ins.size, S), 2 * rng_ + 1]
-        cols = np.r_[2 * k + 1, 2 * pairs[:, 1], 2 * ins, np.full(rng_.size, T)]
-        caps = np.r_[np.ones(m), np.full(len(pairs) + ins.size + rng_.size, inf)].astype(np.int32)
-        C = csr_matrix((caps, (rows, cols)), shape=(2 * m + 2, 2 * m + 2))
-        res = maximum_flow(C, S, T)
-        if res.flow_value >= inf:
+        local = np.full(rg.n, -1, np.int32)
+        local[sub] = np.arange(sub.size)
+        u, v = local[rg.u], local[rg.v]
+        keep = (u >= 0) & (v >= 0)
+        boundary = np.unique(np.concatenate([u[(u >= 0) & (v < 0)], v[(v >= 0) & (u < 0)]]))
+        # A long simplified edge may enter the zone straight from outside this
+        # band. Keep that terminal, or an unblocked approach disappears.
+        local_origins = local[np.asarray(origins, dtype=int)]
+        boundary = np.unique(np.concatenate([boundary, local_origins[local_origins >= 0]]))
+        if not boundary.size:
             return None
-        R = (C - res.flow).tocsr()
-        R.data[R.data < 0] = 0
-        R.eliminate_zeros()
-        reached = np.zeros(2 * m + 2, bool)
-        reached[breadth_first_order(R, S, directed=True, return_predecessors=False)] = True
-        cut = sub[np.nonzero(reached[2 * k] & ~reached[2 * k + 1])[0]]
-        return sorted(int(i) for i in cut)
+        inside = np.flatnonzero(near_d[sub] == 0)
+        if allowed is None:
+            allowed = OsmRoutingService._candidate_mask(rg, near_d, band_m / 1000)
+        inf = int(np.count_nonzero(allowed[sub])) + 1
+        n = sub.size
+        source, sink = 2 * n, 2 * n + 1
+        # Split nodes; roads are undirected for a conservative roadblock cut.
+        # Ineligible nodes have effectively infinite capacity, so they remain
+        # traversable and cannot disappear from the topology.
+        rows = np.concatenate(
+            [
+                2 * np.arange(n),
+                2 * u[keep] + 1,
+                2 * v[keep] + 1,
+                np.full(boundary.size, source),
+                2 * inside + 1,
+            ]
+        )
+        cols = np.concatenate(
+            [
+                2 * np.arange(n) + 1,
+                2 * v[keep],
+                2 * u[keep],
+                2 * boundary,
+                np.full(inside.size, sink),
+            ]
+        )
+        capacity = np.concatenate(
+            [
+                np.where(allowed[sub], 1, inf),
+                np.full(2 * keep.sum() + boundary.size + inside.size, inf),
+            ]
+        )
+        matrix = csr_matrix((capacity.astype(np.int64), (rows, cols)), shape=(sink + 1, sink + 1))
+        result = maximum_flow(matrix, source, sink)
+        if result.flow_value >= inf:
+            return None
+        residual = matrix - result.flow
+        residual.data = (residual.data > 0).astype(np.int64)
+        residual.eliminate_zeros()
+        reachable = np.zeros(sink + 1, bool)
+        reachable[
+            breadth_first_order(residual, source, directed=True, return_predecessors=False)
+        ] = True
+        cut = reachable[2 * np.arange(n)] & ~reachable[2 * np.arange(n) + 1] & allowed[sub]
+        return sub[cut].tolist()
 
-    def _ring_cuts(self, rg, near_d, radii_km) -> list[tuple[float, list[int] | None]]:
-        return [(float(r), self._ring_cut(rg, near_d, r * 1000)) for r in radii_km]
-
-    def _plan_from_cut(
-        self, rg, cut: list[int], paths: _Paths, cutoff, ring_km=None
-    ) -> CheckpointPlan:
+    def _plan_from_cut(self, rg, cut: list[int], paths: _Paths, cutoff, k=None) -> CheckpointPlan:
         wts = np.asarray(paths.weights)
         through = {i: [pi for pi, nodes in enumerate(paths.nodes) if i in set(nodes)] for i in cut}
-        own = np.array([wts[through[i]].sum() for i in cut])
-        share = own / own.sum() if own.sum() > 0 else np.full(len(cut), 1 / len(cut))
-        order = np.argsort(-share, kind="stable")
-        cps = [
-            self._checkpoint(rg, cut[j], rank, float(share[j]), "min_cut", ring_km)
-            for rank, j in enumerate(order, start=1)
-        ]
-        covered = set().union(*(through[i] for i in cut))
+        covered: set[int] = set()
+        remaining = set(cut)
+        chosen, cps = [], []
+        for rank in range(1, min(len(cut), len(cut) if k is None else k) + 1):
+            node = min(remaining, key=lambda i: (-wts[list(set(through[i]) - covered)].sum(), i))
+            gain = float(wts[list(set(through[node]) - covered)].sum() / paths.total)
+            cps.append(self._checkpoint(rg, node, rank, gain, "min_cut"))
+            chosen.append(node)
+            covered.update(through[node])
+            remaining.remove(node)
         coverage = float(wts[list(covered)].sum() / wts.sum()) if covered else 0.0
-        return CheckpointPlan(cps, round(coverage, 4), **self._leak(rg, cut, paths, cutoff))
+        leak = self._leak(rg, chosen, paths, cutoff)
+        return CheckpointPlan(
+            cps,
+            round(coverage, 4),
+            **leak,
+            sealed=len(chosen) == len(cut) and leak["leak_share"] == 0,
+            checkpoints_needed_to_seal=len(cut),
+            source="osm",
+        )
 
     @staticmethod
     def _leak(rg, removed: list[int], paths: _Paths, cutoff) -> dict:
@@ -724,21 +931,17 @@ class OsmRoutingService:
         if not removed:
             return {"leak_share": 1.0, "leak_share_fast": 1.0, "median_detour_added_min": 0.0}
         rm = set(removed)
-        # same limit as the path search, so "leak" means a detour of comparable length
-        G2 = rg.without(removed)
-        used = sorted({oi for oi, _ in paths.pairs})
-        D = {
-            oi: dijkstra(G2, indices=paths.origins[oi], limit=min(cutoff, paths.limits_s[oi]))
-            for oi in used
-        }
+        # Strict leakage includes arbitrarily long reachable detours. The fast metric
+        # separately checks the configured added-time threshold.
+        D = dijkstra(rg.without(removed), indices=paths.origins)
         fast_s = load_params()["routing"]["leak_detour_min"] * 60
         leaked = fast = 0.0
         detours, dw = [], []
         for (oi, ti), w, t0 in zip(paths.pairs, paths.weights, paths.seconds):
             s, t = paths.origins[oi], paths.targets[ti]
-            if s in rm or t in rm or not np.isfinite(D[oi][t]):
+            if s in rm or t in rm or not np.isfinite(D[oi, t]):
                 continue
-            added = max(float(D[oi][t]) - t0, 0.0)
+            added = max(float(D[oi, t]) - t0, 0.0)
             leaked += w
             fast += w if added < fast_s else 0.0
             detours.append(added / 60)
@@ -751,16 +954,14 @@ class OsmRoutingService:
         }
 
     @staticmethod
-    def _checkpoint(
-        rg, node: int, rank: int, share: float, method: str, ring_km=None
-    ) -> Checkpoint:
+    def _checkpoint(rg, node: int, rank: int, share: float, method: str) -> Checkpoint:
         e = rg.best_edge_at(node)
         hwy = e.hwy if e else "unclassified"
         name = (e.name if e else None) or f"unnamed {hwy} road"
         return Checkpoint(
             lon=float(rg.lon[node]), lat=float(rg.lat[node]), rank=rank,
             covers_share=round(share, 4), road_name=name,
-            road_class=SCHEMA_CLASS.get(hwy, "unclassified"), method=method, ring_km=ring_km,
+            road_class=SCHEMA_CLASS.get(hwy, "unclassified"), method=method,
         )  # fmt: skip
 
     # --- crew feasibility support -----------------------------------------------------------
@@ -769,84 +970,92 @@ class OsmRoutingService:
         """Replacement points for a checkpoint a crew cannot reach in time.
 
         Nodes further along the collector paths through it, toward the zone (collectors pass
-        them later): outside the zone, on a main road, not urban. Heaviest paths first.
+        them later), that pass the shared placement filter. Heaviest paths first.
         """
         ctx = plan.context
         if not ctx:
             return []
         rg, paths, near_d = ctx["rg"], ctx["paths"], ctx["near_d"]
+        allowed = self._candidate_mask(rg, near_d, ctx.get("max_km", self._max_dist_km()))
         node, _ = rg.snap(checkpoint.lon, checkpoint.lat)
-        order = np.argsort(-np.asarray(paths.weights))
         seen: list[int] = []
-        for pi in order:
+        for pi in np.argsort(-np.asarray(paths.weights), kind="stable"):
             nodes = paths.nodes[pi]
             if node not in nodes:
                 continue
             for j in nodes[nodes.index(node) + 1 :]:
                 if near_d[j] == 0:
                     break
-                if rg.on_main[j] and not rg.urban[j] and j not in seen:
+                if allowed[j] and j not in seen:
                     seen.append(j)
             if len(seen) >= n:
                 break
-        return [
-            self._checkpoint(
-                rg,
-                j,
-                checkpoint.rank,
-                checkpoint.covers_share,
-                checkpoint.method,
-                checkpoint.ring_km,
-            )
-            for j in seen[:n]
-        ]
+        out = []
+        for j in seen[:n]:
+            alt = self._checkpoint(rg, j, checkpoint.rank, 0.0, checkpoint.method)
+            alt.ring_km = checkpoint.ring_km
+            out.append(alt)
+        return out
+
+    @staticmethod
+    def _minutes_from(rg: RoadGraph, place) -> np.ndarray:
+        """Drive minutes from a place to every node (off-graph gap at approach_kmh)."""
+        cfg = load_params()["routing"]
+        i, d = rg.snap(place.lon, place.lat)
+        off = (d / 1000) / cfg["approach_kmh"] * 60 if d > 20 else 0.0
+        return dijkstra(rg.csr, indices=i, limit=cfg["dijkstra_cutoff_min"] * 60) / 60 + off
+
+    def _collector_minutes(self, rg: RoadGraph, origins: list[Place]) -> np.ndarray:
+        key = tuple((round(o.lon, 6), round(o.lat, 6)) for o in origins)
+        with self._lock:
+            cached = self._coll_cache.get(key)
+        if cached is not None:
+            return cached
+        minutes = np.min([self._minutes_from(rg, o) for o in origins], axis=0)
+        with self._lock:
+            self._coll_cache[key] = minutes
+            while len(self._coll_cache) > 4:
+                self._coll_cache.popitem(last=False)
+        return minutes
 
     def first_feasible(self, crew: Place, alts: list, origins: list[Place]):
         """First alternative the crew reaches before the fastest collector: (alt, Route) or None.
 
-        One forward Dijkstra from the crew and one from the collector origins evaluate all
-        alternatives at once (instead of a reverse Dijkstra per alternative).
+        One forward Dijkstra from the crew and one per collector origin (cached) evaluate all
+        alternatives at once.
         """
-        rg = self.ensure_loaded()
+        rg = self.ready_graph()
         if rg is None or not alts:
             return None
-        cfg = load_params()["routing"]
-        cutoff = cfg["dijkstra_cutoff_min"] * 60
-        approach = cfg["approach_kmh"]
         dispatch = float(load_params()["interception"]["dispatch_delay_min"])
-
-        def minutes_from(place):
-            i, d = rg.snap(place.lon, place.lat)
-            off = (d / 1000) / approach * 60 if d > 20 else 0.0
-            return dijkstra(rg.csr, indices=i, limit=cutoff) / 60 + off
-
-        crew_min = minutes_from(crew) + dispatch
-        key = tuple((round(o.lon, 6), round(o.lat, 6)) for o in origins)
-        with self._lock:
-            coll_min = self._coll_cache.get(key)
-        if coll_min is None:
-            coll_min = np.min([minutes_from(o) for o in origins], axis=0)
-            with self._lock:
-                self._coll_cache[key] = coll_min
-                while len(self._coll_cache) > 4:
-                    self._coll_cache.popitem(last=False)
+        crew_min = self._minutes_from(rg, crew) + dispatch
+        coll_min = self._collector_minutes(rg, origins)
         for alt in alts:
             j, _ = rg.snap(alt.lon, alt.lat)
             if np.isfinite(crew_min[j]) and crew_min[j] < coll_min[j]:
-                dest = RouteTarget(lon=alt.lon, lat=alt.lat, access_type="road")
-                return alt, self.route(crew, dest)
+                return alt, self.route(crew, RouteTarget(lon=alt.lon, lat=alt.lat))
         return None
 
     def reevaluate(self, plan: CheckpointPlan, checkpoints: list) -> CheckpointPlan:
-        """Coverage and leak for a modified checkpoint set (same paths as `plan`)."""
+        """Coverage, marginal shares, leak and seal for a modified (final, staffed) set."""
         ctx = plan.context
         if not ctx:
             return self._mock.reevaluate(plan, checkpoints)
         rg, paths = ctx["rg"], ctx["paths"]
         nodes = [rg.snap(c.lon, c.lat)[0] for c in checkpoints]
         wts = np.asarray(paths.weights)
-        hit = [pi for pi, ns in enumerate(paths.nodes) if set(ns) & set(nodes)]
-        coverage = round(float(wts[hit].sum() / wts.sum()), 4) if hit else 0.0
+        through = {i: {pi for pi, ns in enumerate(paths.nodes) if i in ns} for i in set(nodes)}
+        covered: set[int] = set()
+        final = []
+        for c, i in zip(checkpoints, nodes):
+            gain = wts[list(through[i] - covered)].sum() / paths.total if through[i] else 0.0
+            covered |= through[i]
+            final.append(replace(c, covers_share=round(float(gain), 4)))
+        coverage = round(float(wts[list(covered)].sum() / paths.total), 4) if covered else 0.0
+        leak = self._leak(rg, sorted(set(nodes)), paths, ctx["cutoff"])
+        needed = ctx.get("needed")
+        sealed = needed is not None and len(set(nodes)) >= needed and leak["leak_share"] == 0
         return CheckpointPlan(
-            checkpoints, coverage, **self._leak(rg, nodes, paths, ctx["cutoff"]), context=ctx
-        )
+            final, coverage, **leak, sealed=sealed, checkpoints_needed_to_seal=needed,
+            cut_sizes_by_ring=plan.cut_sizes_by_ring, source="osm", context=ctx,
+        )  # fmt: skip

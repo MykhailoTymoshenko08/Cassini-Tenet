@@ -39,7 +39,7 @@ from shapely.geometry import box
 from shapely.ops import transform
 
 from core.config import ROOT, load_params
-from core.landcover import CLASSES, DATASETS, png, reclassify
+from core.landcover import CLASSES, DATASETS, dataset_attribution, png, reclassify
 
 
 class LoginRequired(RuntimeError):
@@ -256,6 +256,7 @@ def build(raw: Path, output: Path, *, source_dataset="CLC2018", encoding="auto")
         if source_dataset.startswith("CLC2018")
         else "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)"
     )
+    attribution = dataset_attribution(source_dataset, attribution)
     try:
         with rasterio.open(
             temporary,

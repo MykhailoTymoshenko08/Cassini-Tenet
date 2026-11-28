@@ -15,8 +15,16 @@ Source = Literal["mock", "model"]
 OUTPUT_CONFIG = ConfigDict(json_schema_serialization_defaults_required=True)
 
 
+def _meta_schema(schema):
+    schema["required"] = [name for name in schema.get("required", []) if name != "warnings"]
+
+
 class Meta(BaseModel):
-    model_config = OUTPUT_CONFIG
+    model_config = ConfigDict(**OUTPUT_CONFIG, json_schema_extra=_meta_schema)
+
+    warnings: list[str] | None = Field(
+        None, description="Request-local fallback or staging notices"
+    )
 
     request_id: str = Field(description="Echoed in the X-Request-ID response header")
     generated_at: datetime = Field(description="UTC, ISO 8601")

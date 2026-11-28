@@ -130,7 +130,7 @@ def test_greedy_picks_bridge_first(svc, monkeypatch):
     plan = svc.checkpoints(ZONE, ORIGINS, k=2)
     first = plan.checkpoints[0]
     assert first.method == "route_hitting"
-    assert (first.lon, first.lat) == (25.04, 54.51), "bridge node B: secondary, nearest the zone"
+    assert (first.lon, first.lat) == (25.055, 54.51), "exact contour distance admits bridge node C"
     assert first.covers_share == 1.0 and first.road_name == "Bridge road"
     assert first.road_class == "secondary"
     assert len(plan.checkpoints) == 1, "nothing left to cover after the bridge"
@@ -147,8 +147,9 @@ def test_min_cut_finds_single_bridge(svc):
     assert sum(c.covers_share for c in plan.checkpoints) == pytest.approx(1.0)
     assert plan.leak_share == 0.0
     assert cp.ring_km == 2.0, "narrowest ring wins; ties go to the smaller radius"
-    sizes = {r: (len(c) if c else None) for r, c in plan.context["rings"]}
-    assert sizes[2.0] == 1 and all(s is None or s >= 1 for s in sizes.values())
+    sizes = plan.cut_sizes_by_ring
+    assert sizes[2] == 1 and all(s is None or s >= 1 for s in sizes.values())
+    assert plan.sealed is True and plan.checkpoints_needed_to_seal == 1
 
 
 def test_leak_share_with_second_road(G):
@@ -157,8 +158,9 @@ def test_leak_share_with_second_road(G):
     _road(H, 10_000 + 12 * 100 + 4, 50_000 + 4, "tertiary", "Back road")  # NW -> zone, ~2.6 km
     svc = OsmRoutingService(graph=RoadGraph(H))
     one = svc.checkpoints(ZONE, ORIGINS, k=1)
-    assert one.checkpoints[0].method == "route_hitting", "the cut needs 2 > k nodes"
-    assert one.coverage < 1
+    assert one.checkpoints[0].method == "min_cut", "only the staffed subset of the 2-node cut"
+    assert one.checkpoints_needed_to_seal == 2 and one.sealed is False
+    assert one.coverage <= 1
     assert one.leak_share == 1.0, "every collector re-routes over the other road"
     assert one.leak_share_fast == 1.0, "the back road adds only a few minutes"
     assert 0 <= one.median_detour_added_min < 10
@@ -176,7 +178,9 @@ def test_urban_nodes_are_not_candidates(G, monkeypatch):
     plan = OsmRoutingService(graph=RoadGraph(H)).checkpoints(ZONE, ORIGINS, k=1)
     cp = plan.checkpoints[0]
     assert (cp.lon, cp.lat) not in {(25.025, 54.51), (25.04, 54.51)}
-    assert (cp.lon, cp.lat) == (25.02, 54.51), "next choke point: the grid node at the bridge"
+    assert (cp.lon, cp.lat) == (25.055, 54.51), (
+        "nearest eligible bridge node outside the original contour"
+    )
 
 
 def test_origins_moved_out_to_min_distance(svc, monkeypatch):
@@ -253,10 +257,10 @@ def test_slip_roads_are_not_checkpoints():
         for a, b in ((u, v), (v, u)):
             H.add_edge(a, b, highway=hwy, name=name, length=640.0, travel_time=30.0)
     rg = RoadGraph(H)
-    on = [bool(rg.on_main[rg.idx[n]]) for n in (1, 2, 3, 4)]
-    assert on == [True, True, False, False], "link and unnamed motorway are slip roads"
+    slip = [bool(rg.has_link[rg.idx[n]]) for n in (1, 2, 3, 4)]
+    assert slip == [False, True, True, True], "nodes touching a link or unnamed motorway"
     e = rg.best_edge_at(rg.idx[2])
-    assert (e.hwy, e.name, e.slip) == ("primary", "Main road", False), "snap to the main road"
+    assert (e.hwy, e.name, e.is_link) == ("primary", "Main road", False), "name from main road"
 
 
 def test_feasibility_with_crews(svc):

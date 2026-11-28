@@ -1,7 +1,6 @@
 """FastAPI entry point. Run: uv run uvicorn api.main:app --reload"""
 
 import os
-import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -11,7 +10,6 @@ from fastapi.middleware.gzip import GZipMiddleware
 from api.v1 import PREFIX, SERVICE_VERSION, errors
 from api.v1.meta import request_id_from
 from api.v1.routers import router as v1_router
-from api.v1.services.planner import warm_up
 from api.v1.services.routing import get_routing_service, routing_backend
 
 VERSION = SERVICE_VERSION
@@ -23,12 +21,7 @@ async def lifespan(_: FastAPI):
     # ROUTING_BACKEND=osm: load the road graph in the background so the first /plan is fast
     if routing_backend() == "osm":
         svc = get_routing_service()
-
-        def load_and_warm():
-            if svc.ensure_loaded() is not None:
-                warm_up()  # one internal /plan, so the first real request is fast
-
-        threading.Thread(target=load_and_warm, name="road-graph-load", daemon=True).start()
+        svc.start_loading()
     yield
 
 

@@ -45,6 +45,7 @@ class Route:
     walk_km: float
     walk_from: int | None = None  # index in coords where the walk leg starts; None = no walk
     access_type: AccessType | None = None  # from the road network; None = backend has no idea
+    source: str = "mock"
 
     def segments(self) -> list[tuple[str, list[tuple[float, float]], float]]:
         """[(mode, coords, minutes)]: one 'drive' leg, then a 'walk' leg when there is one."""
@@ -85,6 +86,10 @@ class CheckpointPlan:
     leak_share_fast: float | None = None  # same, only re-routes adding < leak_detour_min
     median_detour_added_min: float | None = None  # over leaking routes, weighted
     context: object = field(default=None, repr=False, compare=False)  # backend state, not output
+    sealed: bool | None = None
+    checkpoints_needed_to_seal: int | None = None
+    cut_sizes_by_ring: dict[float, int | None] | None = None
+    source: str = "mock"
 
 
 class RoutingService(Protocol):
@@ -107,11 +112,27 @@ class RoutingService(Protocol):
 
 class MockRoutingService:
     name: Literal["mock"] = "mock"
+    status = "unavailable"
+
+    def __init__(self, warnings=()):
+        self.warnings = tuple(warnings)
+
+    def for_request(self):
+        return self
 
     def route(self, start, target, *, dispatch=True):
-        from api.v1.mocks.routing import mock_route
+        from shapely.geometry import LineString
 
-        return mock_route(start, target, dispatch=dispatch)
+        from api.v1.errors import ApiError
+        from api.v1.mocks.routing import mock_route
+        from core.borders import covers_geometry
+
+        result = mock_route(start, target, dispatch=dispatch)
+        if not covers_geometry(LineString(result.coords)):
+            raise ApiError(
+                422, "route_outside_lithuania", "Mock/fallback route leaves Lithuania (+100 m)"
+            )
+        return result
 
     def checkpoints(self, zone_polygon, origins, k, density=None):
         from api.v1.mocks.routing import mock_checkpoints
@@ -123,8 +144,9 @@ class MockRoutingService:
         return []
 
     def reevaluate(self, plan, checkpoints):
-        return CheckpointPlan(checkpoints, plan.coverage, plan.leak_share, plan.leak_share_fast,
-                              plan.median_detour_added_min, plan.context)  # fmt: skip
+        from dataclasses import replace
+
+        return replace(plan, checkpoints=checkpoints)
 
 
 @lru_cache(maxsize=2)

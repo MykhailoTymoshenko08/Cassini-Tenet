@@ -80,7 +80,7 @@ ROUTING_BACKEND=osm uv run uvicorn api.main:app --reload
 - A full rebuild from the Overpass cache took about 38 min here (7.6 min parsing roads, about 19 min downloading built-up polygons the first time, the rest geometry). `uv run python scripts/build_road_graph.py --urban-only` recomputes only the `urban` flags in about 30 s.
 - The cache key includes the Overpass timeout: keep `--timeout` at its default (300) or the cache is missed and everything is downloaded again.
 - If Overpass times out, the builder retries without tracks and prints a warning.
-- The server loads the graph in the background at startup (about 9 s). Until it is loaded, or if the file is missing, `/plan` uses the mock and says so in `meta.source`.
+- The server loads and warms routing/staging/cuts in the background. `/health.routing_status` reports loading/ready/unavailable. Requests never wait for loading; `/plan` uses the mock with a `meta.warnings` notice until ready. Missing files also use the mock. All crew/origin inputs and full route geometry are constrained to LT (+100 m), including fallback routes.
 - Speeds, walking and checkpoint parameters: `routing` in `config/params.yaml`.
 
 ## Build land cover
@@ -156,7 +156,7 @@ contours. Boundary pixels contribute their intersection area in EPSG:3035;
 nodata does not enter the denominator. A polygon with no valid raster coverage
 falls back to the mock. Missing, unreadable or invalid raster data also falls
 back to the mock with `meta.source: "mock"` and a placeholder layer. Restart the
-server after building/replacing a raster or after a read failure selected the mock.
+server after building/replacing a raster. Read/coverage failures affect only their request.
 Mock remains the default. Contract examples always use mock backends.
 
 ML code can use the raster without importing or starting the API:
@@ -181,3 +181,18 @@ instead returns `class: null, data_available: false` outside real coverage.
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
+
+## Reproduce the review follow-up
+
+With existing offline graph and CORINE raster files (no download or graph rebuild):
+
+```bash
+CASINNI_PARAMS=/path/to/local-params.yaml uv run pytest -q -rs
+CASINNI_PARAMS=/path/to/local-params.yaml uv run python scripts/review_demo_e2e.py --out out/review_fixes
+```
+
+The params override can point `routing.graph_path` and `landcover.path` to existing files.
+The demo runs station and pre-night forecast staging, records cold/warm/cached ASGI API
+timings, all seven cut-radius sizes, staffed closure/leakage, margins, and GeoJSON.
+Use a fresh output directory. The trajectory model and all demo inputs remain synthetic;
+forecast staging uses the original prior and does not guarantee a win after a distant contact.
