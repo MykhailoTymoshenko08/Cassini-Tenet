@@ -213,3 +213,5 @@ The demo runs station and pre-night forecast staging, records cold/warm/cached A
 timings, all seven cut-radius sizes, staffed closure/leakage, margins, and GeoJSON.
 Use a fresh output directory. The trajectory model and all demo inputs remain synthetic;
 forecast staging uses the original prior and does not guarantee a win after a distant contact.
+
+The default six-crew demo fleet is synthetic: three VSAT crews near the border and three police patrols inland. `POST /api/v1/stage` places them before radar contact using the forecast; `/plan` uses those forecast positions by default. Send `staging: "stations"` for the base-position comparison.

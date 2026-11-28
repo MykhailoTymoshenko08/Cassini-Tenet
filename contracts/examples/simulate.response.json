@@ -5853,7 +5853,7 @@
         "land-cover shares use mock classes (no CORINE raster on this server)"
       ],
       "request_id": "example-simulate",
-      "generated_at": "2026-11-28T21:24:48.932691Z",
+      "generated_at": "2026-11-28T22:26:41.840854Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

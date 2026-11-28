@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.schemas.common import OUTPUT_CONFIG, Bounds, LatLon, Meta, NamedPlace
 from api.v1.schemas.finds import FieldFindRequest
@@ -37,6 +37,7 @@ class ScenarioNight(BaseModel):
         description="SYNTHETIC radar contact to use for /assimilate in the demo; null if none "
         "(the first of demo_observations)",
     )
+    demo_observation_inland: Observation | None = None
     demo_observations: list[Observation] | None = Field(
         None,
         description="SYNTHETIC radar track for the demo, in order: chain each /assimilate on the "
@@ -49,12 +50,21 @@ class ScenarioNight(BaseModel):
     )
 
 
+def _scenario_crew_schema(schema):
+    optional = {"agency", "base_name", "base", "stage_radius_km"}
+    schema["required"] = [name for name in schema.get("required", []) if name not in optional]
+
+
 class ScenarioCrew(LatLon):
-    model_config = OUTPUT_CONFIG
+    model_config = ConfigDict(**OUTPUT_CONFIG, json_schema_extra=_scenario_crew_schema)
 
     id: str
     name: str
     synthetic: bool = True
+    agency: Literal["VSAT", "police"] = "VSAT"
+    base_name: str | None = None
+    base: LatLon | None = None
+    stage_radius_km: float = Field(40, gt=0)
 
 
 class Airport(LatLon):

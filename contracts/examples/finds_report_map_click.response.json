@@ -4,7 +4,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-finds_report_map_click",
-      "generated_at": "2026-11-28T21:24:49.207860Z",
+      "generated_at": "2026-11-28T22:26:42.495158Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true
@@ -14659,7 +14659,7 @@
       "meta": {
         "warnings": null,
         "request_id": "example-finds_report_map_click",
-        "generated_at": "2026-11-28T21:24:49.196327Z",
+        "generated_at": "2026-11-28T22:26:42.471980Z",
         "source": "mock",
         "api_version": "1.0",
         "synthetic": true

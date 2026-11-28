@@ -127,12 +127,25 @@ Preset demo data. Load it once at startup. `meta.synthetic` is `true` because th
 | Field | Type | Meaning |
 |---|---|---|
 | `nights[]` | `{night: date, label: string, balloons_reported: int \| null, demo_observation: Observation \| null, demo_find?: FieldFindRequest \| null}` | Demo nights. The first is `2025-10-04` ("First Vilnius Airport closure, 25 balloons"). `demo_observation` is the **synthetic** radar contact to send to `/assimilate` in the demo (same shape as the `/assimilate` `observation`). For 2025-10-04 it is in Rūdninkai forest, Šalčininkai district. `demo_find` (optional, rev 11) is a **synthetic** field report (`position_source: "map_click"`, same shape as the `POST /finds` body) to prefill the "Report find" form: for 2025-10-04, Rūdninkai forest about 1.4 km NW (downwind) of the demo contact, 40 min after it. It has no `client_request_id`; mint one per tap. |
-| `crews[]` | `{id, name, lat, lon, synthetic: true}` | Synthetic patrol crews near Šalčininkai, Varėna, the Vilnius district and Eišiškės. Pass them to `/plan`. |
+| `crews[]` | `{id, name, lat, lon, agency?, base_name?, base?, stage_radius_km?, synthetic: true}` | Three synthetic VSAT crews near Tribonys, Varėna and Druskininkai; three synthetic police patrols near Pagiriai, Lentvaris and Kaišiadorys. Pass them to `/stage` and `/plan`. Bases are OSM place-centre road snaps, not real duty stations. |
 | `collector_origins[]` | `{name, lat, lon}` | Likely places the cargo collectors drive from: Vilnius, Šalčininkai, Eišiškės |
 | `airport` | `{name, lat, lon, buffer_km}` | Vilnius Airport, 54.6341 N 25.2858 E, 10 km risk buffer. Draw the buffer as a circle. |
 | `bounds` | `{lon_min, lon_max, lat_min, lat_max}` | Area of interest. Use it for `fitBounds` as `[[lon_min, lat_min], [lon_max, lat_max]]`. |
 | `defaults` | `{n_particles, sigma_km, n_checkpoints, target_level, contour_levels}` | Default values for the UI controls |
 | `meta` | Meta | |
+
+`nights[].demo_observation_inland` is an optional synthetic Žiežmariai contact for the 2025-10-04 demo. All crew positions remain synthetic because real patrol positions are not public.
+
+The six base coordinates are the nearest tertiary-or-higher nodes in the demo OSM road graph to these OSM place centres. They do not identify buildings or actual patrol bases:
+
+| Crew | OSM place centre (lat, lon) | Synthetic road base (lat, lon) |
+|---|---|---|
+| [Tribonys](https://www.openstreetmap.org/node/2269537938) | 54.27386, 25.34266 | 54.27594, 25.34199 |
+| [Varėna](https://www.openstreetmap.org/node/32441683) | 54.21218, 24.56737 | 54.21281, 24.56847 |
+| [Druskininkai](https://www.openstreetmap.org/node/1657212330) | 54.01720, 23.97720 | 54.02041, 24.00068 |
+| [Pagiriai](https://www.openstreetmap.org/node/269083845) | 54.58050, 25.20346 | 54.57958, 25.20294 |
+| [Lentvaris](https://www.openstreetmap.org/node/32331421) | 54.64287, 25.05040 | 54.64416, 25.05078 |
+| [Kaišiadorys](https://www.openstreetmap.org/node/104550533) | 54.86023, 24.45448 | 54.86123, 24.45420 |
 
 ## `POST /simulate`
 
@@ -221,6 +234,10 @@ Narrows the zone using one radar observation.
 
 In the mock, the zone shrinks from about 330 km² to 5–20 km² just downwind of the contact. In `contracts/examples/assimilate.response.json` (200 particles) it drops from 368.42 to 10.23 km² (−97.2 %).
 
+## `POST /stage`
+
+Before radar contact, send `{simulation_id, crews?, reach_min?}`. Omitted crews use `/scenarios`; omitted `reach_min` uses `routing.staging_reach_min` (20 minutes). Returns `{meta, staging_positions, kpi}`. Each position has `crew_id`, `lat`, `lon`, `from_base_km`, `drive_from_base_min`, `marginal_share`. KPI includes `coverage_reach_stations`, `coverage_reach_forecast`, `mean_eta_min_stations`, `mean_eta_min_forecast`, and `reach_min`. Coverage is the forecast particle share reachable by any crew within the reach window using OSM road time. Results are cached for the simulation, crew set, and reach window; `/plan` reuses the matching result when `reach_min` agrees.
+
 ## `POST /plan`
 
 Sends the best crew to the top-priority sector and finds road checkpoints that intercept the collector.
@@ -230,11 +247,13 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `simulation_id` | string | required | From `/simulate` or `/assimilate` |
-| `crews[]` | `{id, lat, lon, synthetic?: bool = true}` | required, 1–50 | Crew positions. Ids must be unique. |
+| `crews[]` | `{id, lat, lon, synthetic?: bool = true, agency?: "VSAT" \| "police", base_name?: string, base?: {lat, lon}, stage_radius_km?: number}` | required, 1–50 | Crew positions. Ids must be unique. Missing agency defaults to VSAT; missing radius defaults to 40 km. |
 | `collector_origins[]` | `{name, lat, lon}` \| null | scenario origins | Where collectors drive from |
 | `n_checkpoints` | int, 1–10 | 3 | Maximum requested checkpoints; also limited by crews left after cargo assignment. |
 | `target_level` | 0.5 \| 0.8 \| 0.95 | 0.8 | Contour to plan on |
-| `staging` | `"stations"` \| `"forecast"` | `"stations"` | Forecast mode stages at unique road nodes before the night, using only the original `/simulate` particles. |
+| `staging` | `"stations"` \| `"forecast"` | `"forecast"` | Forecast mode stages at unique road nodes before the night, using only the original `/simulate` particles. |
+| `reach_min` | number \| null | 20 | Reach window for forecast staging; match `/stage` to reuse its cached positions. |
+| `compare_staging` | bool | false | Add station and forecast response comparison. |
 
 **Response**
 
@@ -248,7 +267,9 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | `route_segments` | FeatureCollection of LineString | The same routes split by travel mode: per crew, one `drive` leg, then a `walk` leg if there is one. Properties below. |
 | `checkpoints` | FeatureCollection of Point | **Up to** `n_checkpoints` points, in rank order. Fewer when the road network needs fewer (a min-cut of 2 nodes, or no path left to cover). |
 | `collector_eta_min` | number | Fastest collector ETA to the target, minutes from now |
-| `staging_positions` | Point FeatureCollection \| null | Optional; populated with one position per crew. Properties: `crew_id`, `synthetic`, `mode` (`stations`/`forecast`). Forecast positions are hypothetical. |
+| `staging_positions` | Point FeatureCollection \| null | Optional; one position per crew. Properties: `crew_id`, `synthetic`, `mode`, optional `from_base_km`, `drive_from_base_min`, `marginal_share`. Forecast positions are hypothetical. |
+| `staging_used` | `"stations"` \| `"forecast"` \| null | Actual mode used; station fallback if OSM is unavailable. |
+| `staging_comparison` | object \| null | With `compare_staging: true`, station and forecast cargo ETA, crew ID, margin and reach coverage. |
 | `kpi` | object | See below |
 | `meta` | Meta | `synthetic` is true if any crew is synthetic or the simulation came from a synthetic observation |
 
@@ -321,11 +342,11 @@ Same response shape; the values come from the OSM road graph (`scripts/build_roa
 - **Shared placement.** Both methods use exact distance from the original contour, stay in LT, avoid CORINE urban cell rectangles plus 200 m (OSM built-up flags if raster unavailable), and exclude nodes incident to any link edge, including mixed highway lists/parallel roads. Route hitting uses `routing.checkpoint_max_dist_km` (default 3); min-cut uses the chosen ring radius. Protected nodes remain traversable.
 - **Route hitting.** Sample up to 30 inside nodes by forecast mass. Origins are collector towns (weight 3) and tertiary+ ring nodes 15–30 km out (weight 1); nearby towns move at least 10 km from the zone. Greedy selection prefers tertiary+ roads and road-to-track junctions. Only paths through the returned node contribute coverage; merged neighboring candidates do not.
 - **Exact cuts.** For zones ≤40 km², test bands `[2,4,6,8,10,12,15]` km from the original contour, including all outside approach edges and any collector origins inside a band. Pick the smallest admissible node cut, breaking ties by smaller radius. Available staff are `min(n_checkpoints, len(crews)-1)`. If fewer than the cut size, return its most-used approaches as a staffed subset and recompute both leakage metrics. Do not call a subset sealed. No admissible checkpoint for a multi-crew plan returns `422 checkpoints_unavailable`.
-- **Forecast staging.** `staging: "stations"` uses supplied crew positions. `"forecast"` runs deterministic greedy discrete p-median on the original `/simulate` particles, even when planning after assimilation. All routable LT forecast mass retains its weights; non-routable/foreign mass is disclosed in `meta.warnings`. Candidates are particle road snaps/adjacent junctions, reduced by forecast mass to 256 [A] plus station snaps. Unreachable mass is minimised first, then weighted finite ETA. One crew per distinct point; positions are hypothetical and synthetic. Repositioning occurs before the night and is not added to dispatch ETA. This approximation does not guarantee the global facility-location optimum or a win against collectors.
+- **Forecast staging.** `staging: "stations"` uses supplied crew positions. The default is `"forecast"`. `"forecast"` maximises the weighted share of original `/simulate` landings within 20 road minutes of any crew, even when planning after assimilation. All routable LT forecast mass retains its weights; non-routable/foreign mass is disclosed in `meta.warnings`. Candidates lie on tertiary-or-higher LT roads, exclude slip roads, and stay within 40 km of each VSAT base or 60 km of each police base. VSAT avoids CORINE urban cells. A greedy crew pass is followed by one improvement pass. Police may stage in towns. One crew per distinct point; positions are hypothetical and synthetic. Repositioning occurs before the night and is not added to dispatch ETA. This approximation does not guarantee the global facility-location optimum or a win against collectors.
 - **Readiness/fallback.** Graph loading and demo warm-up run in the background. `/health.routing_status` reports loading/ready/unavailable. During loading, `/plan` promptly uses a fixed mock service and includes `meta.warnings`; per-call fallback provenance remains explicit after readiness. If forecast staging is unavailable, supplied station positions are returned with a warning.
 - **Slip roads.** `*_link` roads and motorway segments with neither name nor road number are never checkpoints (part of the shared placement mask); `road_name`/`road_class` come from the main road at the node.
 - **Feasibility.** Crews are assigned as before (fastest to the cargo, the others to checkpoints in rank order). A checkpoint is `feasible` when its crew's ETA beats the fastest collector's ETA to that point (collectors: no dispatch delay). If not, the checkpoint moves to the first point further along the collector routes through it (toward the zone, so collectors arrive later) that passes the shared placement filter and that the same crew reaches in time; `covers_share` (only paths through the returned node), coverage, both leaks and `sealed` are then recomputed for the final staffed set.
-- **Demo tip.** For the 2025-10-04 Rūdninkai contact (mock model, 0.8 zone 9.11 km²) the narrowest admissible cut needs 5 nodes at every ring radius (`ring_km: 2`); the 0.5 zone needs 3. The four synthetic crews leave 3 for checkpoints (one goes to the cargo). At the default `target_level: 0.8` the plan returns the 3 most-used cut nodes: `sealed: false`, 5 needed / 3 staffed, strict leak 1.0, fast leak 0.21, median added detour 18.2 min. `target_level: 0.5` gives `sealed: true` (3 / 3, leak 0). Cargo-vs-collector margin: −9.6 min with `staging: "stations"`, −31.2 min with `"forecast"`. No checkpoint is `feasible` with these crews (they are 30–70 min away, collectors 15–40 min).
+- **Demo tip.** For the 2025-10-04 Rūdninkai contact (mock model, 0.8 zone 9.11 km²) the narrowest admissible cut needs 5 nodes at every ring radius (`ring_km: 2`); the 0.5 zone needs 3. The six synthetic crews leave five for checkpoint assignments (one goes to the cargo). At the default `target_level: 0.8` the plan returns the 3 most-used cut nodes: `sealed: false`, 5 needed / 3 staffed, strict leak 1.0, fast leak 0.21, median added detour 18.2 min. `target_level: 0.5` gives `sealed: true` (3 / 3, leak 0). The mixed-fleet demo metrics are reported by `/stage` and `/plan` with `compare_staging: true` after the matching observation.
 - **Demo honesty.** The Rūdninkai radar contact is synthetic and far from the mock prior. A pre-night policy based on that prior can perform worse on this contact. Report both measured margins and staffed leakage; do not assume a win or a seal. Reproduce with `uv run python scripts/review_demo_e2e.py` and existing offline assets.
 
 ## `POST /backtrack`
@@ -680,3 +701,5 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 11 | `POST /validate` includes the night's field reports with their reported position (a field-reported `balloon` is `LT`/`point`/in AOI, so it is in `scored`); `meta.synthetic` is `true` when a `map_click` report is included. No field change. |
 | 2026-11-28 | 1.0 rev 11 | `/scenarios`: additive optional `nights[].demo_find` (synthetic `map_click` report for 2025-10-04 in Rūdninkai forest, same shape as the `POST /finds` body). |
 | 2026-11-28 | 1.0 rev 11 | New error codes: `422 find_time_in_future`, `422 find_time_too_old`, `409 client_request_id_conflict`, `404 find_not_found`, `403 demo_mode_disabled`; `422 outside_lithuania` now also covers `POST /finds`. Optional config `model.use_launch_prior` (default `false`) passes `params.launch_prior` to `ModelAdapter.simulate()`. New examples: `finds_report_gnss`, `finds_report_map_click`, `finds_field_report`, `find_detail`, `launch_stats`; `/finds`, `/scenarios` examples gain the new optional fields. |
+
+| 2026-11-29 | 1.0 rev 12 | **Behaviour change (default value):** `/plan.staging` now defaults to `"forecast"`; `"stations"` remains available. Additive optional crew fields `agency` (`VSAT`/`police`, default `VSAT`), `base_name`, `base`, `stage_radius_km` (default 40 km), and `synthetic`; old crew requests still work. `/scenarios` serves three synthetic VSAT and three synthetic police crews; positions are synthetic because real duty positions are not public. Add optional `nights[].demo_observation_inland`. Add `POST /stage` and optional `/plan.compare_staging`, `staging_comparison` (including `cargo_crew_id`), `staging_used`, `reach_min`, and staging position properties `from_base_km`, `drive_from_base_min`, `marginal_share`. Forecast staging uses original pre-radar particles, a road-time reach window, base radii, and agency-specific urban rules. |

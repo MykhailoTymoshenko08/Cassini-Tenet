@@ -150,7 +150,8 @@ routing:
   urban_source: corine                        # checkpoint urban filter: corine (raster, default) | osm (graph attr)
   urban_buffer_m: 200                         # corine: urban if a CLC urban cell is within this
   offroad_landcover_walk_km: 0.3              # forest/wetland target + walk over this -> offroad
-  staging_max_candidates: 256               # [A] deterministic discrete p-median candidate budget
+  staging_max_candidates: 96                # [A] deterministic reach-window candidate budget
+  staging_reach_min: 20                       # forecast coverage window, minutes
   checkpoint_max_dist_km: 3                 # route_hitting distance from original contour
   checkpoints:
     zone_buffer_m: 300
@@ -190,14 +191,19 @@ demo_nights:              # date of the evening the night starts (Europe/Vilnius
   - {night: "2026-01-27", label: "Most intense wave of 2026, landing in Vilnius (Žirmūnai)", balloons_reported: null}
 
 scenario:                 # SYNTHETIC demo inputs served by GET /api/v1/scenarios
-  crews:                  # placeholder patrol crews, not real VSAT positions
-    - {id: crew-salcininkai, name: "Šalčininkai crew", lat: 54.318, lon: 25.402}
-    - {id: crew-varena,      name: "Varėna crew",      lat: 54.226, lon: 24.598}
-    - {id: crew-vilnius,     name: "Vilnius district crew", lat: 54.596, lon: 25.462}
-    - {id: crew-eisiskes,    name: "Eišiškės crew",    lat: 54.185, lon: 25.012}
+  crews:                  # synthetic road snaps near OSM place centres; not real duty stations
+    - {id: vsat-tribonys, name: "Tribonys VSAT", agency: VSAT, base_name: Tribonys, lat: 54.27594, lon: 25.34199, base: {lat: 54.27594, lon: 25.34199}, stage_radius_km: 40, synthetic: true}
+    - {id: vsat-varena, name: "Varėna VSAT", agency: VSAT, base_name: Varėna, lat: 54.21281, lon: 24.56847, base: {lat: 54.21281, lon: 24.56847}, stage_radius_km: 40, synthetic: true}
+    - {id: vsat-druskininkai, name: "Druskininkai VSAT", agency: VSAT, base_name: Druskininkai, lat: 54.02041, lon: 24.00068, base: {lat: 54.02041, lon: 24.00068}, stage_radius_km: 40, synthetic: true}
+    - {id: police-pagiriai, name: "Pagiriai police", agency: police, base_name: Pagiriai, lat: 54.57958, lon: 25.20294, base: {lat: 54.57958, lon: 25.20294}, stage_radius_km: 60, synthetic: true}
+    - {id: police-lentvaris, name: "Lentvaris police", agency: police, base_name: Lentvaris, lat: 54.64416, lon: 25.05078, base: {lat: 54.64416, lon: 25.05078}, stage_radius_km: 60, synthetic: true}
+    - {id: police-kaisiadorys, name: "Kaišiadorys police", agency: police, base_name: Kaišiadorys, lat: 54.86123, lon: 24.45420, base: {lat: 54.86123, lon: 24.45420}, stage_radius_km: 60, synthetic: true}
   demo_observations:      # SYNTHETIC radar contact per demo night (GET /scenarios)
     "2025-10-04":         # Rūdninkai forest, Šalčininkai district: OSM forest, 11.9 km from BY
       {lat: 54.3695, lon: 25.1835, time: "2025-10-04T23:40:00+03:00", sigma_km: 1.5, synthetic: true}
+  demo_observations_inland:
+    "2025-10-04":
+      {lat: 54.8061, lon: 24.44319, time: "2025-10-04T23:40:00+03:00", sigma_km: 1.5, synthetic: true}
   demo_finds:             # SYNTHETIC field report per demo night (GET /scenarios -> POST /finds)
     "2025-10-04":         # Rūdninkai forest, ~1.4 km NW (downwind) of the demo contact, 40 min later
       {lat: 54.3760, lon: 25.1690, time: "2025-10-05T00:20:00+03:00", accuracy_m: 15,
