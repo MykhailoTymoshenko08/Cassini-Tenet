@@ -331,8 +331,9 @@
       }
     ],
     "meta": {
+      "warnings": null,
       "request_id": "example-finds",
-      "generated_at": "2026-11-28T14:44:26.909102Z",
+      "generated_at": "2026-11-28T18:41:22.238970Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

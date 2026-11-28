@@ -107,8 +107,9 @@
       "contour_levels": [0.5, 0.8, 0.95]
     },
     "meta": {
+      "warnings": null,
       "request_id": "example-scenarios",
-      "generated_at": "2026-11-28T16:19:48.703615Z",
+      "generated_at": "2026-11-28T18:41:21.080006Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

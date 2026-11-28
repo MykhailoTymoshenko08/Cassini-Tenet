@@ -45,6 +45,7 @@ class Route:
     walk_km: float
     walk_from: int | None = None  # index in coords where the walk leg starts; None = no walk
     access_type: AccessType | None = None  # from the road network; None = backend has no idea
+    source: str = "mock"
 
     def segments(self) -> list[tuple[str, list[tuple[float, float]], float]]:
         """[(mode, coords, minutes)]: one 'drive' leg, then a 'walk' leg when there is one."""
@@ -73,6 +74,7 @@ class Checkpoint:
     road_name: str
     road_class: str
     method: Literal["route_hitting", "min_cut"] | None = None  # None for the mock
+    ring_km: float | None = None
 
 
 @dataclass
@@ -82,6 +84,10 @@ class CheckpointPlan:
     leak_share: float | None = None  # share still reaching the zone with checkpoints removed
     leak_share_fast: float | None = None  # same, only re-routes adding < leak_detour_min
     median_detour_added_min: float | None = None  # over leaking routes, weighted
+    sealed: bool | None = None
+    checkpoints_needed_to_seal: int | None = None
+    cut_sizes_by_ring: dict[float, int | None] | None = None
+    source: str = "mock"
 
 
 class RoutingService(Protocol):
@@ -104,11 +110,27 @@ class RoutingService(Protocol):
 
 class MockRoutingService:
     name: Literal["mock"] = "mock"
+    status = "unavailable"
+
+    def __init__(self, warnings=()):
+        self.warnings = tuple(warnings)
+
+    def for_request(self):
+        return self
 
     def route(self, start, target, *, dispatch=True):
-        from api.v1.mocks.routing import mock_route
+        from shapely.geometry import LineString
 
-        return mock_route(start, target, dispatch=dispatch)
+        from api.v1.errors import ApiError
+        from api.v1.mocks.routing import mock_route
+        from core.borders import covers_geometry
+
+        result = mock_route(start, target, dispatch=dispatch)
+        if not covers_geometry(LineString(result.coords)):
+            raise ApiError(
+                422, "route_outside_lithuania", "Mock/fallback route leaves Lithuania (+100 m)"
+            )
+        return result
 
     def checkpoints(self, zone_polygon, origins, k, density=None):
         from api.v1.mocks.routing import mock_checkpoints

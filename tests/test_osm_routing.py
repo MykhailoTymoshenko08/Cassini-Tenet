@@ -130,7 +130,7 @@ def test_greedy_picks_bridge_first(svc, monkeypatch):
     plan = svc.checkpoints(ZONE, ORIGINS, k=2)
     first = plan.checkpoints[0]
     assert first.method == "route_hitting"
-    assert (first.lon, first.lat) == (25.04, 54.51), "bridge node B: secondary, nearest the zone"
+    assert (first.lon, first.lat) == (25.055, 54.51), "exact contour distance admits bridge node C"
     assert first.covers_share == 1.0 and first.road_name == "Bridge road"
     assert first.road_class == "secondary"
     assert len(plan.checkpoints) == 1, "nothing left to cover after the bridge"
@@ -154,8 +154,9 @@ def test_leak_share_with_second_road(G):
     _road(H, 10_000 + 12 * 100 + 4, 50_000 + 4, "tertiary", "Back road")  # NW -> zone, ~2.6 km
     svc = OsmRoutingService(graph=RoadGraph(H))
     one = svc.checkpoints(ZONE, ORIGINS, k=1)
-    assert one.checkpoints[0].method == "route_hitting", "the cut needs 2 > k nodes"
-    assert one.coverage < 1
+    assert one.checkpoints[0].method == "min_cut", "only the staffed subset of the 2-node cut"
+    assert one.checkpoints_needed_to_seal == 2 and one.sealed is False
+    assert one.coverage <= 1
     assert one.leak_share == 1.0, "every collector re-routes over the other road"
     assert one.leak_share_fast == 1.0, "the back road adds only a few minutes"
     assert 0 <= one.median_detour_added_min < 10
@@ -173,7 +174,9 @@ def test_urban_nodes_are_not_candidates(G, monkeypatch):
     plan = OsmRoutingService(graph=RoadGraph(H)).checkpoints(ZONE, ORIGINS, k=1)
     cp = plan.checkpoints[0]
     assert (cp.lon, cp.lat) not in {(25.025, 54.51), (25.04, 54.51)}
-    assert (cp.lon, cp.lat) == (25.02, 54.51), "next choke point: the grid node at the bridge"
+    assert (cp.lon, cp.lat) == (25.055, 54.51), (
+        "nearest eligible bridge node outside the original contour"
+    )
 
 
 def test_origins_moved_out_to_min_distance(svc, monkeypatch):

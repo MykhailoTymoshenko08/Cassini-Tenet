@@ -5849,8 +5849,9 @@
       "other": 0.0985
     },
     "meta": {
+      "warnings": null,
       "request_id": "example-simulate",
-      "generated_at": "2026-11-28T14:29:46.775579Z",
+      "generated_at": "2026-11-28T18:41:21.158243Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

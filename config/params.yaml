@@ -142,6 +142,8 @@ routing:
   urban_source: corine                        # checkpoint urban filter: corine (raster, default) | osm (graph attr)
   urban_buffer_m: 200                         # corine: urban if a CLC urban cell is within this
   offroad_landcover_walk_km: 0.3              # forest/wetland target + walk over this -> offroad
+  staging_max_candidates: 256               # [A] deterministic discrete p-median candidate budget
+  checkpoint_max_dist_km: 3                 # route_hitting distance from original contour
   checkpoints:
     zone_buffer_m: 300
     max_targets: 30
@@ -155,7 +157,8 @@ routing:
     exclude_urban: true                       # no candidates in built-up areas (node attr `urban`)
     non_preferred_factor: 0.5                 # greedy score x this unless tertiary+ or road->track junction
     min_cut_max_area_km2: 40
-    min_cut_band_km: 5
+    cut_ring_radii_km: [2, 4, 6, 8, 10, 12, 15]
+    min_cut_band_km: 5  # legacy setting; ring search above supersedes it
 
 # --- Wind data (§5.1, §9) -----------------------------------------------------
 era5:                     # backtest, calibration, back-trajectories

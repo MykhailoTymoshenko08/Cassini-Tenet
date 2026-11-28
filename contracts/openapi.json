@@ -1037,6 +1037,19 @@
       },
       "CheckpointProps": {
         "properties": {
+          "ring_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ring Km",
+            "description": "Selected min-cut band radius from the original contour"
+          },
           "rank": {
             "type": "integer",
             "title": "Rank",
@@ -1719,6 +1732,22 @@
       },
       "Health": {
         "properties": {
+          "routing_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "loading",
+                  "ready",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routing Status"
+          },
           "status": {
             "type": "string",
             "const": "ok",
@@ -2052,15 +2081,22 @@
           "legend",
           "opacity",
           "placeholder",
-          "source_dataset",
-          "resolution_m",
-          "alternatives",
           "meta"
         ],
         "title": "LandcoverLayer"
       },
       "LandcoverPoint": {
         "properties": {
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "lat": {
             "type": "number",
             "title": "Lat"
@@ -2369,6 +2405,21 @@
       },
       "Meta": {
         "properties": {
+          "warnings": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warnings",
+            "description": "Request-local fallback or staging notices"
+          },
           "request_id": {
             "type": "string",
             "title": "Request Id",
@@ -2650,6 +2701,58 @@
       },
       "PlanKpi": {
         "properties": {
+          "sealed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sealed",
+            "description": "True only for a fully staffed exact cut"
+          },
+          "checkpoints_needed_to_seal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoints Needed To Seal",
+            "description": "Size of the exact cut; null when no admissible cut is known"
+          },
+          "staffed_checkpoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffed Checkpoints",
+            "description": "Distinct occupied roadblocks"
+          },
+          "leak_share_strict": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leak Share Strict",
+            "description": "Alias of checkpoints_leak_share"
+          },
           "crew_eta_min": {
             "type": "number",
             "title": "Crew Eta Min",
@@ -2725,6 +2828,16 @@
       },
       "PlanRequest": {
         "properties": {
+          "staging": {
+            "type": "string",
+            "enum": [
+              "stations",
+              "forecast"
+            ],
+            "title": "Staging",
+            "description": "Forecast stages before the night using only the original /simulate particles",
+            "default": "stations"
+          },
           "simulation_id": {
             "type": "string",
             "title": "Simulation Id",
@@ -2782,6 +2895,16 @@
       },
       "PlanResponse": {
         "properties": {
+          "staging_positions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StagingCollection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "simulation_id": {
             "type": "string",
             "title": "Simulation Id"
@@ -3507,6 +3630,92 @@
           "share_outside_lithuania"
         ],
         "title": "SimulationStats"
+      },
+      "StagingCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/StagingFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "StagingCollection"
+      },
+      "StagingFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/StagingProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "StagingFeature"
+      },
+      "StagingProps": {
+        "properties": {
+          "crew_id": {
+            "type": "string",
+            "title": "Crew Id"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "stations",
+              "forecast"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "crew_id",
+          "synthetic",
+          "mode"
+        ],
+        "title": "StagingProps"
       },
       "TargetFeature": {
         "properties": {

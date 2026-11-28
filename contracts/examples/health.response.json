@@ -1,14 +1,16 @@
 {
   "status": 200,
   "body": {
+    "routing_status": "unavailable",
     "status": "ok",
     "model_backend": "mock",
     "routing_backend": "mock",
     "landcover_backend": "mock",
     "version": "0.1.0",
     "meta": {
+      "warnings": null,
       "request_id": "example-health",
-      "generated_at": "2026-11-28T14:29:46.701393Z",
+      "generated_at": "2026-11-28T18:41:21.071108Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false
