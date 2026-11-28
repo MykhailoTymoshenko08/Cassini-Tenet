@@ -100,6 +100,13 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
       </PanelSection>
 
       <PanelSection title="Sealing the zone" gap={8}>
+        {kpi.checkpoints_needed_to_seal != null && (
+          <Muted size={14}>
+            {kpi.sealed
+              ? `Zone sealed: all ${kpi.checkpoints_needed_to_seal} road entries are staffed.`
+              : `${kpi.staffed_checkpoints ?? nCheckpoints} of ${kpi.checkpoints_needed_to_seal} road entries staffed: the zone is not sealed.`}
+          </Muted>
+        )}
         {kpi.feasible_checkpoints != null && (
           <Muted size={14}>
             {kpi.feasible_checkpoints === nCheckpoints

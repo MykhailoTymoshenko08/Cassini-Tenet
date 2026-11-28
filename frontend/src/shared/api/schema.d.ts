@@ -360,7 +360,7 @@ export interface components {
             method?: ("route_hitting" | "min_cut") | null;
             /**
              * Ring Km
-             * @description min_cut only: radius (km) of the ring around the zone that the cut separates it from (the narrowest of 2-15 km). null otherwise
+             * @description min_cut only: radius (km), measured from the original contour, of the ring the cut separates the zone from (smallest cut of 2-15 km). null otherwise
              */
             ring_km?: number | null;
             /**
@@ -642,6 +642,8 @@ export interface components {
         };
         /** Health */
         Health: {
+            /** Routing Status */
+            routing_status?: ("loading" | "ready" | "unavailable") | null;
             /**
              * Status
              * @constant
@@ -772,15 +774,16 @@ export interface components {
              */
             placeholder: boolean;
             /** Source Dataset */
-            source_dataset: ("CLC2018" | "CLC2018_Zenodo" | "CLC2018_AquaINFRA" | "ESA_WorldCover_2021") | null;
+            source_dataset?: ("CLC2018" | "CLC2018_Zenodo" | "CLC2018_AquaINFRA" | "ESA_WorldCover_2021") | null;
             /** Resolution M */
-            resolution_m: number | null;
+            resolution_m?: number | null;
             /** Alternatives */
-            alternatives: components["schemas"]["LandcoverAlternative"][] | null;
+            alternatives?: components["schemas"]["LandcoverAlternative"][] | null;
             meta: components["schemas"]["Meta"];
         };
         /** LandcoverPoint */
         LandcoverPoint: {
+            meta?: components["schemas"]["Meta"] | null;
             /** Lat */
             lat: number;
             /** Lon */
@@ -895,6 +898,11 @@ export interface components {
         };
         /** Meta */
         Meta: {
+            /**
+             * Warnings
+             * @description Request-local fallback or staging notices
+             */
+            warnings?: string[] | null;
             /**
              * Request Id
              * @description Echoed in the X-Request-ID response header
@@ -1026,6 +1034,26 @@ export interface components {
         /** PlanKpi */
         PlanKpi: {
             /**
+             * Sealed
+             * @description True only for a fully staffed exact cut
+             */
+            sealed?: boolean | null;
+            /**
+             * Checkpoints Needed To Seal
+             * @description Size of the exact cut; null when no admissible cut is known
+             */
+            checkpoints_needed_to_seal?: number | null;
+            /**
+             * Staffed Checkpoints
+             * @description Distinct occupied roadblocks
+             */
+            staffed_checkpoints?: number | null;
+            /**
+             * Leak Share Strict
+             * @description Alias of checkpoints_leak_share
+             */
+            leak_share_strict?: number | null;
+            /**
              * Crew Eta Min
              * @description ETA of the assigned crew
              */
@@ -1069,6 +1097,13 @@ export interface components {
         /** PlanRequest */
         PlanRequest: {
             /**
+             * Staging
+             * @description Forecast stages before the night using only the original /simulate particles
+             * @default stations
+             * @enum {string}
+             */
+            staging: "stations" | "forecast";
+            /**
              * Simulation Id
              * @description From /simulate or /assimilate
              */
@@ -1095,6 +1130,7 @@ export interface components {
         };
         /** PlanResponse */
         PlanResponse: {
+            staging_positions?: components["schemas"]["StagingCollection"] | null;
             /** Simulation Id */
             simulation_id: string;
             target: components["schemas"]["TargetFeature"];
@@ -1416,6 +1452,45 @@ export interface components {
              * @description Share of landings in OTHER countries (Latvia, Poland, Russia), excluding Belarus. share_in_lithuania + share_back_to_belarus + share_outside_lithuania = 1
              */
             share_outside_lithuania: number;
+        };
+        /** StagingCollection */
+        StagingCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["StagingFeature"][];
+        };
+        /** StagingFeature */
+        StagingFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            /**
+             * Id
+             * @description Unique within the collection; integer where possible
+             */
+            id: string | number;
+            geometry: components["schemas"]["Point"];
+            properties: components["schemas"]["StagingProps"];
+        };
+        /** StagingProps */
+        StagingProps: {
+            /** Crew Id */
+            crew_id: string;
+            /** Synthetic */
+            synthetic: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "stations" | "forecast";
         };
         /** TargetFeature */
         TargetFeature: {

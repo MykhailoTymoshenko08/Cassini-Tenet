@@ -43,6 +43,7 @@ export function useNarrowAndPlan() {
             crews: crews.map(({ id, lat, lon, synthetic }) => ({ id, lat, lon, synthetic })),
             n_checkpoints: nCheckpoints,
             target_level: asTargetLevel(targetLevel),
+            staging: "stations",
           },
         }),
       );
