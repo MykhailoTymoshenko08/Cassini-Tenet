@@ -23,8 +23,26 @@ const PRECISION: Record<FindProps["precision"], string> = {
   none: "not stated",
 };
 
-/** "village", "district · approx.", "no position". */
+/** True for a report sent from the field (POST /finds), as opposed to a row of the historical dataset. */
+export function isFieldReport(f: FindFeature): boolean {
+  return f.properties.origin === "field_report";
+}
+
+/**
+ * The position line the contract prescribes, verbatim: "Position: " + position_note, e.g.
+ * "Position: GNSS (Galileo-enabled)". Never claim the fix was Galileo-verified.
+ */
+export function positionLine(note: string | null | undefined): string | null {
+  return note ? `Position: ${note}` : null;
+}
+
+/** "village", "district · approx.", "GNSS ±7 m", "map click", "no position". */
 export function positionLabel(f: FindFeature): string {
+  if (isFieldReport(f)) {
+    const acc = f.properties.accuracy_m;
+    if (f.properties.position_source === "map_click") return "map click";
+    return acc != null ? `GNSS ±${Math.round(acc)} m` : "GNSS";
+  }
   const kind = positionKind(f);
   if (kind === "none") return "no position";
   const precision = PRECISION[f.properties.precision];
@@ -42,6 +60,13 @@ const TYPE: Record<FindProps["type"], string | null> = {
 /** A short tag for anything that is not a plain balloon landing, else null. */
 export function findTypeLabel(f: FindFeature): string | null {
   return TYPE[f.properties.type];
+}
+
+/** "Field report 00:22" for reports (they have no place name), else the place. */
+export function findTitle(f: FindFeature): string {
+  if (!isFieldReport(f)) return findPlace(f);
+  const t = f.properties.time_local;
+  return t ? `Field report ${t}` : `Field report ${f.properties.event_id}`;
 }
 
 /**

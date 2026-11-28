@@ -86,6 +86,33 @@ function describeApi(e: ApiError): Omit<FriendlyError, "technical"> {
         action: "none",
       };
     }
+    case "outside_lithuania":
+      return {
+        message: "That point isn’t in Lithuania. Finds and crews can only be placed inside Lithuania.",
+        action: "none",
+      };
+    case "find_time_in_future":
+      return { message: "That time is still in the future. Enter when the cargo was actually found.", action: "none" };
+    case "find_time_too_old":
+      return {
+        message: "A report from the phone’s location must be from the last 14 days. For an older find, place it on the map instead.",
+        action: "none",
+      };
+    case "client_request_id_conflict":
+      return {
+        message: "This report was already sent with different details. Change something and send it again as a new report.",
+        action: "none",
+      };
+    case "find_not_found":
+      return { message: "We couldn’t find that report. It may have been removed by a demo reset.", action: "reload" };
+    case "route_unreachable":
+    case "route_outside_lithuania":
+    case "checkpoints_unavailable":
+    case "staging_unavailable":
+      return {
+        message: "No safe route or roadblock could be found for this zone, so there’s no plan. Try another radar contact.",
+        action: "none",
+      };
     case "outside_night": {
       const from = localTime(details.from);
       const to = localTime(details.to);

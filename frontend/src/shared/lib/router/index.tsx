@@ -9,6 +9,7 @@ export const routes = {
   forecast: "/forecast",
   intercept: "/intercept",
   analytics: "/analytics",
+  report: "/report",
 } as const;
 
 export type RoutePath = (typeof routes)[keyof typeof routes];

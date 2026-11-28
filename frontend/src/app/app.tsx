@@ -18,7 +18,7 @@ const prefetchConsole = () => {
   void loadForecast();
 };
 
-const CONSOLE_ROUTES: string[] = [routes.forecast, routes.intercept, routes.analytics];
+const CONSOLE_ROUTES: string[] = [routes.forecast, routes.intercept, routes.analytics, routes.report];
 
 function Router() {
   const route = useRoute();
