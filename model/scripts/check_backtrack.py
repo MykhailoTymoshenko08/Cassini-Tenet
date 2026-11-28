@@ -49,7 +49,7 @@ def _inside(cm, lon, lat) -> tuple[bool, float]:
     return bool(z.contains(p)), 0.0 if z.contains(p) else float(z.distance(p)) / 1000
 
 
-def plot_demo(bt, truth_launch, out: Path, partial: bool) -> None:
+def plot_demo(bt, truth_launch, out: Path, partial: bool, dpi: int = 130) -> None:
     import geopandas as gpd
     import matplotlib
 
@@ -86,8 +86,11 @@ def plot_demo(bt, truth_launch, out: Path, partial: bool) -> None:
     from model.simulate import _countries
 
     view = box(x0, y0, x1, y1)
+    busy = cl[0.95].buffer(0.05)  # keep labels off the zones / centroid
     for iso, name in (("BLR", "BELARUS"), ("LTU", "LITHUANIA")):
         vis = _countries()[iso].intersection(view)
+        free = vis.difference(busy)
+        vis = free if not free.is_empty else vis
         if not vis.is_empty:
             pt = vis.representative_point()
             ax.text(pt.x, pt.y, name, fontsize=13, color="#555", weight="bold", ha="center",
@@ -111,7 +114,7 @@ def plot_demo(bt, truth_launch, out: Path, partial: bool) -> None:
               "find point", "launch centroid", "true launch (hidden from model)", "Vilnius airport"]
     ax.legend(handles, labels, loc="lower right", fontsize=8, framealpha=0.9)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=130, bbox_inches="tight")
+    fig.savefig(out, dpi=dpi, bbox_inches="tight")
 
 
 def main_model() -> int:

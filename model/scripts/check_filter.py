@@ -62,7 +62,7 @@ def run_case(state0, prior_sim, truth_sim, seed: int, verbose: bool = False) -> 
     return out
 
 
-def plot_demo(case: dict, partial: bool, out: Path) -> None:
+def plot_demo(case: dict, partial: bool, out: Path, dpi: int = 130) -> None:
     import geopandas as gpd
     import matplotlib
 
@@ -119,7 +119,7 @@ def plot_demo(case: dict, partial: bool, out: Path) -> None:
                  fontsize=13, color="firebrick" if partial else "k")
     fig.tight_layout(rect=(0, 0.07, 1, 0.95))
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=130)
+    fig.savefig(out, dpi=dpi)
 
 
 def _arg(name: str, default):

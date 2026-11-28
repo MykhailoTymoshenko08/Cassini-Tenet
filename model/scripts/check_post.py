@@ -54,7 +54,7 @@ def check_geoms(body) -> list[str]:
     return errs
 
 
-def plot(body, tracks_sample, out: Path, partial: bool) -> None:
+def plot(body, tracks_sample, out: Path, partial: bool, dpi: int = 130) -> None:
     import geopandas as gpd
     import matplotlib
 
@@ -92,7 +92,7 @@ def plot(body, tracks_sample, out: Path, partial: bool) -> None:
                  color="firebrick" if partial else "k")
     ax.legend(loc="lower right", fontsize=8)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=130, bbox_inches="tight")
+    fig.savefig(out, dpi=dpi, bbox_inches="tight")
 
 
 def plot_from_files() -> int:
