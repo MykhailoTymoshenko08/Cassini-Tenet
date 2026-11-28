@@ -198,7 +198,38 @@ class RealModelAdapter:
         )  # fmt: skip
 
     def backtrack(self, find, n_particles, seed):
-        raise ModelNotAvailable("MODEL_BACKEND=real backtrack is not implemented yet")
+        """Reverse trajectories from the find; particles = launch points inside Belarus,
+        weight = soft launch-time prior; contours = the model's launch-density zones.
+
+        Extra `params`: share_in_belarus_all (before keeping Belarus launches), n_launch_in_by,
+        reverse_status_counts, launch_centroid, area80_km2, area_km2, centroid_to_border_km,
+        nearest_by_town, flight_h_median, landing_window, partial_wind, warning.
+        `model_state` = model.backtrack.BacktrackResult (tracks_sample: 40 reverse tracks).
+        """
+        from api.v1.errors import ApiError
+        from model import config as mcfg
+        from model import service
+        from model.backtrack import FindOutsideWind
+
+        n = max(int(n_particles), mcfg.N_DEFAULT)
+        try:
+            bt = service.backtrack(find.lon, find.lat, find.time.timestamp(), n, seed)
+        except FindOutsideWind as e:
+            raise NightNotAvailable(str(e)) from e
+        if bt.launch_lon.size == 0:
+            raise ApiError(422, "no_launch_area", "no back-trajectory reaches the ground in Belarus",
+                           {"params": bt.params})
+        ps = ParticleSet(
+            lon=bt.launch_lon, lat=bt.launch_lat, weight=bt.weight,
+            landed_at=bt.landing_time.astype("int64").astype("datetime64[s]"),
+            launched_at=bt.launch_time.astype("int64").astype("datetime64[s]"),
+            launch_lon=bt.launch_lon, launch_lat=bt.launch_lat,
+        )  # fmt: skip
+        return SimulationResult(
+            kind="backtrack", night=date.fromisoformat(bt.night), seed=seed, n_particles=n,
+            source="model", synthetic=False, particles=ps, contours=bt.contours_lonlat(),
+            params={**bt.params, "n_requested": int(n_particles)}, model_state=bt,
+        )  # fmt: skip
 
 
 def _particles_from_sim(sim) -> ParticleSet:

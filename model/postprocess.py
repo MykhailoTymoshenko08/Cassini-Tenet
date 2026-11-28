@@ -82,8 +82,13 @@ def contours_metric(sim: SimResult, levels=LEVELS) -> dict[float, Polygon | Mult
     """nested hpd regions of landing points in cfg.AREA_CRS; holes kept.
     prior: all particles landed in lt (conditioned); posterior: every landed particle."""
     landed = sim.status <= LANDED_OTHER
-    x, y = to_metric(sim.end_lon[landed], sim.end_lat[landed])
-    mass, tf = density_grid(x, y)
+    return contours_points_metric(sim.end_lon[landed], sim.end_lat[landed], None, levels)
+
+
+def contours_points_metric(lon, lat, w=None, levels=LEVELS) -> dict[float, Polygon | MultiPolygon]:
+    """nested hpd regions of (weighted) lon/lat points in cfg.AREA_CRS; holes kept."""
+    x, y = to_metric(lon, lat)
+    mass, tf = density_grid(x, y, w)
     thr = mass_thresholds(mass, levels)
     out, prev = {}, None
     for lv in sorted(levels):

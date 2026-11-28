@@ -187,3 +187,25 @@ def assimilate(prior_state: ModelState, obs: pf.Obs):
                        tracks_sample=pp.tracks_sample(post, TRACKS_SAMPLE_K, TRACKS_SAMPLE_STEP_S),
                        extra=extra)
     return post, contours, extra, state
+
+
+# --- back-trajectories ---
+
+_BT: OrderedDict[tuple, object] = OrderedDict()
+
+
+def backtrack(lon: float, lat: float, t_find: float, n: int, seed: int):
+    """cached model.backtrack.backtrack (small lru)."""
+    from model.backtrack import backtrack as _bt
+
+    key = (round(float(lon), 6), round(float(lat), 6), float(t_find), int(n), int(seed))
+    with _LOCK:
+        hit = _BT.get(key)
+    if hit is not None:
+        return hit
+    res = _bt(lon, lat, t_find, n=n, seed=seed)
+    with _LOCK:
+        _BT[key] = res
+        while len(_BT) > 4:
+            _BT.popitem(last=False)
+    return res

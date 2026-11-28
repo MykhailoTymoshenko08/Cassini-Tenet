@@ -421,12 +421,25 @@ def _era5_cached() -> bool:
     return any(mcfg.ERA5_DIR.glob("era5_pl_*.nc"))
 
 
-def test_real_backend_unimplemented_parts_return_501(monkeypatch):
+def test_real_backend_health(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "real")
     assert get("/health")["model_backend"] == "real"
-    find = {"lat": 54.6, "lon": 25.3, "time": "2025-10-04T21:00:00Z"}
-    err = post("/backtrack", {"find": find}, status=501)
-    assert err["error"]["code"] == "backend_not_available"
+
+
+@pytest.mark.skipif(not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)")
+def test_real_backend_backtrack(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "real")
+    find = {"lat": 54.38, "lon": 24.43, "time": "2025-10-04T19:00:00Z"}
+    body = post("/backtrack", {"find": find})
+    s.BacktrackResponse.model_validate(body)
+    assert body["meta"]["source"] == "model"
+    assert_geojson_fc(body["launch_contours"], {"Polygon", "MultiPolygon"}, in_aoi=False)
+    assert_nested_contours(body["launch_contours"])
+    assert body["share_in_belarus"] >= 0.9  # model keeps belarus launches (coarse api outline)
+    assert 1 <= len(body["top_hotspots"]) <= 3
+    # find on a night without cached wind -> 404
+    err = post("/backtrack", {"find": {**find, "time": "2024-01-10T19:00:00Z"}}, status=404)
+    assert err["error"]["code"] == "night_not_available"
 
 
 @pytest.mark.skipif(not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)")

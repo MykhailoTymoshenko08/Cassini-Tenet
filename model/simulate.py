@@ -210,9 +210,14 @@ def integrate(wf: WindField, st: State, times: np.ndarray, k_start: int,
               rng: np.random.Generator, tracks: np.ndarray | None = None, stride: int = 1) -> int:
     """advance `st` in place over times[k_start:] (k_start must be a multiple of stride).
     tracks[:, j] gets the state at times[j * stride] (nan before launch, frozen after stop).
-    returns the number of track entries used (exclusive end)."""
+    returns the number of track entries used (exclusive end).
+    times may decrease (dt < 0): backward integration. then launch_time = start of the reverse
+    run (landing), 'ascent' climbs at w_up (pass the true descent rate), 'descent' sinks at
+    w_down (pass the true ascent rate) and end_time is the reverse stop (launch) time."""
     dt = float(times[1] - times[0]) if times.size > 1 else float(cfg.DT_S)
-    phi, amp = noise_coeffs(dt)
+    sgn = 1.0 if dt > 0 else -1.0
+    adt = abs(dt)
+    phi, amp = noise_coeffs(adt)
     n_steps = times.size
     n_rec = -(-n_steps // stride)
 
@@ -230,7 +235,7 @@ def integrate(wf: WindField, st: State, times: np.ndarray, k_start: int,
 
     for k in range(k_start, n_steps):
         t = times[k]
-        st.phase[(st.phase == PENDING) & (st.launch_time <= t)] = ASCENT
+        st.phase[(st.phase == PENDING) & (sgn * (t - st.launch_time) >= 0)] = ASCENT
         if k % stride == 0:
             record(k // stride)  # state at times[k], before stepping
         act = np.flatnonzero((st.phase != PENDING) & (st.phase != DONE))
@@ -238,8 +243,8 @@ def integrate(wf: WindField, st: State, times: np.ndarray, k_start: int,
         if act.size:
             st.min_airport_km[act] = np.minimum(st.min_airport_km[act],
                                                 _airport_km(st.lon[act], st.lat[act]))
-            stop(act[t - st.launch_time[act] >= cfg.MAX_FLIGHT_S], MAX_FLIGHT, t)
-            if t + dt > wf.t_max or t < wf.t_min:
+            stop(act[sgn * (t - st.launch_time[act]) >= cfg.MAX_FLIGHT_S], MAX_FLIGHT, t)
+            if not (wf.t_min <= t <= wf.t_max and wf.t_min <= t + dt <= wf.t_max):
                 stop(act[st.phase[act] != DONE], OUT_OF_TIME, t)
             act = act[st.phase[act] != DONE]
 
@@ -257,17 +262,17 @@ def integrate(wf: WindField, st: State, times: np.ndarray, k_start: int,
             # vertical phases
             p = st.phase[act]
             a = act[p == ASCENT]
-            st.h[a] += st.w_up[a] * dt
+            st.h[a] += st.w_up[a] * adt
             top = a[st.h[a] >= st.h_float[a]]
             st.h[top] = st.h_float[top]
             st.phase[top] = FLOAT
-            st.float_end[top] = t + dt + st.t_float[top]
+            st.float_end[top] = t + dt + sgn * st.t_float[top]
 
             f = act[st.phase[act] == FLOAT]
-            st.phase[f[t + dt >= st.float_end[f]]] = DESCENT
+            st.phase[f[sgn * (t + dt - st.float_end[f]) >= 0]] = DESCENT
 
             d = act[p == DESCENT]
-            st.h[d] -= st.w_down[d] * dt
+            st.h[d] -= st.w_down[d] * adt
             down = d[st.h[d] <= 0]
             st.h[down] = 0.0
             if down.size:
