@@ -148,7 +148,10 @@ def warm_up() -> None:
 
         p = load_params()
         night = date.fromisoformat(p["demo_nights"][0]["night"])
-        res = get_model_adapter().simulate(night, 200, 1, {})
+        adapter = get_model_adapter()
+        # default seed = the startup model warm-up's seed: real reuses its cached 5000-particle run
+        seed = adapter.default_seed("simulate", night.isoformat())
+        res = adapter.simulate(night, 200, seed, {})
         crews = [Place(lon=c["lon"], lat=c["lat"], id=c["id"]) for c in p["scenario"]["crews"]]
         origins = [Place(**o) for o in p["scenario"]["collector_origins"]]
         plan(build_products(res), 0.8, crews, origins, 3, get_routing_service(),

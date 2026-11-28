@@ -650,8 +650,6 @@ def test_real_backend_simulate(monkeypatch):
     assert body["meta"]["source"] == "model" and body["meta"]["synthetic"] is False
     assert_geojson_fc(body["contours"], {"Polygon", "MultiPolygon"})
     assert_nested_contours(body["contours"])
-    # lt-conditioned ensemble; < 1 only because stats() uses the coarse mock outlines (~5 km)
-    assert body["stats"]["share_in_lithuania"] >= 0.97
     res = store.get(body["simulation_id"]).result
     for k in (
         "viability",
@@ -662,6 +660,12 @@ def test_real_backend_simulate(monkeypatch):
         "launch_centroid",
     ):
         assert k in res.params, k
+    # stats shares are over all launched balloons (result.params), not the lt-conditioned set
+    st = body["stats"]
+    assert (st["share_in_lithuania"], st["share_back_to_belarus"], st["share_outside_lithuania"]) == (
+        res.params["share_in_lithuania_launched"], res.params["share_back_to_belarus"],
+        res.params["share_outside_lithuania"],
+    )  # fmt: skip
     from model import config as mcfg
 
     n_sim = max(500, mcfg.N_DEFAULT)  # real model never runs fewer than N_DEFAULT
@@ -691,8 +695,11 @@ def test_cached_backend_demo_scenario(monkeypatch):
     req, ref = _demo_step("simulate")
     body = post("/simulate", req)
     s.SimulationResponse.model_validate(body)
-    assert store.get(body["simulation_id"]).result.source == "model"
+    res = store.get(body["simulation_id"]).result
+    assert res.source == "model"
     assert body["meta"]["source"] == "mock"  # mock land cover marks the response mock
+    # shares over all launched balloons (result.params), not over the lt-conditioned particles
+    assert body["stats"]["share_in_lithuania"] == res.params["share_in_lithuania_launched"] < 0.9
     assert strip_meta(body) == strip_meta(ref)  # identical to the real backend's response
     # any seed / n for the demo night serves the same prior
     other = post("/simulate", {"night": NIGHT, "n_particles": 300})
