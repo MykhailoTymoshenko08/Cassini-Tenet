@@ -1,26 +1,17 @@
 """F2: patrol placement and routing."""
 
-from datetime import date
+from fastapi import APIRouter, Depends, HTTPException
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from api import schemas as s
+from api.providers import Provider, get_provider
 
 router = APIRouter(tags=["patrols"])
 
 
-class Unit(BaseModel):
-    id: str
-    lat: float
-    lon: float
-
-
-class PatrolRequest(BaseModel):
-    night: date
-    units: list[Unit]
-    helper_minutes: float | None = None
-
-
-@router.post("/patrols")
-def patrols(req: PatrolRequest) -> dict:
-    # -> {positions, routes: GeoJSON, expected_coverage, baseline_coverage}
-    raise HTTPException(501, "F2 not implemented")
+@router.post("/patrols", response_model=s.PatrolPlan)
+def patrols(req: s.PatrolRequest, provider: Provider = Depends(get_provider)) -> s.PatrolPlan:
+    if req.units is not None and not req.units:
+        raise HTTPException(422, "units must be non-empty when given")
+    if req.helper_time_min and req.helper_time_min[0] >= req.helper_time_min[1]:
+        raise HTTPException(422, "helper_time_min must be [lo, hi] with lo < hi")
+    return provider.patrols(req)

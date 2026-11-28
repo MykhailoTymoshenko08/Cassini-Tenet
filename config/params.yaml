@@ -122,6 +122,16 @@ interception:
     speed_kmh: 4
     max_km: 1
   helper_time_min: [10, 45]          # [A] uniform, landing to pickup
+  stations:                          # [A] PLACEHOLDER town centres, not real VSAT posts
+    - {id: vilnius,      name: Vilnius,      lat: 54.687, lon: 25.280}
+    - {id: salcininkai,  name: Šalčininkai,  lat: 54.309, lon: 25.383}
+    - {id: varena,       name: Varėna,       lat: 54.218, lon: 24.570}
+    - {id: druskininkai, name: Druskininkai, lat: 54.016, lon: 23.970}
+    - {id: svencionys,   name: Švenčionys,   lat: 55.133, lon: 26.159}
+    - {id: ignalina,     name: Ignalina,     lat: 55.340, lon: 26.160}
+    - {id: trakai,       name: Trakai,       lat: 54.638, lon: 24.934}
+    - {id: lazdijai,     name: Lazdijai,     lat: 54.234, lon: 23.517}
+  observe_radius_km: 10
   current_interception_rate: 0.33    # VSAT estimate
   profitability_threshold: 0.33      # interception above ~33-40% hurts smugglers
 

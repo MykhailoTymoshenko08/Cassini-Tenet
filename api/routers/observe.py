@@ -1,22 +1,18 @@
-"""F7: re-weight forecast on an observed crossing."""
+"""F7: forecast conditioned on an observed crossing (radar / eyewitness)."""
 
-from datetime import date, datetime
+from fastapi import APIRouter, Depends, Query
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from api import schemas as s
+from api.providers import Provider, get_provider
 
 router = APIRouter(tags=["observe"])
 
 
-class Observation(BaseModel):
-    night: date
-    lat: float
-    lon: float
-    time: datetime
-    radius_km: float = 10
-
-
-@router.post("/observe")
-def observe(obs: Observation) -> dict:
-    # -> updated forecast grid
-    raise HTTPException(501, "F7 not implemented")
+@router.post("/observe", response_model=s.Forecast)
+def observe(
+    obs: s.ObservationIn,
+    n_runs: int = Query(1000, ge=100, le=5000),
+    max_cells: int = Query(5000, ge=100, le=20000),
+    provider: Provider = Depends(get_provider),
+) -> s.Forecast:
+    return provider.observe(obs, n_runs, max_cells)

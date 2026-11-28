@@ -2,12 +2,14 @@
 
 Forecasts where contraband balloons and drones from Belarus land in Lithuania, using Copernicus wind data, and plans patrol positions to intercept them.
 
-Project context: [docs/context.md](docs/context.md). Parameters: [config/params.yaml](config/params.yaml).
+Project context: [docs/context.md](docs/context.md). Frontend API contract: [docs/api.md](docs/api.md). Parameters: [config/params.yaml](config/params.yaml).
 
 ## Layout
 
 ```
 api/          FastAPI app; one router per feature (F1–F7)
+  schemas.py  frontend contract (see docs/api.md)
+  providers/  model interface; MockProvider serves synthetic data for now
 core/         Python library
   wind/       ERA5 / ECMWF download, caching, 4D interpolation
   sim/        balloon trajectory ensemble (forward / backward)
@@ -17,7 +19,7 @@ core/         Python library
   history/    finds dataset, geocoding, validation metrics
 config/       params.yaml (all model and operational defaults)
 data/         local cache, git-ignored except data/history/finds.csv
-scripts/      one-off data download / preprocessing scripts
+scripts/      data download / preprocessing; export_openapi.py writes docs/openapi.json
 frontend/     owned by the frontend dev (tooling not chosen yet)
 tests/
 ```

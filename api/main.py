@@ -2,14 +2,30 @@
 
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 
-from api.routers import backtrack, drones, forecast, observe, patrols, validate
-from core.config import load_params
+from api import schemas as s
+from api.providers import NightNotAvailable, get_provider
+from api.routers import (
+    backtrack,
+    config,
+    drones,
+    finds,
+    forecast,
+    nights,
+    observe,
+    patrols,
+    validate,
+)
 
-app = FastAPI(title="Casinni", version="0.1.0")
+VERSION = "0.1.0"
 
+app = FastAPI(title="Casinni", version=VERSION, description="See docs/api.md for the contract.")
+
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     # comma-separated list, e.g. CORS_ORIGINS=http://localhost:5173
@@ -18,10 +34,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (forecast, patrols, backtrack, drones, validate, observe):
+for r in (config, nights, forecast, observe, patrols, backtrack, drones, validate, finds):
     app.include_router(r.router, prefix="/api")
 
 
-@app.get("/api/health")
-def health() -> dict:
-    return {"status": "ok", "aoi": load_params()["aoi"]}
+@app.exception_handler(NightNotAvailable)
+def _night_not_available(_: Request, exc: NightNotAvailable) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.get("/api/health", response_model=s.Health, tags=["config"])
+def health() -> s.Health:
+    return s.Health(status="ok", version=VERSION, provider=get_provider().name)
