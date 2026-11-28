@@ -1,0 +1,19 @@
+.label,
+.labelStrong {
+  width: 120px;
+  font-weight: 600;
+}
+
+.labelStrong {
+  font-weight: 600;
+}
+
+.area,
+.areaMuted {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.areaMuted {
+  color: var(--color-text-muted);
+}

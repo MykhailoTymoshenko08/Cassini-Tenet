@@ -1,0 +1,98 @@
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.areaRow {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.areaBefore {
+  font-size: var(--text-number);
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.areaAfter {
+  font-weight: 700;
+  font-size: var(--text-h1);
+  color: var(--color-hostile);
+}
+
+.orders {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.orderText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.orderTitle {
+  font-size: var(--text-h4);
+  font-weight: 700;
+}
+
+.eta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-number);
+  font-weight: 600;
+}
+
+.warning {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-hostile);
+  font-size: var(--text-body-small);
+  color: var(--color-hostile-soft);
+  font-weight: 400;
+}
+
+.textLink {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-nav);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.textLink:hover {
+  color: var(--color-text);
+}
+
+/* A crew that can't beat the collectors to its checkpoint. */
+.orderLate {
+  opacity: 0.6;
+}
+
+.leadText {
+  font-size: var(--text-body-small);
+  font-weight: 600;
+}

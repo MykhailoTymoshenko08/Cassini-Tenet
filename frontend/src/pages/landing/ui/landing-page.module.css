@@ -1,0 +1,741 @@
+/* Paper palette: navy ink on paper, with red and blue printed over it. */
+
+/*
+ * The page is its own scroll container with one full-height screen per section.
+ * With a mouse or trackpad the wheel is handled in JS (use-section-scroll.ts): it glides
+ * to the next screen once you have scrolled far enough. No CSS snapping here, since it
+ * fights that animation.
+ */
+.page {
+  --landing-header: 64px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative; /* sections' offsetTop is measured from here */
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: var(--landing-header);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  color-scheme: light;
+}
+
+.page a {
+  color: var(--paper-ink);
+}
+
+.page a:hover {
+  color: var(--paper-ink-muted);
+}
+
+.page h1,
+.page h2,
+.page h3 {
+  color: var(--paper-heading);
+}
+
+.muted {
+  color: var(--paper-ink-muted);
+}
+
+.red {
+  color: var(--paper-red);
+}
+
+/* Header: a navy band that stays on top while the screens move under it */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--landing-header);
+  background: var(--paper-header);
+}
+
+.headerInner {
+  max-width: 1200px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+
+.page .home {
+  display: flex;
+  align-items: center;
+  color: var(--paper-on-dark);
+  text-decoration: none;
+}
+
+.page .home:hover {
+  color: var(--paper-on-dark);
+}
+
+/* Section links sit on the right, smaller and lighter than the logo. */
+.sections {
+  margin-left: auto;
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page .navLink {
+  flex-shrink: 0;
+  color: var(--paper-on-dark);
+  text-decoration: none;
+  font-size: var(--text-body-small);
+  font-weight: 400;
+  transition: color 0.2s ease;
+}
+
+.page .navLink:hover {
+  color: var(--paper-on-dark-hover);
+}
+
+/* Screens */
+.screen {
+  min-height: calc(100vh - var(--landing-header));
+  min-height: calc(100dvh - var(--landing-header));
+  scroll-snap-align: start;
+  /* Screens out of view are skipped for layout and paint; the size keeps the page height right. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ruledScreen {
+  border-top: 1px solid var(--paper-line);
+}
+
+.inner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Content rises into place the first time its screen is reached. */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s ease,
+    transform 0.9s var(--ease-out);
+}
+
+.revealLate {
+  transition-delay: 0.15s;
+}
+
+.screen[data-visible="true"] .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* Dot navigation on the right edge */
+.dots {
+  position: fixed;
+  top: 50%;
+  right: 20px;
+  z-index: 10;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.page .dot {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--paper-heading);
+  background: transparent;
+  transition:
+    background 0.3s ease,
+    transform 0.3s var(--ease-out);
+}
+
+.dot:hover::before {
+  background: var(--color-hover);
+  border-color: var(--color-hover);
+}
+
+.dot[aria-current="true"]::before {
+  background: var(--paper-heading);
+  transform: scale(1.35);
+}
+
+/* Buttons */
+.cta,
+.ctaOutline {
+  min-height: 48px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: var(--text-button);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.page .cta {
+  background: var(--paper-heading);
+  color: var(--paper-on-dark);
+}
+
+.page .ctaOutline {
+  border: 1px solid var(--paper-heading);
+  color: var(--paper-heading);
+}
+
+.page .cta:hover,
+.page .ctaOutline:hover {
+  background: var(--color-hover);
+  border-color: var(--color-hover);
+  color: var(--paper-on-dark);
+}
+
+/* Hero screen: map and text in the middle, the facts band at the bottom */
+.heroScreen {
+  justify-content: space-between;
+}
+
+.hero {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 55px;
+  align-items: center;
+  align-content: center;
+}
+
+.heroFigure {
+  flex: 1.618 1 520px;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.heroText {
+  flex: 1 1 321px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.h1 {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-h1);
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Maps keep their aspect ratio and shrink to fit the screen height. */
+.map {
+  position: relative;
+  width: min(100%, calc((100dvh - var(--landing-header) - 240px) * 1.29));
+  overflow: hidden;
+  /* Repaints inside a map (its animations) never spread to the rest of the page. */
+  contain: layout paint;
+  border: 1px solid var(--paper-line);
+  background: var(--paper);
+}
+
+.heroFigure .map {
+  width: min(100%, calc((100dvh - var(--landing-header) - 300px) * 1.29));
+}
+
+.map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.caption {
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-ink-muted);
+}
+
+/* Facts band */
+.band {
+  border-top: 1px solid var(--paper-line);
+  background: var(--paper-band);
+}
+
+.bandInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 56px;
+}
+
+.fact {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.factValue {
+  font-weight: 700;
+  font-size: var(--text-h1);
+}
+
+.factText {
+  font-size: var(--text-body-small);
+  color: var(--paper-ink-muted);
+}
+
+.sources {
+  flex: 1 1 100%;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-ink-muted);
+}
+
+/* The night, one step per screen */
+.sectionIntro {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.h2 {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-h2);
+}
+
+.h3 {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-h3);
+}
+
+.body {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 55px;
+  align-items: center;
+}
+
+.stepMap {
+  flex: 1.618 1 520px;
+  min-width: 0;
+}
+
+.stepText {
+  flex: 1 1 321px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stepTime {
+  font-size: var(--text-number);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-red);
+}
+
+.quote {
+  margin: 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--paper-line);
+  font-size: var(--text-body);
+  max-width: 820px;
+  color: var(--paper-ink-muted);
+}
+
+/* Two-column screens */
+.split {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+}
+
+.splitHead {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.splitBody {
+  flex: 2 1 560px;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-body);
+}
+
+.pipelineItem {
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--paper-line);
+}
+
+.pipelineItem:last-child {
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.pipelineItem b {
+  font-weight: 600;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body);
+}
+
+.table tr {
+  border-top: 1px solid var(--paper-line);
+}
+
+.table tr:last-child {
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.table th {
+  text-align: left;
+  padding: 16px 20px 16px 0;
+  font-weight: 600;
+  vertical-align: top;
+}
+
+.table td {
+  padding: 16px 0;
+  line-height: 1.5;
+}
+
+.column {
+  flex: 1 1 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.list {
+  margin: 0;
+  padding: 0 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: var(--text-body);
+}
+
+/*
+ * Map animations. Classes are set by lib/animate-map.ts; each map plays once,
+ * when its screen is first reached, then a few elements keep moving.
+ */
+.map :global(.a-zone),
+.map :global(.a-pop) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.map :global(.a-zone),
+.map :global(.a-particle),
+.map :global(.a-pop),
+.map :global(.a-label),
+.map :global(.a-march) {
+  opacity: 0;
+}
+
+.map :global(.a-draw) {
+  stroke-dashoffset: var(--len);
+}
+
+.screen[data-visible="true"] .map :global(.a-zone) {
+  animation: zone-in 1.4s var(--ease-out) var(--d, 0s) both;
+}
+
+.screen[data-visible="true"] .map :global(.a-particle) {
+  animation: particle-in 0.9s ease-out var(--d, 0s) both;
+}
+
+.screen[data-visible="true"] .map :global(.a-draw) {
+  animation: draw var(--dur, 1.4s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) both;
+}
+
+.screen[data-visible="true"] .map :global(.a-march) {
+  animation: fade-in 0.6s ease var(--d, 0s) both;
+}
+
+/* Endless loops run only on the screen in view, so hidden screens cost nothing. */
+.screen[data-visible="true"][data-active="true"] .map :global(.a-march) {
+  animation:
+    fade-in 0.6s ease var(--d, 0s) both,
+    march 1.2s linear var(--d, 0s) infinite;
+}
+
+.screen[data-visible="true"] .map :global(.a-pop) {
+  animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both;
+}
+
+.screen[data-visible="true"][data-active="true"] .map :global(.a-pop.a-breathe) {
+  animation:
+    pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both,
+    breathe 2.8s ease-in-out calc(var(--d, 0s) + 0.7s) infinite;
+}
+
+.screen[data-visible="true"] .map :global(.a-label) {
+  animation: fade-in 0.8s ease var(--d, 0s) both;
+}
+
+.map :global(.a-ping) {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.screen[data-visible="true"][data-active="true"] .map :global(.a-ping) {
+  animation: ping 2.4s ease-out 1.2s infinite;
+}
+
+.screen[data-visible="true"][data-active="true"] .map :global(.a-spin) {
+  animation: march 6s linear 1s infinite;
+}
+
+@keyframes zone-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--from, 0.55));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes particle-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: var(--period, -28);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.7;
+  }
+}
+
+@keyframes ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Lists and table rows come in one after another. */
+.item {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.screen[data-visible="true"] .item {
+  animation: rise 0.7s var(--ease-out) calc(0.35s + var(--i, 0) * 90ms) both;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Map cards lift slightly under the pointer (transform only: composited, no repaint). */
+.map {
+  transition: transform 0.4s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .page:not([data-lite]) .map:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* Header links: an underline that slides in. */
+.page .navLink {
+  position: relative;
+}
+
+.page .navLink::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.page .navLink:hover::after {
+  transform: scaleX(1);
+}
+
+/* Touch screens scroll natively and settle gently on the nearest screen. */
+@media (pointer: coarse) {
+  .page {
+    scroll-snap-type: y proximity;
+  }
+}
+
+/* Small or short screens: content may be taller than the window. */
+@media (max-width: 900px), (max-height: 640px) {
+  .map,
+  .heroFigure .map {
+    width: 100%;
+  }
+
+  .dots {
+    display: none;
+  }
+
+}
+
+/*
+ * Lite (weak devices): the maps still play their one-time entrance, but nothing loops
+ * afterwards (no ping, marching dashes, pulsing or turning).
+ */
+.page[data-lite] .map :global(.a-ping) {
+  display: none;
+}
+
+.page[data-lite] .screen[data-active="true"] .map :global(.a-march) {
+  animation: fade-in 0.6s ease var(--d, 0s) both;
+}
+
+.page[data-lite] .screen[data-active="true"] .map :global(.a-pop.a-breathe) {
+  animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both;
+}
+
+.page[data-lite] .screen[data-active="true"] .map :global(.a-spin) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map :global(*),
+  .item {
+    animation: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+    transform: none !important;
+  }
+
+  .map :global(.a-ping) {
+    display: none;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

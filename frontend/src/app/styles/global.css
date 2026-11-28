@@ -1,0 +1,65 @@
+@import "./reset.css";
+@import "./tokens.css";
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-small);
+  line-height: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-text);
+}
+
+a:hover {
+  color: var(--color-text-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-friendly);
+  outline-offset: 2px;
+}
+
+/* MapLibre controls in the night palette. */
+.maplibregl-ctrl-group {
+  background: var(--color-surface);
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--color-border);
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--color-border);
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.9);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--color-overlay);
+  color: var(--color-text-faint);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--color-text-muted);
+}
+
+.maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+
+.maplibregl-ctrl-scale {
+  background: var(--color-overlay);
+  border-color: var(--color-text-muted);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+}
