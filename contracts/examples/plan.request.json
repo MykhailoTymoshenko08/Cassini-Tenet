@@ -2,7 +2,7 @@
   "method": "POST",
   "path": "/api/v1/plan",
   "body": {
-    "simulation_id": "sim_df1eb73aaf26ab71",
+    "simulation_id": "sim_dae93c42816d9321",
     "crews": [
       {
         "id": "crew-salcininkai",

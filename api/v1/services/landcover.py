@@ -1,10 +1,11 @@
 """LandCoverService: map layer config + land-cover shares of a polygon.
 
-Select with env LANDCOVER_BACKEND=mock|real (default mock).
+Select with env LANDCOVER_BACKEND=mock|corine (default mock).
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from functools import lru_cache
 from typing import Literal, Protocol
@@ -13,27 +14,18 @@ import numpy as np
 from shapely.geometry.base import BaseGeometry
 
 from api.v1.services import BackendNotAvailable
+from core.config import ROOT, load_params
+from core.landcover import LandCoverRaster, legend, png
 
 CLASSES = ("forest", "agricultural", "wetland", "urban", "water", "other")
 ATTRIBUTION = "© European Union, Copernicus Land Monitoring Service (CORINE Land Cover 2018)"
 
-# CORINE level-3 codes grouped into our classes; colours follow the CLC palette
-LEGEND = [
-    {"class": "forest", "label": "Forest", "color": "#4DA64D", "clc_codes": [311, 312, 313]},
-    {"class": "agricultural", "label": "Agricultural land", "color": "#FFE64D",
-     "clc_codes": [211, 212, 213, 221, 222, 223, 231, 241, 242, 243, 244]},
-    {"class": "wetland", "label": "Wetland", "color": "#A6A6FF",
-     "clc_codes": [411, 412, 421, 422, 423]},
-    {"class": "urban", "label": "Urban / built-up", "color": "#E6004D",
-     "clc_codes": [111, 112, 121, 122, 123, 124, 131, 132, 133, 141, 142]},
-    {"class": "water", "label": "Water", "color": "#00CCF2", "clc_codes": [511, 512, 521, 522, 523]},
-    {"class": "other", "label": "Other (scrub, open land)", "color": "#CCF24D",
-     "clc_codes": [321, 322, 323, 324, 331, 332, 333, 334, 335]},
-]  # fmt: skip
+# CORINE level-3 groups and the shared six-class display palette live in params.yaml.
+LEGEND = legend()
 
 
 class LandCoverService(Protocol):
-    name: Literal["mock", "real"]
+    name: Literal["mock", "real", "corine"]
 
     def layer_config(self) -> dict:
         """Map layer for the frontend: {type, url, layers, attribution, legend, opacity, placeholder}."""
@@ -46,6 +38,14 @@ class LandCoverService(Protocol):
     def class_at(self, lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
         """Class name per point (array of str)."""
         ...
+
+    def classes_at(self, lons, lats) -> list[str]: ...
+
+    def is_urban(self, lons, lats) -> list[bool]: ...
+
+    def point(self, lon: float, lat: float) -> dict: ...
+
+    def tile(self, z: int, x: int, y: int) -> bytes: ...
 
 
 class MockLandCoverService:
@@ -73,11 +73,115 @@ class MockLandCoverService:
 
         return summary(polygon_lonlat)
 
+    def classes_at(self, lons, lats):
+        return self.class_at(lons, lats).tolist()
+
+    def is_urban(self, lons, lats):
+        return (self.class_at(lons, lats) == "urban").tolist()
+
+    def point(self, lon, lat):
+        return {
+            "lat": lat,
+            "lon": lon,
+            "class": self.classes_at([lon], [lat])[0],
+            "source_dataset": None,
+            "data_available": False,
+        }
+
+    def tile(self, z, x, y):
+        return transparent_tile()
+
+
+@lru_cache(maxsize=1)
+def transparent_tile() -> bytes:
+    return png(np.zeros((256, 256), dtype=np.uint8))
+
+
+class CorineLandCoverService:
+    """Offline CLC/WorldCover adapter; failures permanently select the mock for this instance.
+
+    ``classes_at(lons, lats)`` and ``is_urban(lons, lats)`` accept vector inputs.
+    Routing can consume the latter later; this adapter does not change routing.
+    """
+
+    def __init__(self, path=None):
+        self._mock = MockLandCoverService()
+        self._raster = None
+        try:
+            self._raster = LandCoverRaster(path or ROOT / load_params()["landcover"]["path"])
+        except Exception:
+            logging.getLogger(__name__).warning(
+                "Land-cover raster unavailable; using mock", exc_info=True
+            )
+
+    @property
+    def name(self):
+        return "corine" if self._raster is not None else "mock"
+
+    def _call(self, method, *args):
+        if self._raster is not None:
+            try:
+                return getattr(self._raster, method)(*args)
+            except Exception:
+                logging.getLogger(__name__).exception("Land-cover read failed; using mock")
+                self._raster = None
+        return getattr(self._mock, method)(*args)
+
+    def layer_config(self):
+        if self._raster is None:
+            return self._mock.layer_config()
+        cfg = load_params()["landcover"]
+        raster = self._raster
+        result = {
+            "type": "xyz",
+            "url": "/api/v1/tiles/landcover/{z}/{x}/{y}.png",
+            "layers": None,
+            "attribution": raster.tags["attribution"],
+            "legend": legend(),
+            "opacity": cfg["opacity"],
+            "placeholder": False,
+            "source_dataset": raster.source_dataset,
+            "resolution_m": raster.resolution_m,
+        }
+        if cfg.get("alternatives"):
+            result["alternatives"] = cfg["alternatives"]
+        return result
+
+    def summary(self, polygon_lonlat):
+        return self._call("summary", polygon_lonlat)
+
+    def classes_at(self, lons, lats):
+        return self._call("classes_at", lons, lats)
+
+    def class_at(self, lon, lat):
+        return np.asarray(self.classes_at(lon, lat))
+
+    def is_urban(self, lons, lats):
+        return self._call("is_urban", lons, lats)
+
+    def tile(self, z, x, y):
+        return self._call("tile", z, x, y)
+
+    def point(self, lon, lat):
+        classes = self.classes_at([lon], [lat])
+        if self._raster is None:
+            return self._mock.point(lon, lat)
+        code = int(self._raster.codes_at([lon], [lat])[0])
+        return {
+            "lat": lat,
+            "lon": lon,
+            "class": classes[0] if code else None,
+            "source_dataset": self._raster.source_dataset,
+            "data_available": bool(code),
+        }
+
 
 @lru_cache(maxsize=2)
 def _service(name: str) -> LandCoverService:
     if name == "mock":
         return MockLandCoverService()
+    if name == "corine":
+        return CorineLandCoverService()
     raise BackendNotAvailable(f"LANDCOVER_BACKEND={name!r} is not implemented yet (only 'mock')")
 
 

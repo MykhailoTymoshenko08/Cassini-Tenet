@@ -124,6 +124,46 @@ interception:
     drivable_only: true
     expected_points: [2, 4]
 
+# --- Road routing: ROUTING_BACKEND=osm (§5.6-5.7) ------------------------------
+routing:
+  graph_path: data/roads/demo_roads.pkl       # built by scripts/build_road_graph.py
+  demo_bbox: [24.0, 53.85, 26.3, 55.0]        # left, bottom, right, top (lon/lat)
+  speeds_kmh:                                 # free-flow, edges without maxspeed; *_link = parent
+    motorway: 110
+    trunk: 90
+    primary: 80
+    secondary: 70
+    tertiary: 60
+    unclassified: 45
+    residential: 40
+    living_street: 20
+    service: 20
+    track: 20
+  fallback_kmh: 30
+  walk_kmh: 4
+  walk_max_km: 2.0                            # beyond: access_type offroad
+  offroad_walk_km: 0.5                        # walk above this -> offroad
+  approach_kmh: 20                            # crew start -> nearest graph node, off the graph
+  dijkstra_cutoff_min: 180
+  leak_detour_min: 10                         # kpi.leak_share_fast: re-routes adding < this
+  urban_source: corine                        # checkpoint urban filter: corine (raster, default) | osm (graph attr)
+  urban_buffer_m: 200                         # corine: urban if a CLC urban cell is within this
+  offroad_landcover_walk_km: 0.3              # forest/wetland target + walk over this -> offroad
+  checkpoints:
+    zone_buffer_m: 300
+    max_targets: 30
+    origin_min_km: 10                         # collector origins / ring nodes at least this far
+    ring_km: [15, 30]
+    ring_nodes: 16
+    weight_town: 3
+    weight_ring: 1
+    candidate_max_km: 3
+    merge_m: 150
+    exclude_urban: true                       # no candidates in built-up areas (node attr `urban`)
+    non_preferred_factor: 0.5                 # greedy score x this unless tertiary+ or road->track junction
+    min_cut_max_area_km2: 40
+    min_cut_band_km: 5
+
 # --- Wind data (§5.1, §9) -----------------------------------------------------
 era5:                     # backtest, calibration, back-trajectories
   pressure_levels_dataset: reanalysis-era5-pressure-levels
@@ -151,6 +191,9 @@ scenario:                 # SYNTHETIC demo inputs served by GET /api/v1/scenario
     - {id: crew-varena,      name: "Varėna crew",      lat: 54.226, lon: 24.598}
     - {id: crew-vilnius,     name: "Vilnius district crew", lat: 54.596, lon: 25.462}
     - {id: crew-eisiskes,    name: "Eišiškės crew",    lat: 54.185, lon: 25.012}
+  demo_observations:      # SYNTHETIC radar contact per demo night (GET /scenarios)
+    "2025-10-04":         # Rūdninkai forest, Šalčininkai district: OSM forest, 11.9 km from BY
+      {lat: 54.3695, lon: 25.1835, time: "2025-10-04T23:40:00+03:00", sigma_km: 1.5, synthetic: true}
   collector_origins:      # [A] where cargo collectors likely drive from
     - {name: Vilnius,     lat: 54.687, lon: 25.280}
     - {name: Šalčininkai, lat: 54.309, lon: 25.383}
@@ -164,3 +207,36 @@ paths:
   plots: data/plots
   rasters: data/rasters
   finds: data/history/finds.csv
+
+# --- Offline land cover: LANDCOVER_BACKEND=corine -----------------------------
+landcover:
+  path: data/landcover/landcover_aoi.tif
+  resolution_m: 100
+  worldcover_resolution_m: 30
+  opacity: 0.55
+  source_dataset: CLC2018_Zenodo
+  attribution: "© European Union, Copernicus Land Monitoring Service, CORINE Land Cover 2018"
+  zenodo:
+    url: https://zenodo.org/records/13933243/files/U2018_CLC2018_V2020_20u1_3digits.tif?download=1
+    sha256: a4557694d92d5a6a69021a42f3f93be54e0eade2b99543d18c4c9b84a8b442ee
+  aquainfra_directory: https://aquainfra-syke.a3s.fi/europe_clc_cog_raster/
+  aquainfra_url: https://aquainfra-syke.a3s.fi/europe_clc_cog_raster/CLC2018ACC_V2018_20_cog.tif
+  download_directory: https://sdi.eea.europa.eu/webdav/datastore/public/eea_r_3035_100_m_clc-2018-acc_p_2017-2018_v01_r00/
+  image_service: https://land.discomap.eea.europa.eu/arcgis/rest/services/Land/CLC_accounting_layer_2018/ImageServer
+  alternatives:
+    - type: wms
+      url: https://image.discomap.eea.europa.eu/arcgis/services/Corine/CLC2018_WM/MapServer/WMSServer
+      layers: CLC2018
+  classes:
+    forest:
+      {code: 1, label: Forest, color: '#2E7D32', clc_codes: [311, 312, 313, 324], worldcover_codes: [10]}
+    agricultural:
+      {code: 2, label: Agricultural land, color: '#E6C84F', clc_codes: [211, 212, 213, 221, 222, 223, 231, 241, 242, 243, 244], worldcover_codes: [40]}
+    wetland:
+      {code: 3, label: Wetland, color: '#5DADE2', clc_codes: [411, 412, 421, 422, 423], worldcover_codes: [90, 95]}
+    urban:
+      {code: 4, label: Urban / built-up, color: '#C0392B', clc_codes: [111, 112, 121, 122, 123, 124, 131, 132, 133, 141, 142], worldcover_codes: [50]}
+    water:
+      {code: 5, label: Water, color: '#1F5FBF', clc_codes: [511, 512, 521, 522, 523], worldcover_codes: [80]}
+    other:
+      {code: 6, label: Other (scrub and open land), color: '#9E9E9E', clc_codes: [321, 322, 323, 331, 332, 333, 334, 335], worldcover_codes: [20, 30, 60, 70, 100]}

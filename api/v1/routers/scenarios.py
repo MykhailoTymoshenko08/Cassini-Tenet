@@ -14,7 +14,10 @@ def scenarios(request: Request) -> dict:
     sc = p["scenario"]
     ap = p["airport"]
     return {
-        "nights": p["demo_nights"],
+        "nights": [
+            {**n, "demo_observation": sc.get("demo_observations", {}).get(n["night"])}
+            for n in p["demo_nights"]
+        ],
         "crews": [{**c, "synthetic": True} for c in sc["crews"]],
         "collector_origins": sc["collector_origins"],
         "airport": {k: ap[k] for k in ("name", "lat", "lon", "buffer_km")},

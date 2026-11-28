@@ -24,8 +24,6 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 from api.v1 import PREFIX
-from api.v1.mocks.trajectories import demo_observation
-from api.v1.store import store
 from core.config import load_params
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,7 +76,7 @@ def _build_examples() -> dict[str, tuple[dict, dict]]:
     )  # fmt: skip
     sim_id = ex["simulate"][1]["body"]["simulation_id"]
 
-    obs = {**demo_observation(store.get(sim_id).result), "sigma_km": 1.5, "synthetic": True}
+    obs = load_params()["scenario"]["demo_observations"][DEMO_NIGHT]  # same as GET /scenarios
     ex["assimilate"] = _call(
         client, "assimilate", "POST", "/assimilate", {"simulation_id": sim_id, "observation": obs}
     )

@@ -157,6 +157,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tiles/landcover/{z}/{x}/{y}.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Offline land-cover XYZ tile (zoom 7–14) */
+        get: operations["landcover_tile_api_v1_tiles_landcover__z___x___y__png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/landcover/point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Land-cover class at a longitude/latitude point */
+        get: operations["landcover_point_api_v1_landcover_point_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -319,6 +353,11 @@ export interface components {
              * @enum {string}
              */
             road_class: "motorway" | "trunk" | "primary" | "secondary" | "tertiary" | "unclassified" | "track";
+            /**
+             * Method
+             * @description How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of likely collector routes; min_cut = exact minimum node cut around a small zone. null for the mock.
+             */
+            method?: ("route_hitting" | "min_cut") | null;
         };
         /** ContourCollection */
         ContourCollection: {
@@ -375,6 +414,56 @@ export interface components {
              * @default true
              */
             synthetic: boolean;
+        };
+        /** DistrictLift */
+        DistrictLift: {
+            /**
+             * N Entries
+             * @description Number of entries in finds[]
+             */
+            n_entries: number;
+            /**
+             * Share Lift Gt1
+             * @description Share of entries with lift > 1; null when empty. Show as 'lift > 1 in X of N' with X = share_lift_gt1 * n_entries
+             */
+            share_lift_gt1: number | null;
+            /**
+             * Median Lift
+             * @description Median of finds[].lift; null when empty. Show this, not the mean
+             */
+            median_lift: number | null;
+            /**
+             * Mean Lift
+             * @description Mean of finds[].lift; null when empty. Sensitive to one large lift
+             */
+            mean_lift: number | null;
+            /**
+             * Finds
+             * @description Balloon finds with precision district or district-set whose municipalities are known and overlap the reference area
+             */
+            finds: components["schemas"]["DistrictLiftEntry"][];
+        };
+        /** DistrictLiftEntry */
+        DistrictLiftEntry: {
+            /** Event Id */
+            event_id: string;
+            /** Municipalities */
+            municipalities: string[];
+            /**
+             * P Mass
+             * @description Forecast landing probability inside the municipalities
+             */
+            p_mass: number;
+            /**
+             * Area Share
+             * @description Their area as a share of Lithuania inside the AOI (the reference area)
+             */
+            area_share: number;
+            /**
+             * Lift
+             * @description p_mass / area_share; > 1 = forecast concentrates on these municipalities
+             */
+            lift: number;
         };
         /** ErrorInfo */
         ErrorInfo: {
@@ -449,16 +538,40 @@ export interface components {
             event_id: string;
             /**
              * Type
-             * @description As in the dataset, e.g. 'balloon'
+             * @description balloon / drone landing, cache (stash, not a landing point), pickup (collector caught), unknown (balloon or drone not stated)
+             * @enum {string}
              */
-            type: string | null;
+            type: "balloon" | "drone" | "cache" | "pickup" | "unknown";
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "LT" | "LV";
             /**
              * Night Of
-             * @description Evening date of the night
+             * @description Evening date of the night; null when unknown
              */
             night_of: string | null;
-            /** Municipality */
+            /**
+             * Report Date
+             * @description Date of the source report
+             */
+            report_date: string | null;
+            /**
+             * Time Local
+             * @description Free text as reported, e.g. '23:45', '22:00-02:00', 'night'
+             */
+            time_local: string | null;
+            /**
+             * Municipality
+             * @description As in the dataset (may list several)
+             */
             municipality: string | null;
+            /**
+             * Municipalities
+             * @description municipality split on ' / '; several for precision = district-set
+             */
+            municipalities: string[];
             /**
              * Place
              * @description Village / street as reported
@@ -466,7 +579,7 @@ export interface components {
             place: string | null;
             /**
              * Count
-             * @description Number of balloons
+             * @description Number of balloons (boxes for caches)
              */
             count: number | null;
             /**
@@ -474,20 +587,30 @@ export interface components {
              * @description Number of cigarette packs
              */
             packs: number | null;
+            /** Found By */
+            found_by: string | null;
             /**
              * Precision
-             * @description Location precision as in the dataset
+             * @description point: exact spot; village; district: one municipality; district-set: several municipalities; none: location not stated
+             * @enum {string}
              */
-            precision: string | null;
+            precision: "point" | "village" | "district" | "district-set" | "none";
             /** Terrain */
             terrain: string | null;
             /** Source Url */
             source_url: string | null;
+            /** Notes */
+            notes: string | null;
             /**
              * Geocoded
-             * @description False = position is a mock (municipality centroid + jitter), not the place
+             * @description False = position is a mock (municipality centroid + jitter, or the centroid of the union for district-set), not the place
              */
             geocoded: boolean;
+            /**
+             * In Aoi
+             * @description Position is inside the area of interest; false when null
+             */
+            in_aoi: boolean;
         };
         /**
          * FindsResponse
@@ -502,7 +625,7 @@ export interface components {
             type: "FeatureCollection";
             /**
              * Features
-             * @description geometry is null when the municipality could not be geocoded
+             * @description geometry is null when there is no municipality, precision is 'none', or the municipality is unknown to the geocoder
              */
             features: components["schemas"]["FindFeature"][];
             meta: components["schemas"]["Meta"];
@@ -523,12 +646,12 @@ export interface components {
              * Routing Backend
              * @enum {string}
              */
-            routing_backend: "mock" | "real";
+            routing_backend: "mock" | "real" | "osm";
             /**
              * Landcover Backend
              * @enum {string}
              */
-            landcover_backend: "mock" | "real";
+            landcover_backend: "mock" | "real" | "corine";
             /** Version */
             version: string;
             meta: components["schemas"]["Meta"];
@@ -600,6 +723,19 @@ export interface components {
             /** Radius Km */
             radius_km: number;
         };
+        /** LandcoverAlternative */
+        LandcoverAlternative: {
+            /**
+             * Type
+             * @default wms
+             * @constant
+             */
+            type: "wms";
+            /** Url */
+            url: string;
+            /** Layers */
+            layers: string;
+        };
         /** LandcoverLayer */
         LandcoverLayer: {
             /**
@@ -625,7 +761,34 @@ export interface components {
              * @description True while url is a placeholder, do not render tiles
              */
             placeholder: boolean;
+            /** Source Dataset */
+            source_dataset: ("CLC2018" | "CLC2018_Zenodo" | "CLC2018_AquaINFRA" | "ESA_WorldCover_2021") | null;
+            /** Resolution M */
+            resolution_m: number | null;
+            /** Alternatives */
+            alternatives: components["schemas"]["LandcoverAlternative"][] | null;
             meta: components["schemas"]["Meta"];
+        };
+        /** LandcoverPoint */
+        LandcoverPoint: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Class */
+            class: ("forest" | "agricultural" | "wetland" | "urban" | "water" | "other") | null;
+            /**
+             * Clc Code
+             * @description Native CLC code when available
+             */
+            clc_code?: number | null;
+            /** Source Dataset */
+            source_dataset?: ("CLC2018" | "CLC2018_Zenodo" | "CLC2018_AquaINFRA" | "ESA_WorldCover_2021") | null;
+            /**
+             * Data Available
+             * @description False for mock data or raster nodata
+             */
+            data_available: boolean;
         };
         /**
          * LandcoverShares
@@ -872,6 +1035,21 @@ export interface components {
              * @description Share of collector routes through at least one checkpoint
              */
             checkpoints_coverage: number;
+            /**
+             * Checkpoints Leak Share
+             * @description Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock
+             */
+            checkpoints_leak_share?: number | null;
+            /**
+             * Leak Share Fast
+             * @description Like checkpoints_leak_share, but only collectors whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock
+             */
+            leak_share_fast?: number | null;
+            /**
+             * Median Detour Added Min
+             * @description Weighted median of the minutes a leaking collector's re-route adds; null for the mock or when nothing leaks
+             */
+            median_detour_added_min?: number | null;
         };
         /** PlanRequest */
         PlanRequest: {
@@ -909,6 +1087,7 @@ export interface components {
             routes: components["schemas"]["RouteCollection"];
             /** @description The same routes split by travel mode: a drive leg, then a walk leg if any */
             route_segments: components["schemas"]["RouteSegmentCollection"];
+            /** @description Up to n_checkpoints points (fewer when the road network needs fewer) */
             checkpoints: components["schemas"]["CheckpointCollection"];
             /** Collector Eta Min */
             collector_eta_min: number;
@@ -1098,6 +1277,8 @@ export interface components {
              * @description Reported count, null when unknown
              */
             balloons_reported: number | null;
+            /** @description SYNTHETIC radar contact to use for /assimilate in the demo; null if none */
+            demo_observation?: components["schemas"]["Observation"] | null;
         };
         /** Scenarios */
         Scenarios: {
@@ -1115,6 +1296,33 @@ export interface components {
             bounds: components["schemas"]["Bounds"];
             defaults: components["schemas"]["ScenarioDefaults"];
             meta: components["schemas"]["Meta"];
+        };
+        /**
+         * ScoredValidation
+         * @description Hit rates on finds that are real landing points with usable precision.
+         */
+        ScoredValidation: {
+            /**
+             * N Finds
+             * @description Finds used (= len(finds_used))
+             */
+            n_finds: number;
+            /**
+             * Hit Rate Top20
+             * @description null when n_finds = 0
+             */
+            hit_rate_top20: number | null;
+            /** Hit Rate Top50 */
+            hit_rate_top50: number | null;
+            /** Baseline Single Trajectory Top20 */
+            baseline_single_trajectory_top20: number | null;
+            /** Baseline Single Trajectory Top50 */
+            baseline_single_trajectory_top50: number | null;
+            /**
+             * Finds Used
+             * @description event_ids: type balloon, country LT, precision point/village/district, with a position inside the AOI
+             */
+            finds_used: string[];
         };
         /** SimulateRequest */
         SimulateRequest: {
@@ -1230,6 +1438,11 @@ export interface components {
              * @description From /simulate (or /assimilate)
              */
             simulation_id: string;
+            /**
+             * Types
+             * @description Only these find types in the LEGACY fields (n_finds ... finds). Omitted = all types. Does not affect `scored` or `district_lift`.
+             */
+            types?: ("balloon" | "drone" | "cache" | "pickup" | "unknown")[] | null;
         };
         /** ValidationResponse */
         ValidationResponse: {
@@ -1242,7 +1455,7 @@ export interface components {
             night: string;
             /**
              * N Finds
-             * @description Finds with night_of = night
+             * @description LEGACY (kept for compatibility): finds with night_of = night, all types or `types`, every find treated as a point
              */
             n_finds: number;
             /**
@@ -1266,6 +1479,10 @@ export interface components {
             baseline_single_trajectory: components["schemas"]["HitRates"];
             /** Finds */
             finds: components["schemas"]["FindHit"][];
+            /** @description Use this in the UI and the pitch */
+            scored: components["schemas"]["ScoredValidation"];
+            /** @description Use this in the UI and the pitch */
+            district_lift: components["schemas"]["DistrictLift"];
             meta: components["schemas"]["Meta"];
         };
     };
@@ -1625,7 +1842,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description finds.csv has the wrong columns */
+            /** @description finds.csv has wrong columns or values */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1685,7 +1902,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description finds.csv has the wrong columns */
+            /** @description finds.csv has wrong columns or values */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1734,6 +1951,89 @@ export interface operations {
             };
             /** @description Backend not implemented yet */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    landcover_tile_api_v1_tiles_landcover__z___x___y__png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    landcover_point_api_v1_landcover_point_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lon: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandcoverPoint"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

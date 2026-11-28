@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request
 from api.v1 import SERVICE_VERSION
 from api.v1.meta import make_meta
 from api.v1.schemas import Health
-from api.v1.services.landcover import landcover_backend
+from api.v1.services.landcover import get_landcover_service, landcover_backend
 from api.v1.services.model_adapter import model_backend
 from api.v1.services.routing import routing_backend
 
@@ -15,7 +15,9 @@ def health(request: Request) -> dict:
     backends = {
         "model_backend": model_backend(),
         "routing_backend": routing_backend(),
-        "landcover_backend": landcover_backend(),
+        "landcover_backend": (
+            get_landcover_service().name if landcover_backend() == "corine" else landcover_backend()
+        ),
     }
     source = "mock" if "mock" in backends.values() else "model"
     return {

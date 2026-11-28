@@ -4,9 +4,9 @@
   "body": {
     "simulation_id": "sim_21a61dc8c417c570",
     "observation": {
-      "lat": 54.59779,
-      "lon": 25.50651,
-      "time": "2025-10-04T16:28:31+00:00",
+      "lat": 54.3695,
+      "lon": 25.1835,
+      "time": "2025-10-04T23:40:00+03:00",
       "sigma_km": 1.5,
       "synthetic": true
     }

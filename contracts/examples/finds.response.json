@@ -13,15 +13,24 @@
         "properties": {
           "event_id": "SAMPLE-001",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Vilniaus r.",
+          "report_date": "2025-10-05",
+          "time_local": "night",
+          "municipality": "Vilnius district",
+          "municipalities": [
+            "Vilnius district"
+          ],
           "place": "Sample village 1",
           "count": 3,
           "packs": 4500,
+          "found_by": "VSAT",
           "precision": "village",
           "terrain": "field",
           "source_url": "https://example.invalid/sample-data",
-          "geocoded": false
+          "notes": "sample row",
+          "geocoded": false,
+          "in_aoi": true
         }
       },
       {
@@ -34,15 +43,24 @@
         "properties": {
           "event_id": "SAMPLE-002",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Vilniaus m.",
+          "report_date": "2025-10-05",
+          "time_local": "23:45",
+          "municipality": "Vilnius city",
+          "municipalities": [
+            "Vilnius city"
+          ],
           "place": "Sample street 2",
           "count": 1,
           "packs": 1500,
-          "precision": "street",
+          "found_by": "police",
+          "precision": "point",
           "terrain": "urban",
           "source_url": "https://example.invalid/sample-data",
-          "geocoded": false
+          "notes": "sample row",
+          "geocoded": false,
+          "in_aoi": true
         }
       },
       {
@@ -50,20 +68,30 @@
         "id": "SAMPLE-003",
         "geometry": {
           "type": "Point",
-          "coordinates": [25.2259, 54.34265]
+          "coordinates": [24.92428, 54.25059]
         },
         "properties": {
           "event_id": "SAMPLE-003",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Šalčininkų r.",
-          "place": "Sample village 3",
-          "count": 2,
+          "report_date": "2025-10-05",
+          "time_local": "night",
+          "municipality": "Šalčininkai district / Varėna district",
+          "municipalities": [
+            "Šalčininkai district",
+            "Varėna district"
+          ],
+          "place": "split not given",
+          "count": 4,
           "packs": null,
-          "precision": "village",
-          "terrain": "forest",
+          "found_by": "VSAT",
+          "precision": "district-set",
+          "terrain": null,
           "source_url": "https://example.invalid/sample-data",
-          "geocoded": false
+          "notes": "sample row",
+          "geocoded": false,
+          "in_aoi": true
         }
       },
       {
@@ -76,15 +104,24 @@
         "properties": {
           "event_id": "SAMPLE-004",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Trakų r.",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": "Trakai district",
+          "municipalities": [
+            "Trakai district"
+          ],
           "place": null,
           "count": 1,
           "packs": null,
-          "precision": "municipality",
+          "found_by": "VSAT",
+          "precision": "district",
           "terrain": null,
           "source_url": "https://example.invalid/sample-data",
-          "geocoded": false
+          "notes": "sample row",
+          "geocoded": false,
+          "in_aoi": true
         }
       },
       {
@@ -94,21 +131,208 @@
         "properties": {
           "event_id": "SAMPLE-005",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Unknown municipality",
-          "place": "Sample place 5",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": null,
+          "municipalities": [],
+          "place": "unspecified",
           "count": 1,
           "packs": null,
-          "precision": "unknown",
-          "terrain": "field",
+          "found_by": "VSAT",
+          "precision": "none",
+          "terrain": null,
           "source_url": "https://example.invalid/sample-data",
-          "geocoded": false
+          "notes": "sample row: location not stated",
+          "geocoded": false,
+          "in_aoi": false
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-010",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.2912, 54.38667]
+        },
+        "properties": {
+          "event_id": "SAMPLE-010",
+          "type": "cache",
+          "country": "LT",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": "Šalčininkai district",
+          "municipalities": [
+            "Šalčininkai district"
+          ],
+          "place": "Sample forest 10",
+          "count": 10,
+          "packs": 5000,
+          "found_by": "police",
+          "precision": "village",
+          "terrain": "forest",
+          "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row: cache (not a landing)",
+          "geocoded": false,
+          "in_aoi": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-011",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [24.4809, 54.20588]
+        },
+        "properties": {
+          "event_id": "SAMPLE-011",
+          "type": "drone",
+          "country": "LT",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-05",
+          "time_local": null,
+          "municipality": "Varėna district",
+          "municipalities": [
+            "Varėna district"
+          ],
+          "place": "Sample village 11",
+          "count": 1,
+          "packs": 200,
+          "found_by": "VSAT",
+          "precision": "village",
+          "terrain": "forest",
+          "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row: drone",
+          "geocoded": false,
+          "in_aoi": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-012",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.28242, 54.73065]
+        },
+        "properties": {
+          "event_id": "SAMPLE-012",
+          "type": "pickup",
+          "country": "LT",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-05",
+          "time_local": "night",
+          "municipality": "Vilnius district",
+          "municipalities": [
+            "Vilnius district"
+          ],
+          "place": "Sample village 12",
+          "count": 1,
+          "packs": null,
+          "found_by": "VSAT",
+          "precision": "village",
+          "terrain": "forest",
+          "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row: collectors caught",
+          "geocoded": false,
+          "in_aoi": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-013",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [21.42779, 55.6949]
+        },
+        "properties": {
+          "event_id": "SAMPLE-013",
+          "type": "balloon",
+          "country": "LT",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": "Klaipėda district",
+          "municipalities": [
+            "Klaipėda district"
+          ],
+          "place": null,
+          "count": 1,
+          "packs": null,
+          "found_by": "police",
+          "precision": "district",
+          "terrain": null,
+          "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row: outside the AOI",
+          "geocoded": false,
+          "in_aoi": false
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-014",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [27.26604, 55.82519]
+        },
+        "properties": {
+          "event_id": "SAMPLE-014",
+          "type": "balloon",
+          "country": "LV",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": "Krāslava municipality",
+          "municipalities": [
+            "Krāslava municipality"
+          ],
+          "place": null,
+          "count": 1,
+          "packs": 1500,
+          "found_by": "Latvian border guard",
+          "precision": "district",
+          "terrain": null,
+          "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row: Latvia",
+          "geocoded": false,
+          "in_aoi": true
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-015",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.32966, 54.79448]
+        },
+        "properties": {
+          "event_id": "SAMPLE-015",
+          "type": "balloon",
+          "country": "LT",
+          "night_of": "2025-10-04",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": "Vilnius district",
+          "municipalities": [
+            "Vilnius district"
+          ],
+          "place": null,
+          "count": 2,
+          "packs": 3000,
+          "found_by": "VSAT",
+          "precision": "district",
+          "terrain": null,
+          "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row",
+          "geocoded": false,
+          "in_aoi": true
         }
       }
     ],
     "meta": {
       "request_id": "example-finds",
-      "generated_at": "2026-11-28T14:29:46.958673Z",
+      "generated_at": "2026-11-28T14:44:26.909102Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

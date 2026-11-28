@@ -45,7 +45,7 @@ def validate(req: ValidateRequest, request: Request) -> dict:
     sim = store.get(req.simulation_id)
     night = sim.result.night
     rows = [f for f in load_finds() if f.night_of == night]
-    body = fsvc.validate(sim.products, rows)
+    body = fsvc.validate(sim.products, rows, req.types)
     body.update(
         simulation_id=req.simulation_id,
         night=night.isoformat(),

@@ -440,7 +440,7 @@
             }
           },
           "503": {
-            "description": "finds.csv has the wrong columns",
+            "description": "finds.csv has wrong columns or values",
             "content": {
               "application/json": {
                 "schema": {
@@ -511,7 +511,7 @@
             }
           },
           "503": {
-            "description": "finds.csv has the wrong columns",
+            "description": "finds.csv has wrong columns or values",
             "content": {
               "application/json": {
                 "schema": {
@@ -563,6 +563,141 @@
           },
           "501": {
             "description": "Backend not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tiles/landcover/{z}/{x}/{y}.png": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Offline land-cover XYZ tile (zoom 7–14)",
+        "operationId": "landcover_tile_api_v1_tiles_landcover__z___x___y__png_get",
+        "parameters": [
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 14,
+              "minimum": 7,
+              "title": "Z"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Y"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/landcover/point": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Land-cover class at a longitude/latitude point",
+        "operationId": "landcover_point_api_v1_landcover_point_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandcoverPoint"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
             "content": {
               "application/json": {
                 "schema": {
@@ -930,6 +1065,22 @@
               "track"
             ],
             "title": "Road Class"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "route_hitting",
+                  "min_cut"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of likely collector routes; min_cut = exact minimum node cut around a small zone. null for the mock."
           }
         },
         "type": "object",
@@ -1068,6 +1219,114 @@
           "id"
         ],
         "title": "Crew"
+      },
+      "DistrictLift": {
+        "properties": {
+          "n_entries": {
+            "type": "integer",
+            "title": "N Entries",
+            "description": "Number of entries in finds[]"
+          },
+          "share_lift_gt1": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Lift Gt1",
+            "description": "Share of entries with lift > 1; null when empty. Show as 'lift > 1 in X of N' with X = share_lift_gt1 * n_entries"
+          },
+          "median_lift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Lift",
+            "description": "Median of finds[].lift; null when empty. Show this, not the mean"
+          },
+          "mean_lift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Lift",
+            "description": "Mean of finds[].lift; null when empty. Sensitive to one large lift"
+          },
+          "finds": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictLiftEntry"
+            },
+            "type": "array",
+            "title": "Finds",
+            "description": "Balloon finds with precision district or district-set whose municipalities are known and overlap the reference area"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n_entries",
+          "share_lift_gt1",
+          "median_lift",
+          "mean_lift",
+          "finds"
+        ],
+        "title": "DistrictLift"
+      },
+      "DistrictLiftEntry": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "municipalities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Municipalities"
+          },
+          "p_mass": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Mass",
+            "description": "Forecast landing probability inside the municipalities"
+          },
+          "area_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Area Share",
+            "description": "Their area as a share of Lithuania inside the AOI (the reference area)"
+          },
+          "lift": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Lift",
+            "description": "p_mass / area_share; > 1 = forecast concentrates on these municipalities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "municipalities",
+          "p_mass",
+          "area_share",
+          "lift"
+        ],
+        "title": "DistrictLiftEntry"
       },
       "ErrorInfo": {
         "properties": {
@@ -1226,16 +1485,24 @@
             "title": "Event Id"
           },
           "type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": "string",
+            "enum": [
+              "balloon",
+              "drone",
+              "cache",
+              "pickup",
+              "unknown"
             ],
             "title": "Type",
-            "description": "As in the dataset, e.g. 'balloon'"
+            "description": "balloon / drone landing, cache (stash, not a landing point), pickup (collector caught), unknown (balloon or drone not stated)"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "LT",
+              "LV"
+            ],
+            "title": "Country"
           },
           "night_of": {
             "anyOf": [
@@ -1248,7 +1515,32 @@
               }
             ],
             "title": "Night Of",
-            "description": "Evening date of the night"
+            "description": "Evening date of the night; null when unknown"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date",
+            "description": "Date of the source report"
+          },
+          "time_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Local",
+            "description": "Free text as reported, e.g. '23:45', '22:00-02:00', 'night'"
           },
           "municipality": {
             "anyOf": [
@@ -1259,7 +1551,16 @@
                 "type": "null"
               }
             ],
-            "title": "Municipality"
+            "title": "Municipality",
+            "description": "As in the dataset (may list several)"
+          },
+          "municipalities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Municipalities",
+            "description": "municipality split on ' / '; several for precision = district-set"
           },
           "place": {
             "anyOf": [
@@ -1283,7 +1584,7 @@
               }
             ],
             "title": "Count",
-            "description": "Number of balloons"
+            "description": "Number of balloons (boxes for caches)"
           },
           "packs": {
             "anyOf": [
@@ -1297,7 +1598,7 @@
             "title": "Packs",
             "description": "Number of cigarette packs"
           },
-          "precision": {
+          "found_by": {
             "anyOf": [
               {
                 "type": "string"
@@ -1306,8 +1607,19 @@
                 "type": "null"
               }
             ],
+            "title": "Found By"
+          },
+          "precision": {
+            "type": "string",
+            "enum": [
+              "point",
+              "village",
+              "district",
+              "district-set",
+              "none"
+            ],
             "title": "Precision",
-            "description": "Location precision as in the dataset"
+            "description": "point: exact spot; village; district: one municipality; district-set: several municipalities; none: location not stated"
           },
           "terrain": {
             "anyOf": [
@@ -1331,25 +1643,48 @@
             ],
             "title": "Source Url"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "geocoded": {
             "type": "boolean",
             "title": "Geocoded",
-            "description": "False = position is a mock (municipality centroid + jitter), not the place"
+            "description": "False = position is a mock (municipality centroid + jitter, or the centroid of the union for district-set), not the place"
+          },
+          "in_aoi": {
+            "type": "boolean",
+            "title": "In Aoi",
+            "description": "Position is inside the area of interest; false when null"
           }
         },
         "type": "object",
         "required": [
           "event_id",
           "type",
+          "country",
           "night_of",
+          "report_date",
+          "time_local",
           "municipality",
+          "municipalities",
           "place",
           "count",
           "packs",
+          "found_by",
           "precision",
           "terrain",
           "source_url",
-          "geocoded"
+          "notes",
+          "geocoded",
+          "in_aoi"
         ],
         "title": "FindProps"
       },
@@ -1367,7 +1702,7 @@
             },
             "type": "array",
             "title": "Features",
-            "description": "geometry is null when the municipality could not be geocoded"
+            "description": "geometry is null when there is no municipality, precision is 'none', or the municipality is unknown to the geocoder"
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
@@ -1402,7 +1737,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "real"
+              "real",
+              "osm"
             ],
             "title": "Routing Backend"
           },
@@ -1410,7 +1746,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "real"
+              "real",
+              "corine"
             ],
             "title": "Landcover Backend"
           },
@@ -1587,6 +1924,30 @@
         ],
         "title": "Hotspot"
       },
+      "LandcoverAlternative": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "wms",
+            "title": "Type",
+            "default": "wms"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "layers": {
+            "type": "string",
+            "title": "Layers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "layers"
+        ],
+        "title": "LandcoverAlternative"
+      },
       "LandcoverLayer": {
         "properties": {
           "type": {
@@ -1636,6 +1997,49 @@
             "title": "Placeholder",
             "description": "True while url is a placeholder, do not render tiles"
           },
+          "source_dataset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CLC2018",
+                  "CLC2018_Zenodo",
+                  "CLC2018_AquaINFRA",
+                  "ESA_WorldCover_2021"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dataset"
+          },
+          "resolution_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution M"
+          },
+          "alternatives": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LandcoverAlternative"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternatives"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
@@ -1649,9 +2053,85 @@
           "legend",
           "opacity",
           "placeholder",
+          "source_dataset",
+          "resolution_m",
+          "alternatives",
           "meta"
         ],
         "title": "LandcoverLayer"
+      },
+      "LandcoverPoint": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "forest",
+                  "agricultural",
+                  "wetland",
+                  "urban",
+                  "water",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class"
+          },
+          "clc_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clc Code",
+            "description": "Native CLC code when available"
+          },
+          "source_dataset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CLC2018",
+                  "CLC2018_Zenodo",
+                  "CLC2018_AquaINFRA",
+                  "ESA_WorldCover_2021"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dataset"
+          },
+          "data_available": {
+            "type": "boolean",
+            "title": "Data Available",
+            "description": "False for mock data or raster nodata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "class",
+          "data_available"
+        ],
+        "title": "LandcoverPoint"
       },
       "LandcoverShares": {
         "properties": {
@@ -2192,6 +2672,47 @@
             "minimum": 0.0,
             "title": "Checkpoints Coverage",
             "description": "Share of collector routes through at least one checkpoint"
+          },
+          "checkpoints_leak_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoints Leak Share",
+            "description": "Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock"
+          },
+          "leak_share_fast": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leak Share Fast",
+            "description": "Like checkpoints_leak_share, but only collectors whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock"
+          },
+          "median_detour_added_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Detour Added Min",
+            "description": "Weighted median of the minutes a leaking collector's re-route adds; null for the mock or when nothing leaks"
           }
         },
         "type": "object",
@@ -2278,7 +2799,8 @@
             "description": "The same routes split by travel mode: a drive leg, then a walk leg if any"
           },
           "checkpoints": {
-            "$ref": "#/components/schemas/CheckpointCollection"
+            "$ref": "#/components/schemas/CheckpointCollection",
+            "description": "Up to n_checkpoints points (fewer when the road network needs fewer)"
           },
           "collector_eta_min": {
             "type": "number",
@@ -2694,6 +3216,17 @@
             ],
             "title": "Balloons Reported",
             "description": "Reported count, null when unknown"
+          },
+          "demo_observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Observation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYNTHETIC radar contact to use for /assimilate in the demo; null if none"
           }
         },
         "type": "object",
@@ -2753,6 +3286,87 @@
           "meta"
         ],
         "title": "Scenarios"
+      },
+      "ScoredValidation": {
+        "properties": {
+          "n_finds": {
+            "type": "integer",
+            "title": "N Finds",
+            "description": "Finds used (= len(finds_used))"
+          },
+          "hit_rate_top20": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top20",
+            "description": "null when n_finds = 0"
+          },
+          "hit_rate_top50": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top50"
+          },
+          "baseline_single_trajectory_top20": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Single Trajectory Top20"
+          },
+          "baseline_single_trajectory_top50": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Single Trajectory Top50"
+          },
+          "finds_used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finds Used",
+            "description": "event_ids: type balloon, country LT, precision point/village/district, with a position inside the AOI"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n_finds",
+          "hit_rate_top20",
+          "hit_rate_top50",
+          "baseline_single_trajectory_top20",
+          "baseline_single_trajectory_top50",
+          "finds_used"
+        ],
+        "title": "ScoredValidation",
+        "description": "Hit rates on finds that are real landing points with usable precision."
       },
       "SimulateRequest": {
         "properties": {
@@ -2963,6 +3577,28 @@
             "type": "string",
             "title": "Simulation Id",
             "description": "From /simulate (or /assimilate)"
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "balloon",
+                    "drone",
+                    "cache",
+                    "pickup",
+                    "unknown"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types",
+            "description": "Only these find types in the LEGACY fields (n_finds ... finds). Omitted = all types. Does not affect `scored` or `district_lift`."
           }
         },
         "type": "object",
@@ -2985,7 +3621,7 @@
           "n_finds": {
             "type": "integer",
             "title": "N Finds",
-            "description": "Finds with night_of = night"
+            "description": "LEGACY (kept for compatibility): finds with night_of = night, all types or `types`, every find treated as a point"
           },
           "n_located": {
             "type": "integer",
@@ -3035,6 +3671,14 @@
             "type": "array",
             "title": "Finds"
           },
+          "scored": {
+            "$ref": "#/components/schemas/ScoredValidation",
+            "description": "Use this in the UI and the pitch"
+          },
+          "district_lift": {
+            "$ref": "#/components/schemas/DistrictLift",
+            "description": "Use this in the UI and the pitch"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
@@ -3050,6 +3694,8 @@
           "hit_rate_top50",
           "baseline_single_trajectory",
           "finds",
+          "scored",
+          "district_lift",
           "meta"
         ],
         "title": "ValidationResponse"

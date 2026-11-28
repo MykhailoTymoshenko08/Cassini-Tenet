@@ -9,45 +9,48 @@
       {
         "class": "forest",
         "label": "Forest",
-        "color": "#4DA64D",
-        "clc_codes": [311, 312, 313]
+        "color": "#2E7D32",
+        "clc_codes": [311, 312, 313, 324]
       },
       {
         "class": "agricultural",
         "label": "Agricultural land",
-        "color": "#FFE64D",
+        "color": "#E6C84F",
         "clc_codes": [211, 212, 213, 221, 222, 223, 231, 241, 242, 243, 244]
       },
       {
         "class": "wetland",
         "label": "Wetland",
-        "color": "#A6A6FF",
+        "color": "#5DADE2",
         "clc_codes": [411, 412, 421, 422, 423]
       },
       {
         "class": "urban",
         "label": "Urban / built-up",
-        "color": "#E6004D",
+        "color": "#C0392B",
         "clc_codes": [111, 112, 121, 122, 123, 124, 131, 132, 133, 141, 142]
       },
       {
         "class": "water",
         "label": "Water",
-        "color": "#00CCF2",
+        "color": "#1F5FBF",
         "clc_codes": [511, 512, 521, 522, 523]
       },
       {
         "class": "other",
-        "label": "Other (scrub, open land)",
-        "color": "#CCF24D",
-        "clc_codes": [321, 322, 323, 324, 331, 332, 333, 334, 335]
+        "label": "Other (scrub and open land)",
+        "color": "#9E9E9E",
+        "clc_codes": [321, 322, 323, 331, 332, 333, 334, 335]
       }
     ],
     "opacity": 0.55,
     "placeholder": true,
+    "source_dataset": null,
+    "resolution_m": null,
+    "alternatives": null,
     "meta": {
       "request_id": "example-layers_landcover",
-      "generated_at": "2026-11-28T14:29:46.725377Z",
+      "generated_at": "2026-11-28T17:18:04.186392Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

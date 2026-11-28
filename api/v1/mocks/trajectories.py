@@ -145,6 +145,9 @@ def _systematic(w: np.ndarray, n: int, r: np.random.Generator) -> np.ndarray:
     return np.minimum(np.searchsorted(np.cumsum(w), pos), w.size - 1)
 
 
+DESCENT_S = 600.0  # mock: time from a "far" contact to landing
+
+
 def assimilate(prior: SimulationResult, obs: Observation) -> SimulationResult:
     """Mock particle filter: weight by distance to the contact, shrink the zone downwind of it."""
     p = prior.particles
@@ -171,7 +174,10 @@ def assimilate(prior: SimulationResult, obs: Observation) -> SimulationResult:
     w = np.exp(logw - logw.max())
     w /= w.sum()
 
-    rx, ry = float(w @ (x - px)), float(w @ (y - py))
+    # a contact far from every simulated track (> 3 sigma) is read as a balloon about to land:
+    # no remaining drift, the zone forms around the contact itself
+    far = float(np.min(np.hypot(px - ox, py - oy))) > 3 * sig
+    rx, ry = (0.0, 0.0) if far else (float(w @ (x - px)), float(w @ (y - py)))
     remain_m = float(np.hypot(rx, ry))
     if remain_m > 100:
         ex, ey = rx / remain_m, ry / remain_m
@@ -185,16 +191,20 @@ def assimilate(prior: SimulationResult, obs: Observation) -> SimulationResult:
     a, c = r.normal(0, s_along, n), r.normal(0, s_across, n)
     nxp, nyp = ox + rx + a * ex + c * nx, oy + ry + a * ey + c * ny
 
-    tau = float(w @ remain_s)
+    tau = DESCENT_S if far else float(w @ remain_s)
     landed = (t_obs + np.maximum(tau * (1 + r.normal(0, 0.1, n)), 60)).astype("int64")
     lon, lat = lonlat(nxp, nyp)
+    crossed = None  # recomputed: launch -> NEW landing (the old track may not apply any more)
+    if p.launch_lon is not None:
+        lx2, ly2 = xy(p.launch_lon[idx], p.launch_lat[idx])
+        crossed = _crossed_airport(lx2, ly2, nxp, nyp)
     ps = ParticleSet(
         lon=lon, lat=lat,
         landed_at=landed.astype("datetime64[s]"),
         launched_at=None if p.launched_at is None else p.launched_at[idx],
         launch_lon=None if p.launch_lon is None else p.launch_lon[idx],
         launch_lat=None if p.launch_lat is None else p.launch_lat[idx],
-        crossed_airport=None if p.crossed_airport is None else p.crossed_airport[idx],
+        crossed_airport=crossed,
     )  # fmt: skip
     return SimulationResult.from_particles(
         ps, kind="forward", night=prior.night, seed=prior.seed, source="mock",
