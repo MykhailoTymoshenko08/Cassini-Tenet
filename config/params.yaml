@@ -29,9 +29,13 @@ balloon:
       - {weight: 0.7, uniform: [5, 40]}
       - {weight: 0.3, uniform: [0, 5]}
     along_border_lon: [23.5, 27.0]   # [A]; replaced by back-trajectory launch prior (§5.8) when available
-    time_local: ["18:00", "03:00"]   # [A] uniform, Europe/Vilnius
+    time_local: ["17:00", "02:00"]   # [A] uniform, Europe/Vilnius
+    segment_bbox: {lon: [23.8, 26.9], lat: [53.8, 55.5]}  # [A] mc launch: whole southern + eastern LT-BY border
+    buffer_km: 15                    # [A] mc launch: belarus side of the border segment, uniform
 
-  ascent_rate_ms: {mean: 5.0, std: 1.0, clip: [3, 7]}   # [A]
+  ascent_rate_ms: {mean: 4.0, std: 1.0, clip: [1.5, 7]}   # [A] min 1.5 m/s
+
+  float_alt_m: [4000, 6000]          # [A] mc float altitude, uniform (model/simulate.py)
 
   cruise_alt_km:          # drift altitude; Lithuanian data: 4-6 km (§5.1)
     - {name: reported, weight: 0.7, uniform: [4.0, 5.5]}  # [A] capped at the 500 hPa wind level
@@ -43,11 +47,13 @@ balloon:
   flight:                 # flight duration / moment of descent: a calibrated parameter, not a constant
     duration_h: [0.5, 4]             # [A] uniform prior, after reaching drift altitude
     calibrate_to: finds_border_distance   # match distance-from-border distribution of known finds
-    descent_rate_ms: [3, 12]         # [A] uniform
+    descent_rate_ms: [5, 12]         # [A] uniform
+    float_time_s: {median_s: 1800, sigma: 0.8}  # [A] mc float duration prior, lognormal (not calibrated; see calibrate_tfloat.py sensitivity)
+    max_flight_s: 43200              # [A] mc hard stop, 12 h
 
   wind_noise:             # [A] per-particle wind perturbation
-    sigma_ms: 2.5
-    corr_h: 1
+    sigma_ms: 1.5
+    corr_h: 1                        # = tau 3600 s (ar(1) correlation time)
 
   sanity:
     max_horizontal_speed_ms: 70      # flag runs above this (wind-data bug)
@@ -121,12 +127,14 @@ interception:
 era5:                     # backtest, calibration, back-trajectories
   pressure_levels_dataset: reanalysis-era5-pressure-levels
   pressure_variables: [u_component_of_wind, v_component_of_wind, geopotential]
-  levels_hpa: [850, 700, 600, 500]   # ≈1.5-5.5 km
+  levels_hpa: [925, 850, 700, 600, 500, 400]   # ≈0.75-7.2 km
+  fallback_level_height_m: {925: 750, 850: 1500, 700: 3000, 600: 4200, 500: 5600, 400: 7200}  # [A] used only if geopotential is missing
+  dates: ["2025-10-03", "2025-10-04", "2025-10-05"]   # cached days, all 24 h utc
   area_nwse: [56.5, 23.0, 53.5, 27.5]
   window_local: ["18:00", "08:00"]   # previous day 18:00 to 08:00
 
 ecmwf_open:               # IFS open data: forecast for the coming night
-  levels_hpa: [850, 700, 600, 500]
+  levels_hpa: [925, 850, 700, 600, 500, 400]
   params: [u, v, gh]
 
 demo_nights:              # date of the evening the night starts (Europe/Vilnius)
@@ -150,5 +158,8 @@ scenario:                 # SYNTHETIC demo inputs served by GET /api/v1/scenario
 paths:
   data: data
   wind_cache: data/wind
+  era5: data/era5
+  borders: data/borders
+  plots: data/plots
   rasters: data/rasters
   finds: data/history/finds.csv

@@ -1,0 +1,12 @@
+numpy
+xarray
+netCDF4
+scipy
+shapely
+pyproj
+geopandas
+scikit-image
+matplotlib
+cdsapi
+requests
+pyyaml
