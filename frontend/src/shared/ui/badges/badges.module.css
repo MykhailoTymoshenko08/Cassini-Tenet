@@ -10,10 +10,10 @@
   font-weight: 400;
 }
 
+/* Provenance line: the dot stays beside the first line, the text wraps as one paragraph. */
 .source {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -22,8 +22,15 @@
   font-weight: 400;
 }
 
+.sourceText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .dot,
 .dotMock {
+  flex-shrink: 0;
+  margin-top: 4px; /* centres the 7 px dot on the first 12 px line */
   width: 7px;
   height: 7px;
   border-radius: 50%;

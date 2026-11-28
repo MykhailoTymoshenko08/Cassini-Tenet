@@ -13,8 +13,11 @@ export function DataSource({ meta, children }: { meta: Meta | undefined; childre
   return (
     <span className={styles.source}>
       <i className={isMock ? styles.dotMock : styles.dot} aria-hidden="true" />
-      {isMock ? "mock data, not a forecast" : "model · ERA5"}
-      {children}
+      {/* One text box, so a long simulation id wraps under the text, not under the dot. */}
+      <span className={styles.sourceText}>
+        {isMock ? "mock data, not a forecast" : "model · ERA5"}
+        {children}
+      </span>
     </span>
   );
 }
