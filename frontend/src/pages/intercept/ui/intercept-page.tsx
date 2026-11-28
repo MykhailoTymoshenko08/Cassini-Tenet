@@ -1,20 +1,28 @@
+import { useIsMutating } from "@tanstack/react-query";
 import { useState } from "react";
 import { accessText, checkpointOf, leakSummary, PlanLayers, sortedRoutes } from "@/entities/plan";
 import { CollectorMarkers, CrewMarkers } from "@/entities/scenario";
 import { useSession } from "@/entities/session";
 import { contoursBBox, dominantLandcover, ZoneLayers, ZoneLegend } from "@/entities/simulation";
-import { ContactMarker, draftPosition, RadarContactForm, useContactDraft } from "@/features/radar-contact";
+import {
+  ContactMarker,
+  draftPosition,
+  NARROW_AND_PLAN,
+  RadarContactForm,
+  useContactDraft,
+} from "@/features/radar-contact";
 import { useNightSimulation } from "@/features/select-night";
 import type { AssimilationResponse, PlanResponse, RouteProps, Scenarios } from "@/shared/api";
 import { useCopy } from "@/shared/lib/clipboard";
 import { formatArea, formatMinutes, formatShortDateTime } from "@/shared/lib/format";
 import { bboxOfPoints, unionBBox } from "@/shared/lib/geo";
 import { navigate, routes } from "@/shared/lib/router";
-import { Button, CrewIcon, ErrorAlert, Loading, MapOverlay, Muted, PanelSection, Segmented } from "@/shared/ui";
+import { Button, CrewIcon, ErrorAlert, MapOverlay, Muted, PanelSection, Segmented } from "@/shared/ui";
 import { AppHeader } from "@/widgets/app-header";
 import { ConsoleLayout } from "@/widgets/console-layout";
 import { MapView } from "@/widgets/map-view";
 import styles from "./intercept-page.module.css";
+import { InterceptSkeleton, PlanSkeleton } from "./intercept-skeleton";
 
 type View = "before" | "after";
 
@@ -165,6 +173,7 @@ export function InterceptPage() {
   const plan = useSession((s) => s.plan);
   const draft = useContactDraft();
   const [view, setView] = useState<View>("after");
+  const planning = useIsMutating({ mutationKey: NARROW_AND_PLAN }) > 0;
 
   const s = scenarios.data;
   // Results belong to the simulation they were made from; a new night clears them.
@@ -246,12 +255,13 @@ export function InterceptPage() {
         retrying={sim.isFetching}
       />
     );
-  else if (!s || !sim.data) panel = <Loading>Simulating balloons for the night…</Loading>;
+  else if (!s || !sim.data) panel = <InterceptSkeleton />;
   else
     panel = (
       <>
         <RadarContactForm simulation={sim.data} scenarios={s} onDone={() => setView("after")} />
-        {!after && (
+        {planning && <PlanSkeleton />}
+        {!planning && !after && (
           <PanelSection>
             <Muted size={16}>
               Without a contact the 80% zone is {formatArea(sim.data.stats.zone80_area_km2)}, too large to search
@@ -259,7 +269,7 @@ export function InterceptPage() {
             </Muted>
           </PanelSection>
         )}
-        {after && current && (
+        {!planning && after && current && (
           <>
             <SearchArea a={current} plan={currentPlan} />
             {currentPlan && <Orders plan={currentPlan} scenarios={s} assimilation={current} />}

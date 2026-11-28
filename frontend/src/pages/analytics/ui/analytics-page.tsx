@@ -24,7 +24,6 @@ import {
   FindSymbol,
   LegendRow,
   LineSwatch,
-  Loading,
   MapOverlay,
   Muted,
   PanelSection,
@@ -35,6 +34,7 @@ import { AppHeader } from "@/widgets/app-header";
 import { ConsoleLayout } from "@/widgets/console-layout";
 import { MapView } from "@/widgets/map-view";
 import styles from "./analytics-page.module.css";
+import { AnalyticsSkeleton, BacktrackSkeleton, ScoreSkeleton } from "./analytics-skeleton";
 
 /** When a find has no usable reported time, assume the cargo was found at 06:00 the morning after. */
 const ASSUMED_FIND_TIME = "06:00";
@@ -327,7 +327,7 @@ export function AnalyticsPage() {
         retrying={finds.isFetching}
       />
     );
-  else if (!finds.data) panel = <Loading>Loading the night’s finds…</Loading>;
+  else if (!finds.data) panel = <AnalyticsSkeleton />;
   else
     panel = (
       <>
@@ -362,7 +362,7 @@ export function AnalyticsPage() {
             retrying={backtrack.isFetching}
           />
         )}
-        {target && backtrack.isPending && <Loading>Running the winds backwards…</Loading>}
+        {target && backtrack.isPending && <BacktrackSkeleton />}
         {bt && (
           <>
             <PanelSection>
@@ -383,6 +383,7 @@ export function AnalyticsPage() {
             retrying={validation.isFetching}
           />
         )}
+        {validation.isLoading && <ScoreSkeleton />}
         {validation.data && <ForecastScore v={validation.data} />}
 
         <FindsTable

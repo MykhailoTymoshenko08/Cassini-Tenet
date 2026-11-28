@@ -14,7 +14,6 @@ import {
   CrewIcon,
   DataSource,
   ErrorAlert,
-  Loading,
   Muted,
   PanelSection,
   ShareBar,
@@ -26,6 +25,7 @@ import { AppHeader } from "@/widgets/app-header";
 import { ConsoleLayout } from "@/widgets/console-layout";
 import { MapView } from "@/widgets/map-view";
 import styles from "./forecast-page.module.css";
+import { ForecastSkeleton } from "./forecast-skeleton";
 
 type LayerKey = "heat" | "contours" | "particles" | "crews" | "landcover" | "airport";
 
@@ -211,7 +211,7 @@ export function ForecastPage() {
         retrying={sim.isFetching}
       />
     );
-  else if (!s || !sim.data) panel = <Loading>Simulating balloons for the night…</Loading>;
+  else if (!s || !sim.data) panel = <ForecastSkeleton />;
   else
     panel = (
       <ForecastPanel

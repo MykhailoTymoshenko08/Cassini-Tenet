@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { LandingPage } from "@/pages/landing";
 import { routes, useRoute } from "@/shared/lib/router";
+import { ConsoleSkeleton } from "@/widgets/console-layout";
 import { ErrorBoundary } from "./error-boundary";
 import { loadConsole, loadForecast } from "./routes";
 
@@ -23,7 +24,7 @@ function Router() {
   const route = useRoute();
   if (!CONSOLE_ROUTES.includes(route)) return <LandingPage onConsoleIntent={prefetchConsole} />;
   return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "var(--color-bg)" }} />}>
+    <Suspense fallback={<ConsoleSkeleton />}>
       <Console route={route} />
     </Suspense>
   );

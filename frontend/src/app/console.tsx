@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { routes } from "@/shared/lib/router";
+import { ConsoleSkeleton } from "@/widgets/console-layout";
 import { QueryProvider } from "./providers";
 import { loadAnalytics, loadForecast, loadIntercept } from "./routes";
 
@@ -11,7 +12,7 @@ const AnalyticsPage = lazy(() => loadAnalytics().then((m) => ({ default: m.Analy
 export default function Console({ route }: { route: string }) {
   return (
     <QueryProvider>
-      <Suspense fallback={<div style={{ minHeight: "100vh", background: "var(--color-bg)" }} />}>
+      <Suspense fallback={<ConsoleSkeleton />}>
         {route === routes.intercept ? <InterceptPage /> : route === routes.analytics ? <AnalyticsPage /> : <ForecastPage />}
       </Suspense>
     </QueryProvider>

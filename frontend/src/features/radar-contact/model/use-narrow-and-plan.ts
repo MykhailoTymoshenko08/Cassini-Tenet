@@ -23,12 +23,16 @@ function asTargetLevel(level: number): PlanRequest["target_level"] {
   return level === 0.5 || level === 0.95 ? level : 0.8;
 }
 
+/** Lets other components know a radar contact is being processed (useIsMutating). */
+export const NARROW_AND_PLAN = ["narrow-and-plan"] as const;
+
 /** Radar contact → particle filter (/assimilate) → crew routes and checkpoints (/plan). */
 export function useNarrowAndPlan() {
   const queryClient = useQueryClient();
   const setIntercept = useSession((s) => s.setIntercept);
 
   return useMutation({
+    mutationKey: NARROW_AND_PLAN,
     mutationFn: async ({ simulationId, observation, crews, nCheckpoints, targetLevel }: Input) => {
       const assimilation = await unwrapAs<AssimilationResponse>(
         apiClient.POST("/api/v1/assimilate", { body: { simulation_id: simulationId, observation } }),
