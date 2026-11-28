@@ -63,6 +63,19 @@
   font-weight: 600;
 }
 
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Colour key for a bar segment. */
+.swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
 .muted {
   margin: 0;
   color: var(--color-text-muted);

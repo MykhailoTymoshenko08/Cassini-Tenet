@@ -40,8 +40,8 @@ export function Stat({ value, tone, children }: { value: ReactNode; tone?: "host
 
 export type ShareItem = { key: string; label: string; share: number; color: string; strong?: boolean };
 
-/** Stacked bar with a legend underneath. */
-export function ShareBar({ items }: { items: ShareItem[] }) {
+/** Stacked bar with a legend underneath; `swatches` puts each segment's colour next to its label. */
+export function ShareBar({ items, swatches = false }: { items: ShareItem[]; swatches?: boolean }) {
   return (
     <>
       <div className={styles.bar} aria-hidden="true">
@@ -53,7 +53,8 @@ export function ShareBar({ items }: { items: ShareItem[] }) {
       </div>
       <div className={styles.legend}>
         {items.map((i) => (
-          <span key={i.key}>
+          <span key={i.key} className={swatches ? styles.legendItem : undefined}>
+            {swatches && <i className={styles.swatch} style={{ background: i.color }} aria-hidden="true" />}
             {i.label} <b>{Math.round(i.share * 100)}%</b>
           </span>
         ))}

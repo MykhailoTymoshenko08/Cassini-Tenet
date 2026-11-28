@@ -101,6 +101,7 @@ function ForecastPanel({
 
       <PanelSection title="Where they come down">
         <ShareBar
+          swatches
           items={[
             { key: "lt", label: "Lithuania", share: stats.share_in_lithuania, color: "var(--color-hostile)" },
             { key: "by", label: "Back in Belarus", share: stats.share_back_to_belarus, color: "var(--color-text-muted)" },
@@ -115,7 +116,7 @@ function ForecastPanel({
       </PanelSection>
 
       <PanelSection title="Ground inside the 80% zone">
-        <ShareBar items={landcoverItems(sim.landcover_summary)} />
+        <ShareBar items={landcoverItems(sim.landcover_summary)} swatches />
       </PanelSection>
 
       <PanelSection title="Crews before dusk" aside={anySynthetic ? <SyntheticBadge /> : undefined}>
