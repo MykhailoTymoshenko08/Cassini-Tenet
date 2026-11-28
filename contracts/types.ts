@@ -518,7 +518,7 @@ export interface components {
              * Model Backend
              * @enum {string}
              */
-            model_backend: "mock" | "real";
+            model_backend: "mock" | "real" | "cached";
             /**
              * Routing Backend
              * @enum {string}

@@ -481,6 +481,7 @@ def _demo_step(name):
 
 def test_cached_backend_demo_scenario(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "cached")
+    assert get("/health")["model_backend"] == "cached"
     req, ref = _demo_step("simulate")
     body = post("/simulate", req)
     s.SimulationResponse.model_validate(body)

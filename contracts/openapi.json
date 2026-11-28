@@ -1393,7 +1393,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "real"
+              "real",
+              "cached"
             ],
             "title": "Model Backend"
           },

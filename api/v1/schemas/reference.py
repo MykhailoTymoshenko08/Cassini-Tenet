@@ -14,7 +14,7 @@ LandcoverClass = Literal["forest", "agricultural", "wetland", "urban", "water", 
 
 class Health(BaseModel):
     status: Literal["ok"]
-    model_backend: Literal["mock", "real"]
+    model_backend: Literal["mock", "real", "cached"]
     routing_backend: Literal["mock", "real"]
     landcover_backend: Literal["mock", "real"]
     version: str
