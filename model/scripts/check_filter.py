@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from model import config as cfg  # noqa: E402
 
 NIGHT = "2025-10-04"
-PRIOR_SEED = 42
+PRIOR_SEED = cfg.SEED_SIMULATE  # params.yaml balloon.default_seeds (= api default)
 DEMO_SEED = 7
 TRUTH_SEED = 9999  # independent ensemble for hidden truths
 N_TRUTHS = 20

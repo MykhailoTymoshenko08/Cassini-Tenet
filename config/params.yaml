@@ -23,6 +23,7 @@ balloon:
   n_runs_validation: 5000 # [A]
   dt_s: 60
   track_stride: 2           # model tracks stored every 2 steps (2 min)
+  default_seeds: {simulate: 42, backtrack: 1}  # real/cached api defaults = seeds behind the pitch numbers (mock keeps hashed seeds)
   integrator: rk2         # [A] midpoint
 
   launch:                 # prior along the Belarusian side of the border

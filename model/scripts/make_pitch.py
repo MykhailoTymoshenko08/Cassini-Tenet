@@ -141,7 +141,7 @@ def main() -> int:
     files.append(p)
 
     lon, lat = typ["truth_landing"]
-    bt = backtrack(lon, lat, to_epoch(typ["truth_landing_time"]) + 3600, n=cfg.N_DEFAULT, seed=1)
+    bt = backtrack(lon, lat, to_epoch(typ["truth_landing_time"]) + 3600, n=cfg.N_DEFAULT, seed=cfg.SEED_BACKTRACK)
     truth_launch = json.loads((cfg.DATA_DIR / "out" / "backtrack_validation_20251004.json").read_text())["demo"]["true_launch"]
     p = OUT / "backtrack_demo_20251004.png"
     plot_backtrack(bt, tuple(truth_launch) if truth_launch else None, p, partial, dpi=DPI)

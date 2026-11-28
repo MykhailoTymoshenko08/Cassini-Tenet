@@ -2,7 +2,6 @@ from fastapi import APIRouter, Request
 
 from api.v1.meta import make_meta
 from api.v1.mocks.borders import in_belarus
-from api.v1.mocks.trajectories import default_seed
 from api.v1.routers._common import NOT_IMPLEMENTED, check_in_aoi
 from api.v1.schemas import BacktrackRequest, BacktrackResponse
 from api.v1.services import planner
@@ -21,8 +20,9 @@ router = APIRouter(tags=["analytics"])
 def backtrack(req: BacktrackRequest, request: Request) -> dict:
     f = req.find
     check_in_aoi(f.lat, f.lon, "find")
-    seed = req.seed if req.seed is not None else default_seed(f.lat, f.lon, f.time.isoformat())
-    result = get_model_adapter().backtrack(f, req.n_particles, seed)
+    adapter = get_model_adapter()
+    seed = req.seed if req.seed is not None else adapter.default_seed("backtrack", f.lat, f.lon, f.time.isoformat())
+    result = adapter.backtrack(f, req.n_particles, seed)
     pr = build_products(result)
     ps = pr.particles
     return {

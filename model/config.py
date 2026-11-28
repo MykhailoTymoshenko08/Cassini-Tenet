@@ -59,6 +59,8 @@ WIND_NOISE_TAU_S = _B["wind_noise"]["corr_h"] * 3600  # s, ar(1) correlation tim
 DT_S = _B["dt_s"]  # s, integration step
 TRACK_STRIDE = int(_B.get("track_stride", 1))  # store every k-th step in tracks
 N_DEFAULT = int(_B["n_runs_ui"])  # default lt particles per /simulate
+SEED_SIMULATE = int(_B["default_seeds"]["simulate"])  # api default seed (real/cached), pitch prior
+SEED_BACKTRACK = int(_B["default_seeds"]["backtrack"])  # api default seed (real/cached), pitch backtrack
 MAX_HORIZONTAL_SPEED_MS = _B["sanity"]["max_horizontal_speed_ms"]
 
 # --- launch prior ---

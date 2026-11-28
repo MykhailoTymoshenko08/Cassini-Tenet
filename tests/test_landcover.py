@@ -175,6 +175,7 @@ def test_runtime_failure_falls_back(monkeypatch, raster_path):
     assert service.name == "mock"
 
 
+@pytest.mark.mock_only
 def test_simulate_and_assimilate_use_raster(monkeypatch, tmp_path):
     x, y = Transformer.from_crs(4326, 3035, always_xy=True).transform(25, 55)
     path = tmp_path / "large_forest.tif"

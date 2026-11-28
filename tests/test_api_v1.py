@@ -104,6 +104,7 @@ def crews():
 # --- /health, /scenarios, /layers/landcover -----------------------------------------
 
 
+@pytest.mark.mock_only
 def test_health():
     h = s.Health.model_validate(get("/health"))
     assert (h.model_backend, h.routing_backend, h.landcover_backend) == ("mock", "mock", "mock")
@@ -132,6 +133,7 @@ def test_layers_landcover():
 # --- /simulate -----------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_simulate(sim):
     r = s.SimulationResponse.model_validate(sim)
     assert_geojson_fc(sim["particles"], {"Point"})
@@ -148,6 +150,7 @@ def test_simulate(sim):
     assert r.meta.source == "mock" and r.meta.synthetic is False
 
 
+@pytest.mark.mock_only
 def test_country_shares_are_exclusive_and_sum_to_one(sim, assimilated):
     for body in (sim, assimilated, post("/simulate", {"night": "2026-01-27"})):
         st = s.SimulationStats.model_validate(body["stats"])
@@ -174,6 +177,7 @@ def test_country_shares_other_countries():
     )  # fmt: skip
 
 
+@pytest.mark.mock_only
 def test_simulate_caps_particles_and_is_deterministic():
     body = {"night": NIGHT, "n_particles": 5000, "seed": 7}
     a, b = post("/simulate", body), post("/simulate", body)
@@ -191,6 +195,7 @@ def test_simulate_unknown_night():
 # --- /assimilate ---------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_assimilate_shrinks_zone(sim, assimilated, obs):
     r = s.AssimilationResponse.model_validate(assimilated)
     assert_geojson_fc(assimilated["contours"], {"Polygon", "MultiPolygon"})
@@ -204,6 +209,7 @@ def test_assimilate_shrinks_zone(sim, assimilated, obs):
     assert r.meta.synthetic is True, "synthetic radar observation must be flagged"
 
 
+@pytest.mark.mock_only
 def test_scenario_demo_observation_forms_zone_at_contact(sim):
     """The /scenarios contact (Rūdninkai forest) is far from the mock tracks: zone at contact."""
     night = next(n for n in get("/scenarios")["nights"] if n["night"] == NIGHT)
@@ -218,6 +224,7 @@ def test_scenario_demo_observation_forms_zone_at_contact(sim):
     assert a["meta"]["synthetic"] is True
 
 
+@pytest.mark.mock_only
 def test_assimilate_real_observation_not_synthetic(sim, obs):
     a = post(
         "/assimilate",
@@ -244,6 +251,7 @@ def test_assimilate_errors(sim, obs, patch, code, status):
 # --- /plan ---------------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_plan(assimilated, crews):
     raw = post(
         "/plan", {"simulation_id": assimilated["simulation_id"], "crews": crews, "n_checkpoints": 3}
@@ -319,6 +327,7 @@ def test_plan_errors(sim, crews):
 # --- /backtrack ----------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_backtrack():
     raw = post(
         "/backtrack", {"find": {"lat": 54.62, "lon": 25.40, "time": "2025-10-05T01:30:00+03:00"}}
@@ -554,6 +563,7 @@ def test_district_lift_above_one_when_zone_covers_municipality():
     assert out["median_lift"] == sorted(lift.values())[1]
 
 
+@pytest.mark.mock_only
 def test_district_lift_summary_empty(monkeypatch):
     monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
     other = post("/simulate", {"night": "2025-11-28", "n_particles": 200})
@@ -564,6 +574,7 @@ def test_district_lift_summary_empty(monkeypatch):
     }  # fmt: skip
 
 
+@pytest.mark.mock_only
 def test_validate_no_finds(monkeypatch):
     monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
     other = post("/simulate", {"night": "2025-11-28", "n_particles": 200})

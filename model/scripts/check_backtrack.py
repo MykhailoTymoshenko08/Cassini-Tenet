@@ -166,7 +166,7 @@ def main_model() -> int:
     typ = v["typical_case"]
     lon, lat = typ["truth_landing"]
     t_land = to_epoch(typ["truth_landing_time"])
-    bt = backtrack(lon, lat, t_land + 3600, n=n, seed=1)  # found 1 h after landing
+    bt = backtrack(lon, lat, t_land + 3600, n=n, seed=cfg.SEED_BACKTRACK)  # found 1 h after landing
     # the typical case's truth comes from the same independent ensemble: look up its true launch
     d = np.hypot(truth_sim.end_lon - lon, truth_sim.end_lat - lat)
     i = int(np.argmin(d))

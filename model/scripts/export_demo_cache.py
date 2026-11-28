@@ -21,10 +21,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 os.environ["MODEL_BACKEND"] = "real"
+from model import config as cfg  # noqa: E402
+
+PRIOR_SEED = cfg.SEED_SIMULATE  # = api default seed (params.yaml balloon.default_seeds)
+BACKTRACK_SEED = cfg.SEED_BACKTRACK
 
 NIGHT = "2025-10-04"
-PRIOR_SEED = 42  # same prior as the filter validation
-BACKTRACK_SEED = 1  # same as the backtrack demo slide
 OUT = ROOT / "demo_cache" / NIGHT.replace("-", "")
 
 

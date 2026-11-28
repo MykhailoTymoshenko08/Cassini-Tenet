@@ -113,6 +113,15 @@ class ModelAdapter(Protocol):
 
     def backtrack(self, find: Find, n_particles: int, seed: int) -> SimulationResult: ...
 
+    def default_seed(self, endpoint: Literal["simulate", "backtrack"], *key) -> int: ...
+
+
+def _params_seed(endpoint: str) -> int:
+    """real/cached default seeds from params.yaml (the seeds behind the pitch numbers)."""
+    from core.config import load_params
+
+    return int(load_params()["balloon"]["default_seeds"][endpoint])
+
 
 class NightNotAvailable(Exception):
     """No wind data / forecast for the requested night. Mapped to HTTP 404."""
@@ -124,6 +133,11 @@ class ModelNotAvailable(BackendNotAvailable):
 
 class MockModelAdapter:
     name: Literal["mock"] = "mock"
+
+    def default_seed(self, endpoint, *key):
+        from api.v1.mocks.trajectories import default_seed
+
+        return default_seed(*key)  # hashed from the request, as before
 
     def simulate(self, night, n_particles, seed, params):
         from api.v1.mocks import trajectories
@@ -155,6 +169,9 @@ class RealModelAdapter:
     """
 
     name: Literal["real"] = "real"
+
+    def default_seed(self, endpoint, *key):
+        return _params_seed(endpoint)
 
     def simulate(self, night, n_particles, seed, params):
         from model import config as mcfg
@@ -252,6 +269,9 @@ class CachedModelAdapter:
     """
 
     name: Literal["cached"] = "cached"
+
+    def default_seed(self, endpoint, *key):
+        return _params_seed(endpoint)
 
     def simulate(self, night, n_particles, seed, params):
         sc = _scenario(night)
@@ -415,11 +435,11 @@ def warm_up_real_model() -> None:
     def work():
         log = logging.getLogger("driftwatch.model")
         try:
-            from api.v1.mocks.trajectories import default_seed
             from core.config import load_params
 
             night = date.fromisoformat(load_params()["demo_nights"][0]["night"])
-            RealModelAdapter().simulate(night, 0, default_seed(night.isoformat()), {})
+            ad = RealModelAdapter()
+            ad.simulate(night, 0, ad.default_seed("simulate", night.isoformat()), {})
             log.info("real model warm-up done for %s", night)
         except Exception:  # noqa: BLE001
             log.exception("real model warm-up failed")
