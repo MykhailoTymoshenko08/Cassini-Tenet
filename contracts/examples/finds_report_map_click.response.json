@@ -4,7 +4,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-finds_report_map_click",
-      "generated_at": "2026-11-28T20:52:32.336696Z",
+      "generated_at": "2026-11-28T21:24:49.207860Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true
@@ -47,7 +47,8 @@
       "find": {
         "lat": 54.376,
         "lon": 25.169,
-        "time": "2025-10-05T00:20:00+03:00"
+        "time": "2025-10-05T00:20:00+03:00",
+        "night": null
       },
       "launch_contours": {
         "type": "FeatureCollection",
@@ -14658,7 +14659,7 @@
       "meta": {
         "warnings": null,
         "request_id": "example-finds_report_map_click",
-        "generated_at": "2026-11-28T20:52:32.314447Z",
+        "generated_at": "2026-11-28T21:24:49.196327Z",
         "source": "mock",
         "api_version": "1.0",
         "synthetic": true

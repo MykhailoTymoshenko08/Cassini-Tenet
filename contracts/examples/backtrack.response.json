@@ -4,7 +4,8 @@
     "find": {
       "lat": 54.36791,
       "lon": 25.18125,
-      "time": "2025-10-04T20:50:07Z"
+      "time": "2025-10-04T20:50:07Z",
+      "night": null
     },
     "launch_contours": {
       "type": "FeatureCollection",
@@ -3383,7 +3384,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-backtrack",
-      "generated_at": "2026-11-28T19:32:25.991940Z",
+      "generated_at": "2026-11-28T21:24:49.131756Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

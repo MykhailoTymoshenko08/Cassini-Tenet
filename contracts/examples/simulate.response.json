@@ -5849,9 +5849,11 @@
       "other": 0.0985
     },
     "meta": {
-      "warnings": null,
+      "warnings": [
+        "land-cover shares use mock classes (no CORINE raster on this server)"
+      ],
       "request_id": "example-simulate",
-      "generated_at": "2026-11-28T19:32:24.920518Z",
+      "generated_at": "2026-11-28T21:24:48.932691Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false
