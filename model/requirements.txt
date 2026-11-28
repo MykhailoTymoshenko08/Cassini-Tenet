@@ -11,3 +11,4 @@ cdsapi
 requests
 pyyaml
 rasterio
+gcsfs
