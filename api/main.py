@@ -22,6 +22,11 @@ async def lifespan(_: FastAPI):
     if routing_backend() == "osm":
         svc = get_routing_service()
         svc.start_loading()
+    # MODEL_BACKEND=real: precompute the demo night in the background (model_adapter.warm_up_real_model)
+    if os.environ.get("MODEL_BACKEND", "mock") == "real":
+        from api.v1.services.model_adapter import warm_up_real_model
+
+        warm_up_real_model()
     yield
 
 

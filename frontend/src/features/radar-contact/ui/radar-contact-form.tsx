@@ -53,7 +53,7 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
     mutation.mutate(
       {
         simulationId: simulation.simulation_id,
-        observation: { ...pos, time, altitude_m: altitude, sigma_km: draft.sigmaKm, synthetic: true },
+        observation: { ...pos, time, altitude_m: altitude, sigma_km: draft.sigmaKm, synthetic: true, last_contact: false },
         crews: scenarios.crews,
         nCheckpoints: scenarios.defaults.n_checkpoints,
         targetLevel: scenarios.defaults.target_level,

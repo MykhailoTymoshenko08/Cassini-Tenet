@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "simulation_id": "sim_dae93c42816d9321",
+    "simulation_id": "sim_84eb8fac27c9daa9",
     "night": "2025-10-04",
     "seed": 1174574611,
     "n_particles": 200,
@@ -19,7 +19,7 @@
             "id": 0,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:05Z",
-            "flight_duration_min": 148.8
+            "flight_duration_min": -81.4
           }
         },
         {
@@ -33,7 +33,7 @@
             "id": 1,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:25Z",
-            "flight_duration_min": 152.2
+            "flight_duration_min": -78.0
           }
         },
         {
@@ -47,7 +47,7 @@
             "id": 2,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:44Z",
-            "flight_duration_min": 150.5
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -61,7 +61,7 @@
             "id": 3,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:24Z",
-            "flight_duration_min": 151.2
+            "flight_duration_min": -79.1
           }
         },
         {
@@ -75,7 +75,7 @@
             "id": 4,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:41Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": -78.8
           }
         },
         {
@@ -89,7 +89,7 @@
             "id": 5,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:01Z",
-            "flight_duration_min": 151.8
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -103,7 +103,7 @@
             "id": 6,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:55Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": -79.5
           }
         },
         {
@@ -117,7 +117,7 @@
             "id": 7,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:15Z",
-            "flight_duration_min": 151.0
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -131,7 +131,7 @@
             "id": 8,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:25Z",
-            "flight_duration_min": 152.2
+            "flight_duration_min": -78.0
           }
         },
         {
@@ -145,7 +145,7 @@
             "id": 9,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:40Z",
-            "flight_duration_min": 150.4
+            "flight_duration_min": -79.8
           }
         },
         {
@@ -159,7 +159,7 @@
             "id": 10,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:29Z",
-            "flight_duration_min": 151.2
+            "flight_duration_min": -79.0
           }
         },
         {
@@ -173,7 +173,7 @@
             "id": 11,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:32Z",
-            "flight_duration_min": 149.3
+            "flight_duration_min": -80.9
           }
         },
         {
@@ -187,7 +187,7 @@
             "id": 12,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:49Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -201,7 +201,7 @@
             "id": 13,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:03Z",
-            "flight_duration_min": 150.8
+            "flight_duration_min": -79.4
           }
         },
         {
@@ -215,7 +215,7 @@
             "id": 14,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:41Z",
-            "flight_duration_min": 150.4
+            "flight_duration_min": -79.8
           }
         },
         {
@@ -229,7 +229,7 @@
             "id": 15,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:18Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -243,7 +243,7 @@
             "id": 16,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:15Z",
-            "flight_duration_min": 150.0
+            "flight_duration_min": -80.2
           }
         },
         {
@@ -257,7 +257,7 @@
             "id": 17,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:18Z",
-            "flight_duration_min": 150.1
+            "flight_duration_min": -80.2
           }
         },
         {
@@ -271,7 +271,7 @@
             "id": 18,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:55Z",
-            "flight_duration_min": 149.7
+            "flight_duration_min": -80.5
           }
         },
         {
@@ -285,7 +285,7 @@
             "id": 19,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:12Z",
-            "flight_duration_min": 151.0
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -299,7 +299,7 @@
             "id": 20,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:30Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": -79.0
           }
         },
         {
@@ -313,7 +313,7 @@
             "id": 21,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:10Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -327,7 +327,7 @@
             "id": 22,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:35Z",
-            "flight_duration_min": 152.3
+            "flight_duration_min": -77.9
           }
         },
         {
@@ -341,7 +341,7 @@
             "id": 23,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:47Z",
-            "flight_duration_min": 151.6
+            "flight_duration_min": -78.7
           }
         },
         {
@@ -355,7 +355,7 @@
             "id": 24,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:36Z",
-            "flight_duration_min": 150.4
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -369,7 +369,7 @@
             "id": 25,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:50Z",
-            "flight_duration_min": 151.6
+            "flight_duration_min": -78.6
           }
         },
         {
@@ -383,7 +383,7 @@
             "id": 26,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:22Z",
-            "flight_duration_min": 152.1
+            "flight_duration_min": -78.1
           }
         },
         {
@@ -397,7 +397,7 @@
             "id": 27,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:01Z",
-            "flight_duration_min": 149.8
+            "flight_duration_min": -80.5
           }
         },
         {
@@ -411,7 +411,7 @@
             "id": 28,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:46Z",
-            "flight_duration_min": 152.5
+            "flight_duration_min": -77.7
           }
         },
         {
@@ -425,7 +425,7 @@
             "id": 29,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:21Z",
-            "flight_duration_min": 150.1
+            "flight_duration_min": -80.1
           }
         },
         {
@@ -439,7 +439,7 @@
             "id": 30,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:08Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -453,7 +453,7 @@
             "id": 31,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:10Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -467,7 +467,7 @@
             "id": 32,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:31Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": -79.0
           }
         },
         {
@@ -481,7 +481,7 @@
             "id": 33,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:27Z",
-            "flight_duration_min": 152.2
+            "flight_duration_min": -78.0
           }
         },
         {
@@ -495,7 +495,7 @@
             "id": 34,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:57Z",
-            "flight_duration_min": 151.7
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -509,7 +509,7 @@
             "id": 35,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:53Z",
-            "flight_duration_min": 151.7
+            "flight_duration_min": -78.6
           }
         },
         {
@@ -523,7 +523,7 @@
             "id": 36,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:37Z",
-            "flight_duration_min": 150.4
+            "flight_duration_min": -79.8
           }
         },
         {
@@ -537,7 +537,7 @@
             "id": 37,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:21Z",
-            "flight_duration_min": 152.1
+            "flight_duration_min": -78.1
           }
         },
         {
@@ -551,7 +551,7 @@
             "id": 38,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:35Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": -78.9
           }
         },
         {
@@ -565,7 +565,7 @@
             "id": 39,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:08Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -579,7 +579,7 @@
             "id": 40,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:03Z",
-            "flight_duration_min": 149.8
+            "flight_duration_min": -80.4
           }
         },
         {
@@ -593,7 +593,7 @@
             "id": 41,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:51Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": -80.6
           }
         },
         {
@@ -607,7 +607,7 @@
             "id": 42,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:01Z",
-            "flight_duration_min": 148.8
+            "flight_duration_min": -81.5
           }
         },
         {
@@ -621,7 +621,7 @@
             "id": 43,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:01Z",
-            "flight_duration_min": 150.8
+            "flight_duration_min": -79.5
           }
         },
         {
@@ -635,7 +635,7 @@
             "id": 44,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:22Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.1
           }
         },
         {
@@ -649,7 +649,7 @@
             "id": 45,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:18Z",
-            "flight_duration_min": 149.1
+            "flight_duration_min": -81.2
           }
         },
         {
@@ -663,7 +663,7 @@
             "id": 46,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:52:15Z",
-            "flight_duration_min": 153.0
+            "flight_duration_min": -77.2
           }
         },
         {
@@ -677,7 +677,7 @@
             "id": 47,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:04Z",
-            "flight_duration_min": 150.8
+            "flight_duration_min": -79.4
           }
         },
         {
@@ -691,7 +691,7 @@
             "id": 48,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:39Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": -78.8
           }
         },
         {
@@ -705,7 +705,7 @@
             "id": 49,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:56Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": -79.5
           }
         },
         {
@@ -719,7 +719,7 @@
             "id": 50,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:44Z",
-            "flight_duration_min": 151.5
+            "flight_duration_min": -78.7
           }
         },
         {
@@ -733,7 +733,7 @@
             "id": 51,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:52Z",
-            "flight_duration_min": 152.6
+            "flight_duration_min": -77.6
           }
         },
         {
@@ -747,7 +747,7 @@
             "id": 52,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:48Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -761,7 +761,7 @@
             "id": 53,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:05Z",
-            "flight_duration_min": 149.8
+            "flight_duration_min": -80.4
           }
         },
         {
@@ -775,7 +775,7 @@
             "id": 54,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:52Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": -80.6
           }
         },
         {
@@ -789,7 +789,7 @@
             "id": 55,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:49Z",
-            "flight_duration_min": 151.6
+            "flight_duration_min": -78.7
           }
         },
         {
@@ -803,7 +803,7 @@
             "id": 56,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:13Z",
-            "flight_duration_min": 151.0
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -817,7 +817,7 @@
             "id": 57,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:23Z",
-            "flight_duration_min": 151.2
+            "flight_duration_min": -79.1
           }
         },
         {
@@ -831,7 +831,7 @@
             "id": 58,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:52:12Z",
-            "flight_duration_min": 153.0
+            "flight_duration_min": -77.3
           }
         },
         {
@@ -845,7 +845,7 @@
             "id": 59,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:31Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": -79.0
           }
         },
         {
@@ -859,7 +859,7 @@
             "id": 60,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:46Z",
-            "flight_duration_min": 150.5
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -873,7 +873,7 @@
             "id": 61,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:12Z",
-            "flight_duration_min": 149.0
+            "flight_duration_min": -81.3
           }
         },
         {
@@ -887,7 +887,7 @@
             "id": 62,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:57Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": -79.5
           }
         },
         {
@@ -901,7 +901,7 @@
             "id": 63,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:17Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -915,7 +915,7 @@
             "id": 64,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:35Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": -78.9
           }
         },
         {
@@ -929,7 +929,7 @@
             "id": 65,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:09Z",
-            "flight_duration_min": 151.9
+            "flight_duration_min": -78.3
           }
         },
         {
@@ -943,7 +943,7 @@
             "id": 66,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:10Z",
-            "flight_duration_min": 149.9
+            "flight_duration_min": -80.3
           }
         },
         {
@@ -957,7 +957,7 @@
             "id": 67,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:53:22Z",
-            "flight_duration_min": 154.1
+            "flight_duration_min": -76.1
           }
         },
         {
@@ -971,7 +971,7 @@
             "id": 68,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:40Z",
-            "flight_duration_min": 149.4
+            "flight_duration_min": -80.8
           }
         },
         {
@@ -985,7 +985,7 @@
             "id": 69,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:27Z",
-            "flight_duration_min": 150.2
+            "flight_duration_min": -80.0
           }
         },
         {
@@ -999,7 +999,7 @@
             "id": 70,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:35Z",
-            "flight_duration_min": 150.3
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -1013,7 +1013,7 @@
             "id": 71,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:48Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -1027,7 +1027,7 @@
             "id": 72,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:01Z",
-            "flight_duration_min": 150.8
+            "flight_duration_min": -79.5
           }
         },
         {
@@ -1041,7 +1041,7 @@
             "id": 73,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:46Z",
-            "flight_duration_min": 149.5
+            "flight_duration_min": -80.7
           }
         },
         {
@@ -1055,7 +1055,7 @@
             "id": 74,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:32Z",
-            "flight_duration_min": 150.3
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -1069,7 +1069,7 @@
             "id": 75,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:33Z",
-            "flight_duration_min": 152.3
+            "flight_duration_min": -77.9
           }
         },
         {
@@ -1083,7 +1083,7 @@
             "id": 76,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:03Z",
-            "flight_duration_min": 148.8
+            "flight_duration_min": -81.4
           }
         },
         {
@@ -1097,7 +1097,7 @@
             "id": 77,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:30Z",
-            "flight_duration_min": 149.3
+            "flight_duration_min": -81.0
           }
         },
         {
@@ -1111,7 +1111,7 @@
             "id": 78,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:24Z",
-            "flight_duration_min": 150.2
+            "flight_duration_min": -80.1
           }
         },
         {
@@ -1125,7 +1125,7 @@
             "id": 79,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:34Z",
-            "flight_duration_min": 150.3
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -1139,7 +1139,7 @@
             "id": 80,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:48Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": -80.7
           }
         },
         {
@@ -1153,7 +1153,7 @@
             "id": 81,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:13Z",
-            "flight_duration_min": 152.0
+            "flight_duration_min": -78.2
           }
         },
         {
@@ -1167,7 +1167,7 @@
             "id": 82,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:22Z",
-            "flight_duration_min": 150.1
+            "flight_duration_min": -80.1
           }
         },
         {
@@ -1181,7 +1181,7 @@
             "id": 83,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:37Z",
-            "flight_duration_min": 152.4
+            "flight_duration_min": -77.8
           }
         },
         {
@@ -1195,7 +1195,7 @@
             "id": 84,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:15Z",
-            "flight_duration_min": 151.0
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -1209,7 +1209,7 @@
             "id": 85,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:22Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.1
           }
         },
         {
@@ -1223,7 +1223,7 @@
             "id": 86,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:54Z",
-            "flight_duration_min": 149.7
+            "flight_duration_min": -80.6
           }
         },
         {
@@ -1237,7 +1237,7 @@
             "id": 87,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:48Z",
-            "flight_duration_min": 151.6
+            "flight_duration_min": -78.7
           }
         },
         {
@@ -1251,7 +1251,7 @@
             "id": 88,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:41Z",
-            "flight_duration_min": 150.4
+            "flight_duration_min": -79.8
           }
         },
         {
@@ -1265,7 +1265,7 @@
             "id": 89,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:16Z",
-            "flight_duration_min": 150.0
+            "flight_duration_min": -80.2
           }
         },
         {
@@ -1279,7 +1279,7 @@
             "id": 90,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:13Z",
-            "flight_duration_min": 151.0
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -1293,7 +1293,7 @@
             "id": 91,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:14Z",
-            "flight_duration_min": 152.0
+            "flight_duration_min": -78.2
           }
         },
         {
@@ -1307,7 +1307,7 @@
             "id": 92,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:30Z",
-            "flight_duration_min": 149.3
+            "flight_duration_min": -81.0
           }
         },
         {
@@ -1321,7 +1321,7 @@
             "id": 93,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:23Z",
-            "flight_duration_min": 152.2
+            "flight_duration_min": -78.1
           }
         },
         {
@@ -1335,7 +1335,7 @@
             "id": 94,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:55Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": -79.5
           }
         },
         {
@@ -1349,7 +1349,7 @@
             "id": 95,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:15Z",
-            "flight_duration_min": 152.0
+            "flight_duration_min": -78.2
           }
         },
         {
@@ -1363,7 +1363,7 @@
             "id": 96,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:17Z",
-            "flight_duration_min": 149.1
+            "flight_duration_min": -81.2
           }
         },
         {
@@ -1377,7 +1377,7 @@
             "id": 97,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:36Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": -78.9
           }
         },
         {
@@ -1391,7 +1391,7 @@
             "id": 98,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:00Z",
-            "flight_duration_min": 149.8
+            "flight_duration_min": -80.5
           }
         },
         {
@@ -1405,7 +1405,7 @@
             "id": 99,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:32Z",
-            "flight_duration_min": 152.3
+            "flight_duration_min": -77.9
           }
         },
         {
@@ -1419,7 +1419,7 @@
             "id": 100,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:17Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -1433,7 +1433,7 @@
             "id": 101,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:32Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": -78.9
           }
         },
         {
@@ -1447,7 +1447,7 @@
             "id": 102,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:56Z",
-            "flight_duration_min": 151.7
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -1461,7 +1461,7 @@
             "id": 103,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:42Z",
-            "flight_duration_min": 150.5
+            "flight_duration_min": -79.8
           }
         },
         {
@@ -1475,7 +1475,7 @@
             "id": 104,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:08Z",
-            "flight_duration_min": 149.9
+            "flight_duration_min": -80.3
           }
         },
         {
@@ -1489,7 +1489,7 @@
             "id": 105,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:47Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -1503,7 +1503,7 @@
             "id": 106,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:56Z",
-            "flight_duration_min": 151.7
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -1517,7 +1517,7 @@
             "id": 107,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:53:13Z",
-            "flight_duration_min": 154.0
+            "flight_duration_min": -76.2
           }
         },
         {
@@ -1531,7 +1531,7 @@
             "id": 108,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:18Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -1545,7 +1545,7 @@
             "id": 109,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:46Z",
-            "flight_duration_min": 151.5
+            "flight_duration_min": -78.7
           }
         },
         {
@@ -1559,7 +1559,7 @@
             "id": 110,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:40Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": -78.8
           }
         },
         {
@@ -1573,7 +1573,7 @@
             "id": 111,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:33Z",
-            "flight_duration_min": 152.3
+            "flight_duration_min": -77.9
           }
         },
         {
@@ -1587,7 +1587,7 @@
             "id": 112,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:55Z",
-            "flight_duration_min": 151.7
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -1601,7 +1601,7 @@
             "id": 113,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:31Z",
-            "flight_duration_min": 149.3
+            "flight_duration_min": -81.0
           }
         },
         {
@@ -1615,7 +1615,7 @@
             "id": 114,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:09Z",
-            "flight_duration_min": 149.9
+            "flight_duration_min": -80.3
           }
         },
         {
@@ -1629,7 +1629,7 @@
             "id": 115,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:47Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": -80.7
           }
         },
         {
@@ -1643,7 +1643,7 @@
             "id": 116,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:53:19Z",
-            "flight_duration_min": 154.1
+            "flight_duration_min": -76.2
           }
         },
         {
@@ -1657,7 +1657,7 @@
             "id": 117,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:57Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": -79.5
           }
         },
         {
@@ -1671,7 +1671,7 @@
             "id": 118,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:26Z",
-            "flight_duration_min": 150.2
+            "flight_duration_min": -80.0
           }
         },
         {
@@ -1685,7 +1685,7 @@
             "id": 119,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:18Z",
-            "flight_duration_min": 150.1
+            "flight_duration_min": -80.2
           }
         },
         {
@@ -1699,7 +1699,7 @@
             "id": 120,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:18Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -1713,7 +1713,7 @@
             "id": 121,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:53Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": -79.6
           }
         },
         {
@@ -1727,7 +1727,7 @@
             "id": 122,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:35Z",
-            "flight_duration_min": 150.3
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -1741,7 +1741,7 @@
             "id": 123,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:08Z",
-            "flight_duration_min": 149.9
+            "flight_duration_min": -80.3
           }
         },
         {
@@ -1755,7 +1755,7 @@
             "id": 124,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:30Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": -79.0
           }
         },
         {
@@ -1769,7 +1769,7 @@
             "id": 125,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:35Z",
-            "flight_duration_min": 150.3
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -1783,7 +1783,7 @@
             "id": 126,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:49Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": -80.7
           }
         },
         {
@@ -1797,7 +1797,7 @@
             "id": 127,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:05Z",
-            "flight_duration_min": 148.8
+            "flight_duration_min": -81.4
           }
         },
         {
@@ -1811,7 +1811,7 @@
             "id": 128,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:07Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -1825,7 +1825,7 @@
             "id": 129,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:03Z",
-            "flight_duration_min": 150.8
+            "flight_duration_min": -79.4
           }
         },
         {
@@ -1839,7 +1839,7 @@
             "id": 130,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:58Z",
-            "flight_duration_min": 149.7
+            "flight_duration_min": -80.5
           }
         },
         {
@@ -1853,7 +1853,7 @@
             "id": 131,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:35Z",
-            "flight_duration_min": 150.3
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -1867,7 +1867,7 @@
             "id": 132,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:54Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": -79.6
           }
         },
         {
@@ -1881,7 +1881,7 @@
             "id": 133,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:17Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -1895,7 +1895,7 @@
             "id": 134,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:13Z",
-            "flight_duration_min": 152.0
+            "flight_duration_min": -78.2
           }
         },
         {
@@ -1909,7 +1909,7 @@
             "id": 135,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:00Z",
-            "flight_duration_min": 151.8
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -1923,7 +1923,7 @@
             "id": 136,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:04Z",
-            "flight_duration_min": 151.8
+            "flight_duration_min": -78.4
           }
         },
         {
@@ -1937,7 +1937,7 @@
             "id": 137,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:57Z",
-            "flight_duration_min": 151.7
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -1951,7 +1951,7 @@
             "id": 138,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:19Z",
-            "flight_duration_min": 152.1
+            "flight_duration_min": -78.2
           }
         },
         {
@@ -1965,7 +1965,7 @@
             "id": 139,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:41Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": -78.8
           }
         },
         {
@@ -1979,7 +1979,7 @@
             "id": 140,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:34Z",
-            "flight_duration_min": 150.3
+            "flight_duration_min": -79.9
           }
         },
         {
@@ -1993,7 +1993,7 @@
             "id": 141,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:25Z",
-            "flight_duration_min": 151.2
+            "flight_duration_min": -79.0
           }
         },
         {
@@ -2007,7 +2007,7 @@
             "id": 142,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:03Z",
-            "flight_duration_min": 151.8
+            "flight_duration_min": -78.4
           }
         },
         {
@@ -2021,7 +2021,7 @@
             "id": 143,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:05Z",
-            "flight_duration_min": 149.8
+            "flight_duration_min": -80.4
           }
         },
         {
@@ -2035,7 +2035,7 @@
             "id": 144,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:49Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -2049,7 +2049,7 @@
             "id": 145,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:17Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -2063,7 +2063,7 @@
             "id": 146,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:47Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -2077,7 +2077,7 @@
             "id": 147,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:20Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.1
           }
         },
         {
@@ -2091,7 +2091,7 @@
             "id": 148,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:41Z",
-            "flight_duration_min": 150.4
+            "flight_duration_min": -79.8
           }
         },
         {
@@ -2105,7 +2105,7 @@
             "id": 149,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:50Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": -80.6
           }
         },
         {
@@ -2119,7 +2119,7 @@
             "id": 150,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:25Z",
-            "flight_duration_min": 150.2
+            "flight_duration_min": -80.0
           }
         },
         {
@@ -2133,7 +2133,7 @@
             "id": 151,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:58Z",
-            "flight_duration_min": 149.7
+            "flight_duration_min": -80.5
           }
         },
         {
@@ -2147,7 +2147,7 @@
             "id": 152,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:39Z",
-            "flight_duration_min": 152.4
+            "flight_duration_min": -77.8
           }
         },
         {
@@ -2161,7 +2161,7 @@
             "id": 153,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:28Z",
-            "flight_duration_min": 150.2
+            "flight_duration_min": -80.0
           }
         },
         {
@@ -2175,7 +2175,7 @@
             "id": 154,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:00Z",
-            "flight_duration_min": 151.8
+            "flight_duration_min": -78.5
           }
         },
         {
@@ -2189,7 +2189,7 @@
             "id": 155,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:15Z",
-            "flight_duration_min": 149.0
+            "flight_duration_min": -81.2
           }
         },
         {
@@ -2203,7 +2203,7 @@
             "id": 156,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:12Z",
-            "flight_duration_min": 151.0
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -2217,7 +2217,7 @@
             "id": 157,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:45Z",
-            "flight_duration_min": 150.5
+            "flight_duration_min": -79.7
           }
         },
         {
@@ -2231,7 +2231,7 @@
             "id": 158,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:10Z",
-            "flight_duration_min": 149.9
+            "flight_duration_min": -80.3
           }
         },
         {
@@ -2245,7 +2245,7 @@
             "id": 159,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:19Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": -79.2
           }
         },
         {
@@ -2259,7 +2259,7 @@
             "id": 160,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:08Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": -79.3
           }
         },
         {
@@ -2273,7 +2273,7 @@
             "id": 161,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:45Z",
-            "flight_duration_min": 151.5
+            "flight_duration_min": 211.5
           }
         },
         {
@@ -2287,7 +2287,7 @@
             "id": 162,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:50Z",
-            "flight_duration_min": 151.6
+            "flight_duration_min": 211.6
           }
         },
         {
@@ -2301,7 +2301,7 @@
             "id": 163,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:40Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": 211.4
           }
         },
         {
@@ -2315,7 +2315,7 @@
             "id": 164,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:38Z",
-            "flight_duration_min": 150.4
+            "flight_duration_min": 210.4
           }
         },
         {
@@ -2329,7 +2329,7 @@
             "id": 165,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:18Z",
-            "flight_duration_min": 151.1
+            "flight_duration_min": 211.1
           }
         },
         {
@@ -2343,7 +2343,7 @@
             "id": 166,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:58Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": 210.7
           }
         },
         {
@@ -2357,7 +2357,7 @@
             "id": 167,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:36Z",
-            "flight_duration_min": 149.4
+            "flight_duration_min": 209.4
           }
         },
         {
@@ -2371,7 +2371,7 @@
             "id": 168,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:50Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": 210.6
           }
         },
         {
@@ -2385,7 +2385,7 @@
             "id": 169,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:53Z",
-            "flight_duration_min": 149.7
+            "flight_duration_min": 209.7
           }
         },
         {
@@ -2399,7 +2399,7 @@
             "id": 170,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:57Z",
-            "flight_duration_min": 151.7
+            "flight_duration_min": 211.7
           }
         },
         {
@@ -2413,7 +2413,7 @@
             "id": 171,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:32Z",
-            "flight_duration_min": 152.3
+            "flight_duration_min": 212.3
           }
         },
         {
@@ -2427,7 +2427,7 @@
             "id": 172,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:59Z",
-            "flight_duration_min": 149.8
+            "flight_duration_min": 209.8
           }
         },
         {
@@ -2441,7 +2441,7 @@
             "id": 173,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:52:37Z",
-            "flight_duration_min": 153.4
+            "flight_duration_min": 213.4
           }
         },
         {
@@ -2455,7 +2455,7 @@
             "id": 174,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:49Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": 210.6
           }
         },
         {
@@ -2469,7 +2469,7 @@
             "id": 175,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:52:52Z",
-            "flight_duration_min": 153.6
+            "flight_duration_min": 213.6
           }
         },
         {
@@ -2483,7 +2483,7 @@
             "id": 176,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:40Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": 211.4
           }
         },
         {
@@ -2497,7 +2497,7 @@
             "id": 177,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:38Z",
-            "flight_duration_min": 151.4
+            "flight_duration_min": 211.4
           }
         },
         {
@@ -2511,7 +2511,7 @@
             "id": 178,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:09Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": 210.9
           }
         },
         {
@@ -2525,7 +2525,7 @@
             "id": 179,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:48Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": 210.6
           }
         },
         {
@@ -2539,7 +2539,7 @@
             "id": 180,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:49Z",
-            "flight_duration_min": 150.6
+            "flight_duration_min": 210.6
           }
         },
         {
@@ -2553,7 +2553,7 @@
             "id": 181,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:47:37Z",
-            "flight_duration_min": 148.4
+            "flight_duration_min": 208.4
           }
         },
         {
@@ -2567,7 +2567,7 @@
             "id": 182,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:09Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": 210.9
           }
         },
         {
@@ -2581,7 +2581,7 @@
             "id": 183,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:25Z",
-            "flight_duration_min": 151.2
+            "flight_duration_min": 211.2
           }
         },
         {
@@ -2595,7 +2595,7 @@
             "id": 184,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:28Z",
-            "flight_duration_min": 150.2
+            "flight_duration_min": 210.2
           }
         },
         {
@@ -2609,7 +2609,7 @@
             "id": 185,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:37Z",
-            "flight_duration_min": 152.4
+            "flight_duration_min": 212.4
           }
         },
         {
@@ -2623,7 +2623,7 @@
             "id": 186,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:27Z",
-            "flight_duration_min": 150.2
+            "flight_duration_min": 210.2
           }
         },
         {
@@ -2637,7 +2637,7 @@
             "id": 187,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:11Z",
-            "flight_duration_min": 150.9
+            "flight_duration_min": 210.9
           }
         },
         {
@@ -2651,7 +2651,7 @@
             "id": 188,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:13Z",
-            "flight_duration_min": 150.0
+            "flight_duration_min": 210.0
           }
         },
         {
@@ -2665,7 +2665,7 @@
             "id": 189,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:55Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": 210.7
           }
         },
         {
@@ -2679,7 +2679,7 @@
             "id": 190,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:34Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": 211.3
           }
         },
         {
@@ -2693,7 +2693,7 @@
             "id": 191,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:20Z",
-            "flight_duration_min": 150.1
+            "flight_duration_min": 210.1
           }
         },
         {
@@ -2707,7 +2707,7 @@
             "id": 192,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:44Z",
-            "flight_duration_min": 149.5
+            "flight_duration_min": 209.5
           }
         },
         {
@@ -2721,7 +2721,7 @@
             "id": 193,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:49:53Z",
-            "flight_duration_min": 150.7
+            "flight_duration_min": 210.7
           }
         },
         {
@@ -2735,7 +2735,7 @@
             "id": 194,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:51Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": 209.6
           }
         },
         {
@@ -2749,7 +2749,7 @@
             "id": 195,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:51:34Z",
-            "flight_duration_min": 152.3
+            "flight_duration_min": 212.3
           }
         },
         {
@@ -2763,7 +2763,7 @@
             "id": 196,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:50:32Z",
-            "flight_duration_min": 151.3
+            "flight_duration_min": 211.3
           }
         },
         {
@@ -2777,7 +2777,7 @@
             "id": 197,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:43Z",
-            "flight_duration_min": 149.5
+            "flight_duration_min": 209.5
           }
         },
         {
@@ -2791,7 +2791,7 @@
             "id": 198,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:52:16Z",
-            "flight_duration_min": 153.0
+            "flight_duration_min": 213.0
           }
         },
         {
@@ -2805,7 +2805,7 @@
             "id": 199,
             "weight": 0.005,
             "landed_at": "2025-10-04T20:48:51Z",
-            "flight_duration_min": 149.6
+            "flight_duration_min": 209.6
           }
         }
       ]
@@ -11949,7 +11949,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-assimilate",
-      "generated_at": "2026-11-28T19:16:50.412024Z",
+      "generated_at": "2026-11-28T19:32:25.050595Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true
@@ -11961,7 +11961,8 @@
       "time": "2025-10-04T23:40:00+03:00",
       "altitude_m": null,
       "sigma_km": 1.5,
-      "synthetic": true
+      "synthetic": true,
+      "last_contact": false
     },
     "before_after": {
       "zone80_area_km2_before": 368.42,

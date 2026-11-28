@@ -1768,7 +1768,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "real"
+              "real",
+              "cached"
             ],
             "title": "Model Backend"
           },
@@ -2592,6 +2593,12 @@
             "title": "Synthetic",
             "description": "True for a made-up demo radar contact",
             "default": true
+          },
+          "last_contact": {
+            "type": "boolean",
+            "title": "Last Contact",
+            "description": "Radar lost the target here because it started descending (end of the radar track); the real model then conditions on 'descending from this contact on'",
+            "default": false
           }
         },
         "type": "object",

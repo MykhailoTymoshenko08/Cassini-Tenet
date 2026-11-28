@@ -12,7 +12,8 @@
           "time": "2025-10-04T23:40:00+03:00",
           "altitude_m": null,
           "sigma_km": 1.5,
-          "synthetic": true
+          "synthetic": true,
+          "last_contact": false
         }
       },
       {
@@ -100,7 +101,7 @@
       "lat_max": 56.5
     },
     "defaults": {
-      "n_particles": 2000,
+      "n_particles": 5000,
       "sigma_km": 1.5,
       "n_checkpoints": 3,
       "target_level": 0.8,
@@ -109,7 +110,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-scenarios",
-      "generated_at": "2026-11-28T19:16:50.256387Z",
+      "generated_at": "2026-11-28T19:32:24.825335Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

@@ -17,7 +17,7 @@ LandcoverDataset = Literal["CLC2018", "CLC2018_Zenodo", "CLC2018_AquaINFRA", "ES
 class Health(BaseModel):
     routing_status: Literal["loading", "ready", "unavailable"] | None = None
     status: Literal["ok"]
-    model_backend: Literal["mock", "real"]
+    model_backend: Literal["mock", "real", "cached"]
     routing_backend: Literal["mock", "real", "osm"]
     landcover_backend: Literal["mock", "real", "corine"]
     version: str

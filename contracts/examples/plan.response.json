@@ -58,7 +58,7 @@
         }
       ]
     },
-    "simulation_id": "sim_dae93c42816d9321",
+    "simulation_id": "sim_84eb8fac27c9daa9",
     "target": {
       "type": "Feature",
       "id": "target",
@@ -391,7 +391,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-plan",
-      "generated_at": "2026-11-28T19:16:51.240232Z",
+      "generated_at": "2026-11-28T19:32:25.932590Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

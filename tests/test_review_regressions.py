@@ -1,5 +1,7 @@
 """Regression proofs for the independent routing and land-cover review."""
 
+import pytest
+
 from api.main import app
 from api.v1.schemas.reference import LandcoverLayer
 from core.config import ROOT
@@ -106,6 +108,7 @@ def test_exact_cut_returns_only_most_used_staffed_nodes(monkeypatch):
     assert sum(cp.covers_share for cp in two.checkpoints) == 1
 
 
+@pytest.mark.mock_only
 def test_plan_caps_checkpoints_at_crews_remaining_after_cargo():
     from fastapi.testclient import TestClient
 
@@ -229,6 +232,7 @@ def test_connector_resnaps_around_foreign_notch(monkeypatch):
     assert index == road.idx[2]
 
 
+@pytest.mark.mock_only
 def test_requests_never_wait_for_loading_or_warmup(monkeypatch, tmp_path):
     import threading
     import time
@@ -283,6 +287,7 @@ def test_requests_never_wait_for_loading_or_warmup(monkeypatch, tmp_path):
     assert warmed.is_set() and service.status == "ready"
 
 
+@pytest.mark.mock_only
 def test_nodata_request_never_changes_later_summary(monkeypatch, tmp_path):
     import numpy as np
     import rasterio
@@ -367,6 +372,7 @@ def test_forecast_staging_greedily_covers_two_weighted_road_clusters(monkeypatch
     assert sorted(round(p.lon, 2) for p in first) == [25.01, 25.05]
 
 
+@pytest.mark.mock_only
 def test_staging_uses_original_forecast_for_assimilated_plan(monkeypatch):
     import numpy as np
     from fastapi.testclient import TestClient

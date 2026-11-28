@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Request
 
 from api.v1.meta import make_meta
-from api.v1.mocks.trajectories import default_seed
 from api.v1.routers._common import NOT_FOUND, NOT_IMPLEMENTED
 from api.v1.schemas import SimulateRequest, SimulationResponse
 from api.v1.services.landcover import get_landcover_service
@@ -19,8 +18,13 @@ router = APIRouter(tags=["simulation"])
     summary="Monte Carlo landing forecast for one night",
 )
 def simulate(req: SimulateRequest, request: Request) -> dict:
-    seed = req.seed if req.seed is not None else default_seed(req.night.isoformat())
-    result = get_model_adapter().simulate(req.night, req.n_particles, seed, req.params)
+    adapter = get_model_adapter()
+    seed = (
+        req.seed
+        if req.seed is not None
+        else adapter.default_seed("simulate", req.night.isoformat())
+    )
+    result = adapter.simulate(req.night, req.n_particles, seed, req.params)
     pr = build_products(result)
     sid = make_id("simulate", req.night, req.n_particles, seed, req.params, result.source)
     store.put(StoredSimulation(sid, result, pr))

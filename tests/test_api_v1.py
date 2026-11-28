@@ -104,6 +104,7 @@ def crews():
 # --- /health, /scenarios, /layers/landcover -----------------------------------------
 
 
+@pytest.mark.mock_only
 def test_health():
     h = s.Health.model_validate(get("/health"))
     assert (h.model_backend, h.routing_backend, h.landcover_backend) == ("mock", "mock", "mock")
@@ -132,6 +133,7 @@ def test_layers_landcover():
 # --- /simulate -----------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_simulate(sim):
     r = s.SimulationResponse.model_validate(sim)
     assert_geojson_fc(sim["particles"], {"Point"})
@@ -148,6 +150,7 @@ def test_simulate(sim):
     assert r.meta.source == "mock" and r.meta.synthetic is False
 
 
+@pytest.mark.mock_only
 def test_country_shares_are_exclusive_and_sum_to_one(sim, assimilated):
     for body in (sim, assimilated, post("/simulate", {"night": "2026-01-27"})):
         st = s.SimulationStats.model_validate(body["stats"])
@@ -174,6 +177,7 @@ def test_country_shares_other_countries():
     )  # fmt: skip
 
 
+@pytest.mark.mock_only
 def test_simulate_caps_particles_and_is_deterministic():
     body = {"night": NIGHT, "n_particles": 5000, "seed": 7}
     a, b = post("/simulate", body), post("/simulate", body)
@@ -191,6 +195,7 @@ def test_simulate_unknown_night():
 # --- /assimilate ---------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_assimilate_shrinks_zone(sim, assimilated, obs):
     r = s.AssimilationResponse.model_validate(assimilated)
     assert_geojson_fc(assimilated["contours"], {"Polygon", "MultiPolygon"})
@@ -204,6 +209,7 @@ def test_assimilate_shrinks_zone(sim, assimilated, obs):
     assert r.meta.synthetic is True, "synthetic radar observation must be flagged"
 
 
+@pytest.mark.mock_only
 def test_scenario_demo_observation_forms_zone_at_contact(sim):
     """The /scenarios contact (Rūdninkai forest) is far from the mock tracks: zone at contact."""
     night = next(n for n in get("/scenarios")["nights"] if n["night"] == NIGHT)
@@ -218,6 +224,7 @@ def test_scenario_demo_observation_forms_zone_at_contact(sim):
     assert a["meta"]["synthetic"] is True
 
 
+@pytest.mark.mock_only
 def test_assimilate_real_observation_not_synthetic(sim, obs):
     a = post(
         "/assimilate",
@@ -244,6 +251,7 @@ def test_assimilate_errors(sim, obs, patch, code, status):
 # --- /plan ---------------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_plan(assimilated, crews):
     raw = post(
         "/plan", {"simulation_id": assimilated["simulation_id"], "crews": crews, "n_checkpoints": 3}
@@ -298,6 +306,7 @@ def test_route_segments_split_walk_leg():
     assert c1 + c2[1:] == r.coords and len(c2) == 2
 
 
+@pytest.mark.mock_only
 def test_plan_more_crews_than_checkpoints(sim, crews):
     raw = post("/plan", {"simulation_id": sim["simulation_id"], "crews": crews, "n_checkpoints": 1})
     roles = [
@@ -319,6 +328,7 @@ def test_plan_errors(sim, crews):
 # --- /backtrack ----------------------------------------------------------------------
 
 
+@pytest.mark.mock_only
 def test_backtrack():
     raw = post(
         "/backtrack", {"find": {"lat": 54.62, "lon": 25.40, "time": "2025-10-05T01:30:00+03:00"}}
@@ -554,6 +564,7 @@ def test_district_lift_above_one_when_zone_covers_municipality():
     assert out["median_lift"] == sorted(lift.values())[1]
 
 
+@pytest.mark.mock_only
 def test_district_lift_summary_empty(monkeypatch):
     monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
     other = post("/simulate", {"night": "2025-11-28", "n_particles": 200})
@@ -564,6 +575,7 @@ def test_district_lift_summary_empty(monkeypatch):
     }  # fmt: skip
 
 
+@pytest.mark.mock_only
 def test_validate_no_finds(monkeypatch):
     monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
     other = post("/simulate", {"night": "2025-11-28", "n_particles": 200})
@@ -599,11 +611,120 @@ def test_cors_default_origins():
     assert "access-control-allow-origin" not in r.headers
 
 
-def test_real_backend_returns_501(monkeypatch):
+def _era5_cached() -> bool:
+    from model import config as mcfg
+
+    return any(mcfg.ERA5_DIR.glob("era5_pl_*.nc"))
+
+
+def test_real_backend_health(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "real")
-    err = post("/simulate", {"night": NIGHT}, status=501)
-    assert err["error"]["code"] == "backend_not_available"
     assert get("/health")["model_backend"] == "real"
+
+
+@pytest.mark.skipif(
+    not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)"
+)
+def test_real_backend_backtrack(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "real")
+    find = {"lat": 54.38, "lon": 24.43, "time": "2025-10-04T19:00:00Z"}
+    body = post("/backtrack", {"find": find})
+    s.BacktrackResponse.model_validate(body)
+    assert body["meta"]["source"] == "model"
+    assert_geojson_fc(body["launch_contours"], {"Polygon", "MultiPolygon"}, in_aoi=False)
+    assert_nested_contours(body["launch_contours"])
+    assert body["share_in_belarus"] >= 0.9  # model keeps belarus launches (coarse api outline)
+    assert 1 <= len(body["top_hotspots"]) <= 3
+    # find on a night without cached wind -> 404
+    err = post("/backtrack", {"find": {**find, "time": "2024-01-10T19:00:00Z"}}, status=404)
+    assert err["error"]["code"] == "night_not_available"
+
+
+@pytest.mark.skipif(
+    not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)"
+)
+def test_real_backend_simulate(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "real")
+    body = post("/simulate", {"night": NIGHT, "n_particles": 500})
+    s.SimulationResponse.model_validate(body)
+    assert body["meta"]["source"] == "model" and body["meta"]["synthetic"] is False
+    assert_geojson_fc(body["contours"], {"Polygon", "MultiPolygon"})
+    assert_nested_contours(body["contours"])
+    # lt-conditioned ensemble; < 1 only because stats() uses the coarse mock outlines (~5 km)
+    assert body["stats"]["share_in_lithuania"] >= 0.97
+    res = store.get(body["simulation_id"]).result
+    for k in (
+        "viability",
+        "share_in_lithuania_launched",
+        "share_back_to_belarus",
+        "share_outside_lithuania",
+        "partial",
+        "launch_centroid",
+    ):
+        assert k in res.params, k
+    from model import config as mcfg
+
+    n_sim = max(500, mcfg.N_DEFAULT)  # real model never runs fewer than N_DEFAULT
+    assert body["n_particles"] == n_sim and res.params["n_requested"] == 500
+    assert res.model_state is not None and res.model_state.sim().tracks.shape[0] == n_sim
+    assert 0 < len(res.model_state.tracks_sample) <= 40
+    # no wind cached for this night -> 404
+    err = post("/simulate", {"night": "2024-01-10"}, status=404)
+    assert err["error"]["code"] == "night_not_available"
+
+
+# --- MODEL_BACKEND=cached: precomputed real-model demo (demo_cache/, no ERA5 needed) ---
+
+DEMO_DIR = Path(__file__).resolve().parents[1] / "demo_cache" / "20251004"
+
+
+def _demo_step(name):
+    m = json.loads((DEMO_DIR / "manifest.json").read_text())
+    st = next(x for x in m["steps"] if x["name"] == name)
+    return st["request"], json.loads((DEMO_DIR / st["response"]).read_text())
+
+
+def test_cached_backend_demo_scenario(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "cached")
+    monkeypatch.setenv("LANDCOVER_BACKEND", "mock")  # reference landcover_summary is from the mock
+    assert get("/health")["model_backend"] == "cached"
+    req, ref = _demo_step("simulate")
+    body = post("/simulate", req)
+    s.SimulationResponse.model_validate(body)
+    assert store.get(body["simulation_id"]).result.source == "model"
+    assert body["meta"]["source"] == "mock"  # mock land cover marks the response mock
+    assert strip_meta(body) == strip_meta(ref)  # identical to the real backend's response
+    # any seed / n for the demo night serves the same prior
+    other = post("/simulate", {"night": NIGHT, "n_particles": 300})
+    assert other["stats"] == ref["stats"]
+    parent = body["simulation_id"]
+    m = json.loads((DEMO_DIR / "manifest.json").read_text())
+    names = [x["name"] for x in m["steps"] if x["name"].startswith("assimilate_")]
+    assert len(names) == 3  # marks 1, 2 and last contact
+    for name in names:
+        req, ref = _demo_step(name)
+        body = post("/assimilate", {**req, "simulation_id": parent})
+        s.AssimilationResponse.model_validate(body)
+        assert strip_meta(body) == strip_meta(ref)
+        parent = body["simulation_id"]
+    assert req["observation"]["last_contact"] is True
+    assert body["before_after"]["zone80_area_km2_after"] < 200  # last contact: tens of km²
+    req, ref = _demo_step("backtrack")
+    body = post("/backtrack", req)
+    s.BacktrackResponse.model_validate(body)
+    assert strip_meta(body) == strip_meta(ref)
+
+
+def test_cached_backend_outside_cache(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "cached")
+    err = post("/simulate", {"night": "2025-10-03"}, status=404)
+    assert err["error"]["code"] == "night_not_available"
+    sim_id = post("/simulate", {"night": NIGHT})["simulation_id"]
+    req, _ = _demo_step("assimilate_1")
+    far = {**req["observation"], "lon": req["observation"]["lon"] + 0.2}
+    post("/assimilate", {"simulation_id": sim_id, "observation": far}, status=501)
+    req, _ = _demo_step("backtrack")
+    post("/backtrack", {"find": {**req["find"], "lat": req["find"]["lat"] + 0.1}}, status=501)
 
 
 def test_simulation_result_from_contours():
@@ -638,6 +759,7 @@ def test_openapi_snapshot_up_to_date():
     )
 
 
+@pytest.mark.mock_only
 def test_examples_up_to_date_and_valid():
     from scripts.export_contracts import EXAMPLES, build_examples
 
