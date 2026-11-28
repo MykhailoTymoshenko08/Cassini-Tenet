@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,21 +13,43 @@ from api.v1.schemas.geojson import Feature, FeatureCollection, Point
 Share = Annotated[float, Field(ge=0, le=1)]
 
 
+FindType = Literal["balloon", "drone", "cache", "pickup", "unknown"]
+FindPrecision = Literal["point", "village", "district", "district-set", "none"]
+Country = Literal["LT", "LV"]
+
+
 class FindProps(BaseModel):
     model_config = OUTPUT_CONFIG
 
     event_id: str
-    type: str | None = Field(description="As in the dataset, e.g. 'balloon'")
-    night_of: date | None = Field(description="Evening date of the night")
-    municipality: str | None
+    type: FindType = Field(
+        description="balloon / drone landing, cache (stash, not a landing point), pickup "
+        "(collector caught), unknown (balloon or drone not stated)"
+    )
+    country: Country
+    night_of: date | None = Field(description="Evening date of the night; null when unknown")
+    report_date: date | None = Field(description="Date of the source report")
+    time_local: str | None = Field(
+        description="Free text as reported, e.g. '23:45', '22:00-02:00', 'night'"
+    )
+    municipality: str | None = Field(description="As in the dataset (may list several)")
+    municipalities: list[str] = Field(
+        description="municipality split on ' / '; several for precision = district-set"
+    )
     place: str | None = Field(description="Village / street as reported")
-    count: int | None = Field(description="Number of balloons")
+    count: int | None = Field(description="Number of balloons (boxes for caches)")
     packs: int | None = Field(description="Number of cigarette packs")
-    precision: str | None = Field(description="Location precision as in the dataset")
+    found_by: str | None
+    precision: FindPrecision = Field(
+        description="point: exact spot; village; district: one municipality; "
+        "district-set: several municipalities; none: location not stated"
+    )
     terrain: str | None
     source_url: str | None
+    notes: str | None
     geocoded: bool = Field(
-        description="False = position is a mock (municipality centroid + jitter), not the place"
+        description="False = position is a mock (municipality centroid + jitter, or the "
+        "centroid of the union for district-set), not the place"
     )
 
 
@@ -39,7 +61,8 @@ class FindsResponse(FeatureCollection[Point | None, FindProps]):
     """GeoJSON FeatureCollection with a `meta` foreign member; usable as a map source as-is."""
 
     features: list[FindFeature] = Field(
-        description="geometry is null when the municipality could not be geocoded"
+        description="geometry is null when there is no municipality, precision is 'none', "
+        "or the municipality is unknown to the geocoder"
     )
     meta: Meta
 

@@ -3,6 +3,7 @@
 import json
 from datetime import date
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -326,23 +327,80 @@ def test_finds(monkeypatch):
     monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
     raw = get("/finds")
     fc = s.FindsResponse.model_validate(raw)
-    assert len(fc.features) == 7
+    assert len(fc.features) == 9
     located = {
         "type": "FeatureCollection",
         "features": [f for f in raw["features"] if f["geometry"]],
     }
     assert_geojson_fc(located, {"Point"})
-    unknown = next(f for f in fc.features if f.id == "SAMPLE-005")
-    assert unknown.geometry is None, "unknown municipality is not geocoded"
+    by_id = {f.id: f for f in fc.features}
+    assert by_id["SAMPLE-005"].geometry is None, "empty municipality / precision none"
+    assert by_id["SAMPLE-009"].geometry is None, "unknown municipality is not geocoded"
     assert all(f.properties.geocoded is False for f in fc.features)
-    one = next(f for f in fc.features if f.id == "SAMPLE-006")
-    assert one.properties.count == 12 and one.properties.precision == "village"
-    assert [f.id for f in s.FindsResponse.model_validate(get("/finds?night=2025-10-21")).features] == [
-        "SAMPLE-006", "SAMPLE-007",
+    one = by_id["SAMPLE-006"].properties
+    assert one.count == 12 and one.precision == "village" and one.country == "LT"
+    assert one.report_date == date(2025, 10, 22) and one.notes == "sample row"
+    assert by_id["SAMPLE-009"].properties.night_of is None
+    assert by_id["SAMPLE-008"].properties.country == "LV"
+    assert by_id["SAMPLE-008"].geometry is not None, "Latvian municipality is geocoded"
+    assert by_id["SAMPLE-003"].properties.municipalities == [
+        "Šalčininkai district", "Varėna district",
     ]  # fmt: skip
+    assert by_id["SAMPLE-001"].properties.municipalities == ["Vilnius district"]
+    assert by_id["SAMPLE-005"].properties.municipalities == []
+    night = s.FindsResponse.model_validate(get("/finds?night=2025-10-21"))
+    assert [f.id for f in night.features] == ["SAMPLE-006", "SAMPLE-007", "SAMPLE-008"]
     assert [f["id"] for f in get("/finds?type=DRONE")["features"]] == ["SAMPLE-007"]
     assert get("/finds?night=2025-10-21")["meta"]["source"] == "mock"
     assert strip_meta(raw) == strip_meta(get("/finds")), "mock geocoding is deterministic"
+
+
+def test_finds_district_set_uses_union_centroid():
+    from api.v1.mocks.geocoding import geocode
+
+    a = geocode(["Šalčininkai district"], "x", precision="district")
+    b = geocode(["Varėna district"], "x", precision="district")
+    both = geocode(["Šalčininkai district", "Varėna district"], "x", precision="district-set")
+    assert min(a[0], b[0]) < both[0] < max(a[0], b[0])
+    assert both == geocode(
+        ["Šalčininkai district", "Varėna district"], "y", precision="district-set"
+    )
+    assert geocode(["Šalčininkai district", "Atlantis"], "x", precision="district-set") is not None
+    assert geocode([], "x", precision="village") is None
+    assert geocode(["Vilnius district"], "x", precision="none") is None
+
+
+def test_finds_real_dataset(monkeypatch):
+    """The committed data/history/finds.csv loads and is served."""
+    monkeypatch.delenv("FINDS_CSV", raising=False)
+    raw = get("/finds")
+    fc = s.FindsResponse.model_validate(raw)
+    assert len(fc.features) == 45
+    assert {f.properties.country for f in fc.features} == {"LT", "LV"}
+    for f in fc.features:
+        p = f.properties
+        empty = not p.municipalities or p.precision == "none"
+        if empty:
+            assert f.geometry is None, f.id
+        if p.country == "LV" and not empty:
+            assert f.geometry is not None, f.id
+    located = [f for f in raw["features"] if f["geometry"]]
+    assert_geojson_fc({"type": "FeatureCollection", "features": located}, {"Point"}, in_aoi=False)
+
+
+@pytest.mark.parametrize(
+    "field,value", [("type", "ufo"), ("precision", "exact"), ("country", "PL")]
+)
+def test_finds_bad_enum(monkeypatch, tmp_path, field, value):
+    rows = Path(SAMPLE_FINDS).read_text(encoding="utf-8").splitlines()
+    header = rows[0].split(",")
+    cells = rows[1].split(",")
+    cells[header.index(field)] = value
+    bad = tmp_path / "finds.csv"
+    bad.write_text("\n".join([rows[0], ",".join(cells)]) + "\n", encoding="utf-8")
+    monkeypatch.setenv("FINDS_CSV", str(bad))
+    err = get("/finds", status=503)["error"]
+    assert err["code"] == "finds_dataset_invalid" and value in err["message"]
 
 
 def test_finds_bad_csv(monkeypatch, tmp_path):
@@ -361,6 +419,10 @@ def test_geocoding_matches_municipality_names():
     assert match_municipality("Šalčininkų rajonas")[0] == "salcininkai_district"
     assert match_municipality("Druskininkai") == ("druskininkai", "plain")
     assert match_municipality("Atlantis") is None
+    assert match_municipality("Druskininkai municipality") == ("druskininkai", "plain")
+    assert match_municipality("Krāslava municipality", "LV") == ("kraslava", "plain")
+    assert match_municipality("Augšdaugava municipality", "LV")[0] == "augsdaugava"
+    assert match_municipality("Krāslava municipality", "LT") is None
 
 
 def test_validate(monkeypatch, sim):

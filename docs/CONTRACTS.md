@@ -24,7 +24,7 @@ The trajectory model, road routing and land-cover raster do not exist yet. Every
 | Backtrack | Upwind cone from the find | ERA5 back-trajectories |
 | Routes | Wiggly polyline, speed depends on trip length | OSM shortest path (osmnx) |
 | Checkpoints | Angular sectors on a ring 1.5 km outside the zone, greedy max coverage. `road_name` ends with `(mock)` | `networkx.minimum_node_cut` on the OSM graph |
-| Finds positions (`/finds`, `/validate`) | Municipality centroid plus deterministic jitter (`geocoded: false`). The CSV rows themselves are real data. | Geocode `place` (OSM) |
+| Finds positions (`/finds`, `/validate`) | Municipality centroid plus deterministic jitter; for `district-set`, the centroid of the union of the municipalities (`geocoded: false`). The CSV rows themselves are real data. | Geocode `place` (OSM), real municipality polygons |
 | Land cover (summary, target access) | Hashed 2 km patches, urban around Vilnius | CORINE CLC2018 raster |
 | Land-cover map layer | Placeholder URL, `placeholder: true` | CORINE WMS or XYZ tiles |
 | LT/BY borders (used in stats) | Coarse polygons, accurate to about 5 km | GISCO boundaries |
@@ -74,7 +74,7 @@ Every error uses one shape, with the matching HTTP status:
 | 404 | `simulation_not_found` | Unknown or expired `simulation_id` |
 | 404 | `night_not_available` | Night outside the data range (mock: 2023-01-01 to today + 7 days) |
 | 404 | `not_found` | Unknown URL |
-| 503 | `finds_dataset_invalid` | `data/history/finds.csv` is missing required columns |
+| 503 | `finds_dataset_invalid` | `data/history/finds.csv` is missing required columns or has an invalid `type`, `precision`, `country` or date |
 | 405 | `method_not_allowed` | Wrong HTTP method |
 | 422 | `validation_error` | Schema error. `details` is a list of `{loc, msg, type}` |
 | 422 | `outside_aoi` | A point is outside the area of interest (lon 23.0–27.5, lat 53.5–56.5) |
@@ -309,34 +309,45 @@ Finds likely launch areas for a cargo find.
 
 ## `GET /finds`
 
-Historical finds as a map overlay, read from `data/history/finds.csv`.
+Historical finds in Lithuania and Latvia as a map overlay, read from `data/history/finds.csv`.
 
 **Query parameters** (both optional)
 
 | Param | Type | Meaning |
 |---|---|---|
 | `night` | date | Only finds with this `night_of` |
-| `type` | string | Only finds of this type (case-insensitive) |
+| `type` | string | Only finds of this type, case-insensitive: `balloon`, `drone`, `cache`, `pickup` or `unknown` |
 
 **Response:** a GeoJSON FeatureCollection with an extra `meta` member, so it can be used as a map source directly. Feature `id` is `event_id`.
 
-`features[].geometry` is a Point, or **`null`** when the municipality is unknown to the geocoder. Filter those out before adding the source.
+`features[].geometry` is a Point, or **`null`** when:
+
+- the municipality is empty (for example `precision: "none"`, or a village with no municipality given), or
+- the municipality is unknown to the geocoder.
+
+Filter those out before adding the source, and list them separately (for example in a side panel).
 
 `features[].properties`:
 
 | Field | Type | Meaning |
 |---|---|---|
 | `event_id` | string | Dataset id |
-| `type` | string \| null | As in the dataset |
-| `night_of` | date \| null | Evening date of the night |
-| `municipality` | string \| null | |
+| `type` | `"balloon"` \| `"drone"` \| `"cache"` \| `"pickup"` \| `"unknown"` | `balloon`/`drone`: a landing. `cache`: a stash, **not** a landing point. `pickup`: collectors caught at a landing. `unknown`: balloon or drone not stated. |
+| `country` | `"LT"` \| `"LV"` | Country of the find |
+| `night_of` | date \| null | Evening date of the night. `null` when unknown. |
+| `report_date` | date \| null | Date of the source report |
+| `time_local` | string \| null | Free text as reported, for example `"23:45"`, `"22:00-02:00"`, `"night"` |
+| `municipality` | string \| null | As in the dataset. Can list several, separated by `" / "`. |
+| `municipalities` | string[] | `municipality` split on `" / "`. Several entries for `district-set`, empty when there is no municipality. |
 | `place` | string \| null | Village or street as reported |
-| `count` | int \| null | Number of balloons (`~12` in the CSV becomes 12) |
+| `count` | int \| null | Number of balloons, or of boxes for a `cache` (`~12` in the CSV becomes 12) |
 | `packs` | int \| null | Number of cigarette packs |
-| `precision` | string \| null | Location precision as in the dataset |
+| `found_by` | string \| null | Who found it, as reported |
+| `precision` | `"point"` \| `"village"` \| `"district"` \| `"district-set"` \| `"none"` | `point`: exact spot. `village`. `district`: one municipality. `district-set`: several municipalities, split not given. `none`: location not stated. |
 | `terrain` | string \| null | |
 | `source_url` | string \| null | News or official source |
-| `geocoded` | bool | **`false` = the point is a mock** (municipality centroid plus jitter of up to 7 km), not the real place. Draw it as approximate, for example as a hollow marker. |
+| `notes` | string \| null | Free-text notes from the dataset |
+| `geocoded` | bool | **`false` = the point is a mock**, not the real place: the municipality centroid plus a jitter of up to 7 km, or for `district-set` the centroid of the union of the municipalities. Draw it as approximate, for example as a hollow marker. |
 
 ## `POST /validate`
 
@@ -393,7 +404,7 @@ Legend: `forest` `#4DA64D`, `agricultural` `#FFE64D`, `wetland` `#A6A6FF`, `urba
 | Target | `target` | Prominent marker. Icon by `access_type`. |
 | Checkpoints | `checkpoints` | Symbol with the `rank` number. Tooltip shows `road_name` and `covers_share` as a percentage. |
 | Land cover | `/layers/landcover` | Raster under the vector layers at `opacity`. Skip it while `placeholder: true`. Legend from `legend`. |
-| Finds | `/finds` | `circle` layer, skipping null geometries. Hollow or semi-transparent while `geocoded: false`. Size by `count`. |
+| Finds | `/finds` | `circle` layer, skipping null geometries. Hollow or semi-transparent while `geocoded: false`. Size by `count`, colour by `type`. A `district-set` point is a rough centre of several municipalities: draw it larger and fainter. |
 | Backtrack | `launch_contours`, `top_hotspots` | Same contour style in another hue. Hotspot markers with `share` and a `radius_km` circle. |
 
 KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs `kpi.collector_eta_min` (show `margin_min`, green when above 0), `kpi.checkpoints_coverage`, `stats.airport_risk`.
@@ -415,3 +426,4 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 2 | Added `/plan` `route_segments`: routes split into `drive` and `walk` legs (`crew_id`, `mode`, `minutes`). `routes` is unchanged apart from the row above. |
 | 2026-11-28 | 1.0 rev 2 | Added `GET /finds` (`night`, `type` filters; mock geocoding, `geocoded: false`) and `POST /validate` (`hit_rate_top20`, `hit_rate_top50`, `baseline_single_trajectory`). New error `503 finds_dataset_invalid`. |
 | 2026-11-28 | 1.0 rev 2 | Examples regenerated with `n_particles: 200` (server default unchanged) and demo night labels in `/scenarios` filled in. **Contract frozen from here: additive changes only.** |
+| 2026-11-28 | 1.0 rev 3 | Additive, `/finds` properties for the final finds dataset: added `country` (`LT` \| `LV`), `report_date`, `time_local`, `found_by`, `notes` and `municipalities` (array). `type` and `precision` are now enums (`balloon` \| `drone` \| `cache` \| `pickup` \| `unknown`; `point` \| `village` \| `district` \| `district-set` \| `none`), a narrowing of the earlier free strings, and `type` is no longer null. Geometry is `null` for an empty municipality or `precision: "none"`. `district-set` finds sit at the centroid of the union of their municipalities. The mock geocoder now knows the Latvian municipalities Augšdaugava, Krāslava, Daugavpils and Ludza. Invalid enum values in the CSV return `503 finds_dataset_invalid`. |

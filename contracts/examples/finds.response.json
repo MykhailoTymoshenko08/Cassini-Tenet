@@ -13,14 +13,22 @@
         "properties": {
           "event_id": "SAMPLE-001",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Vilniaus r.",
+          "report_date": "2025-10-05",
+          "time_local": "night",
+          "municipality": "Vilnius district",
+          "municipalities": [
+            "Vilnius district"
+          ],
           "place": "Sample village 1",
           "count": 3,
           "packs": 4500,
+          "found_by": "VSAT",
           "precision": "village",
           "terrain": "field",
           "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row",
           "geocoded": false
         }
       },
@@ -34,14 +42,22 @@
         "properties": {
           "event_id": "SAMPLE-002",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Vilniaus m.",
+          "report_date": "2025-10-05",
+          "time_local": "23:45",
+          "municipality": "Vilnius city",
+          "municipalities": [
+            "Vilnius city"
+          ],
           "place": "Sample street 2",
           "count": 1,
           "packs": 1500,
-          "precision": "street",
+          "found_by": "police",
+          "precision": "point",
           "terrain": "urban",
           "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row",
           "geocoded": false
         }
       },
@@ -50,19 +66,28 @@
         "id": "SAMPLE-003",
         "geometry": {
           "type": "Point",
-          "coordinates": [25.2259, 54.34265]
+          "coordinates": [24.92428, 54.25059]
         },
         "properties": {
           "event_id": "SAMPLE-003",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Šalčininkų r.",
-          "place": "Sample village 3",
-          "count": 2,
+          "report_date": "2025-10-05",
+          "time_local": "night",
+          "municipality": "Šalčininkai district / Varėna district",
+          "municipalities": [
+            "Šalčininkai district",
+            "Varėna district"
+          ],
+          "place": "split not given",
+          "count": 4,
           "packs": null,
-          "precision": "village",
-          "terrain": "forest",
+          "found_by": "VSAT",
+          "precision": "district-set",
+          "terrain": null,
           "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row",
           "geocoded": false
         }
       },
@@ -76,14 +101,22 @@
         "properties": {
           "event_id": "SAMPLE-004",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Trakų r.",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": "Trakai district",
+          "municipalities": [
+            "Trakai district"
+          ],
           "place": null,
           "count": 1,
           "packs": null,
-          "precision": "municipality",
+          "found_by": "VSAT",
+          "precision": "district",
           "terrain": null,
           "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row",
           "geocoded": false
         }
       },
@@ -94,21 +127,27 @@
         "properties": {
           "event_id": "SAMPLE-005",
           "type": "balloon",
+          "country": "LT",
           "night_of": "2025-10-04",
-          "municipality": "Unknown municipality",
-          "place": "Sample place 5",
+          "report_date": "2025-10-06",
+          "time_local": null,
+          "municipality": null,
+          "municipalities": [],
+          "place": "unspecified",
           "count": 1,
           "packs": null,
-          "precision": "unknown",
-          "terrain": "field",
+          "found_by": "VSAT",
+          "precision": "none",
+          "terrain": null,
           "source_url": "https://example.invalid/sample-data",
+          "notes": "sample row: location not stated",
           "geocoded": false
         }
       }
     ],
     "meta": {
       "request_id": "example-finds",
-      "generated_at": "2026-11-28T14:29:46.958673Z",
+      "generated_at": "2026-11-28T14:39:31.112554Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

@@ -449,16 +449,40 @@ export interface components {
             event_id: string;
             /**
              * Type
-             * @description As in the dataset, e.g. 'balloon'
+             * @description balloon / drone landing, cache (stash, not a landing point), pickup (collector caught), unknown (balloon or drone not stated)
+             * @enum {string}
              */
-            type: string | null;
+            type: "balloon" | "drone" | "cache" | "pickup" | "unknown";
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "LT" | "LV";
             /**
              * Night Of
-             * @description Evening date of the night
+             * @description Evening date of the night; null when unknown
              */
             night_of: string | null;
-            /** Municipality */
+            /**
+             * Report Date
+             * @description Date of the source report
+             */
+            report_date: string | null;
+            /**
+             * Time Local
+             * @description Free text as reported, e.g. '23:45', '22:00-02:00', 'night'
+             */
+            time_local: string | null;
+            /**
+             * Municipality
+             * @description As in the dataset (may list several)
+             */
             municipality: string | null;
+            /**
+             * Municipalities
+             * @description municipality split on ' / '; several for precision = district-set
+             */
+            municipalities: string[];
             /**
              * Place
              * @description Village / street as reported
@@ -466,7 +490,7 @@ export interface components {
             place: string | null;
             /**
              * Count
-             * @description Number of balloons
+             * @description Number of balloons (boxes for caches)
              */
             count: number | null;
             /**
@@ -474,18 +498,23 @@ export interface components {
              * @description Number of cigarette packs
              */
             packs: number | null;
+            /** Found By */
+            found_by: string | null;
             /**
              * Precision
-             * @description Location precision as in the dataset
+             * @description point: exact spot; village; district: one municipality; district-set: several municipalities; none: location not stated
+             * @enum {string}
              */
-            precision: string | null;
+            precision: "point" | "village" | "district" | "district-set" | "none";
             /** Terrain */
             terrain: string | null;
             /** Source Url */
             source_url: string | null;
+            /** Notes */
+            notes: string | null;
             /**
              * Geocoded
-             * @description False = position is a mock (municipality centroid + jitter), not the place
+             * @description False = position is a mock (municipality centroid + jitter, or the centroid of the union for district-set), not the place
              */
             geocoded: boolean;
         };
@@ -502,7 +531,7 @@ export interface components {
             type: "FeatureCollection";
             /**
              * Features
-             * @description geometry is null when the municipality could not be geocoded
+             * @description geometry is null when there is no municipality, precision is 'none', or the municipality is unknown to the geocoder
              */
             features: components["schemas"]["FindFeature"][];
             meta: components["schemas"]["Meta"];
@@ -1625,7 +1654,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description finds.csv has the wrong columns */
+            /** @description finds.csv has wrong columns or values */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1685,7 +1714,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description finds.csv has the wrong columns */
+            /** @description finds.csv has wrong columns or values */
             503: {
                 headers: {
                     [name: string]: unknown;

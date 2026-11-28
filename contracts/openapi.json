@@ -440,7 +440,7 @@
             }
           },
           "503": {
-            "description": "finds.csv has the wrong columns",
+            "description": "finds.csv has wrong columns or values",
             "content": {
               "application/json": {
                 "schema": {
@@ -511,7 +511,7 @@
             }
           },
           "503": {
-            "description": "finds.csv has the wrong columns",
+            "description": "finds.csv has wrong columns or values",
             "content": {
               "application/json": {
                 "schema": {
@@ -1226,16 +1226,24 @@
             "title": "Event Id"
           },
           "type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": "string",
+            "enum": [
+              "balloon",
+              "drone",
+              "cache",
+              "pickup",
+              "unknown"
             ],
             "title": "Type",
-            "description": "As in the dataset, e.g. 'balloon'"
+            "description": "balloon / drone landing, cache (stash, not a landing point), pickup (collector caught), unknown (balloon or drone not stated)"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "LT",
+              "LV"
+            ],
+            "title": "Country"
           },
           "night_of": {
             "anyOf": [
@@ -1248,7 +1256,32 @@
               }
             ],
             "title": "Night Of",
-            "description": "Evening date of the night"
+            "description": "Evening date of the night; null when unknown"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date",
+            "description": "Date of the source report"
+          },
+          "time_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Local",
+            "description": "Free text as reported, e.g. '23:45', '22:00-02:00', 'night'"
           },
           "municipality": {
             "anyOf": [
@@ -1259,7 +1292,16 @@
                 "type": "null"
               }
             ],
-            "title": "Municipality"
+            "title": "Municipality",
+            "description": "As in the dataset (may list several)"
+          },
+          "municipalities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Municipalities",
+            "description": "municipality split on ' / '; several for precision = district-set"
           },
           "place": {
             "anyOf": [
@@ -1283,7 +1325,7 @@
               }
             ],
             "title": "Count",
-            "description": "Number of balloons"
+            "description": "Number of balloons (boxes for caches)"
           },
           "packs": {
             "anyOf": [
@@ -1297,7 +1339,7 @@
             "title": "Packs",
             "description": "Number of cigarette packs"
           },
-          "precision": {
+          "found_by": {
             "anyOf": [
               {
                 "type": "string"
@@ -1306,8 +1348,19 @@
                 "type": "null"
               }
             ],
+            "title": "Found By"
+          },
+          "precision": {
+            "type": "string",
+            "enum": [
+              "point",
+              "village",
+              "district",
+              "district-set",
+              "none"
+            ],
             "title": "Precision",
-            "description": "Location precision as in the dataset"
+            "description": "point: exact spot; village; district: one municipality; district-set: several municipalities; none: location not stated"
           },
           "terrain": {
             "anyOf": [
@@ -1331,24 +1384,41 @@
             ],
             "title": "Source Url"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "geocoded": {
             "type": "boolean",
             "title": "Geocoded",
-            "description": "False = position is a mock (municipality centroid + jitter), not the place"
+            "description": "False = position is a mock (municipality centroid + jitter, or the centroid of the union for district-set), not the place"
           }
         },
         "type": "object",
         "required": [
           "event_id",
           "type",
+          "country",
           "night_of",
+          "report_date",
+          "time_local",
           "municipality",
+          "municipalities",
           "place",
           "count",
           "packs",
+          "found_by",
           "precision",
           "terrain",
           "source_url",
+          "notes",
           "geocoded"
         ],
         "title": "FindProps"
@@ -1367,7 +1437,7 @@
             },
             "type": "array",
             "title": "Features",
-            "description": "geometry is null when the municipality could not be geocoded"
+            "description": "geometry is null when there is no municipality, precision is 'none', or the municipality is unknown to the geocoder"
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"

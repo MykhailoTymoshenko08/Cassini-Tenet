@@ -24,7 +24,7 @@ TOP_N = (20, 50)
 
 def locate(f: Find) -> tuple[float, float] | None:
     """(lon, lat). TODO(real): real geocoder; today always the mock."""
-    return geocode(f.municipality, f.event_id)
+    return geocode(f.municipalities, f.event_id, f.country, f.precision)
 
 
 def finds_fc(finds: list[Find]) -> list[dict]:
@@ -34,7 +34,8 @@ def finds_fc(finds: list[Find]) -> list[dict]:
         seen.add(fid)
         pos = locate(f)
         props = asdict(f)
-        props["night_of"] = f.night_of.isoformat() if f.night_of else None
+        for k in ("night_of", "report_date"):
+            props[k] = props[k].isoformat() if props[k] else None
         props["geocoded"] = False
         geom = None if pos is None else {"type": "Point", "coordinates": geo.point_coords(*pos)}
         feats.append({"type": "Feature", "id": fid, "geometry": geom, "properties": props})
