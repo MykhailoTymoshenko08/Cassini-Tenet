@@ -36,6 +36,7 @@ from typing import Literal
 import networkx as nx
 import numpy as np
 import shapely
+from scipy.ndimage import binary_dilation
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
@@ -242,6 +243,51 @@ def _weighted_median(values: list[float], weights: list[float]) -> float:
     return float(v[np.searchsorted(np.cumsum(w), w.sum() / 2)])
 
 
+def corine_urban_flags(lon: np.ndarray, lat: np.ndarray, buffer_m: float) -> np.ndarray:
+    """True where a CORINE urban cell (class 4, core.landcover) is within buffer_m.
+
+    Equivalent to is_urban() on every point within buffer_m, done once as a raster dilation.
+    Points outside the raster are False.
+    """
+    from core.landcover import get_raster
+
+    r = get_raster()
+    px = buffer_m / r.resolution_m
+    rad = int(np.ceil(px))
+    yy, xx = np.ogrid[-rad : rad + 1, -rad : rad + 1]
+    mask = binary_dilation(r.data == 4, structure=(xx * xx + yy * yy) <= px * px)
+    x, y = r.to_grid.transform(np.asarray(lon, float), np.asarray(lat, float))
+    col, row = ~r.transform * (np.asarray(x), np.asarray(y))
+    ok = (row >= 0) & (col >= 0) & (row < mask.shape[0]) & (col < mask.shape[1])
+    out = np.zeros(np.shape(lon), bool)
+    out[ok] = mask[np.floor(row[ok]).astype(int), np.floor(col[ok]).astype(int)]
+    return out
+
+
+def corine_class_at(lon: float, lat: float) -> str | None:
+    """CORINE class at a point, or None when the raster is unavailable."""
+    try:
+        from core.landcover import classes_at
+
+        return classes_at([lon], [lat])[0]
+    except Exception:
+        log.warning("CORINE raster unavailable for access_type", exc_info=True)
+        return None
+
+
+def apply_urban_source(rg: RoadGraph) -> str:
+    """Set rg.urban from routing.urban_source; returns the source actually used."""
+    cfg = load_params()["routing"]
+    if cfg.get("urban_source", "corine") == "corine":
+        try:
+            rg.urban = corine_urban_flags(rg.lon, rg.lat, cfg.get("urban_buffer_m", 200))
+            return "corine"
+        except Exception:
+            log.warning("CORINE urban mask unavailable: using the OSM flags from the graph",
+                        exc_info=True)  # fmt: skip
+    return "osm"
+
+
 def load_graph(path: Path) -> RoadGraph:
     with path.open("rb") as f:
         obj = pickle.load(f)  # our own file from scripts/build_road_graph.py
@@ -273,6 +319,7 @@ class OsmRoutingService:
         self.path = Path(path) if path else ROOT / cfg["graph_path"]
         self._rg = graph
         self._tried = graph is not None
+        self.urban_source = apply_urban_source(graph) if graph is not None else None
         self._lock = threading.Lock()
         self._mock = MockRoutingService()
         self._cp_cache: OrderedDict[str, CheckpointPlan] = OrderedDict()
@@ -290,7 +337,9 @@ class OsmRoutingService:
                                     "the mock (run scripts/build_road_graph.py)", self.path)  # fmt: skip
                     else:
                         self._rg = load_graph(self.path)
-                        log.info("road graph loaded: %d nodes", self._rg.n)
+                        self.urban_source = apply_urban_source(self._rg)
+                        log.info("road graph loaded: %d nodes, %.0f %% urban (%s)", self._rg.n,
+                                 100 * self._rg.urban.mean(), self.urban_source)  # fmt: skip
                 except Exception:
                     log.exception("loading road graph %s failed: falling back to mock", self.path)
                     self._rg = None
@@ -351,6 +400,10 @@ class OsmRoutingService:
     def _access(rg: RoadGraph, target: RouteTarget, walk_km: float) -> str:
         cfg = load_params()["routing"]
         if walk_km > cfg["offroad_walk_km"] or walk_km > cfg["walk_max_km"]:
+            return "offroad"
+        if walk_km > cfg.get("offroad_landcover_walk_km", 0.3) and corine_class_at(
+            target.lon, target.lat
+        ) in ("forest", "wetland"):
             return "offroad"
         hwy = rg.nearest_edge_hwy(target.lon, target.lat)
         if hwy in ("track", "service", "unclassified"):

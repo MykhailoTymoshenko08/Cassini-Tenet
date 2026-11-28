@@ -13,6 +13,7 @@ import math
 import time
 
 import networkx as nx
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from shapely.geometry import box
@@ -87,6 +88,8 @@ def small_world(monkeypatch, request):
     """The synthetic graph is ~10 km wide: let origins sit closer than the real 10 km rule."""
     if "integration" not in request.node.name:
         monkeypatch.setitem(load_params()["routing"]["checkpoints"], "origin_min_km", 0)
+        # synthetic graphs carry their own `urban` node flags
+        monkeypatch.setitem(load_params()["routing"], "urban_source", "osm")
 
 
 def test_snap_and_walk_leg(svc):
@@ -205,6 +208,37 @@ def test_preferred_road_to_track_junction():
             H.add_edge(a, b, highway=hwy, length=640.0, travel_time=60.0)
     rg = RoadGraph(H)
     assert [bool(rg.preferred[rg.idx[n]]) for n in (1, 2, 3)] == [False, True, False]
+
+
+def test_forest_target_with_walk_is_offroad(svc, monkeypatch):
+    from api.v1.services import osm_routing
+
+    target = RouteTarget(25.07, 54.52 + 0.0036)  # ~400 m north of the top track row
+    monkeypatch.setattr(osm_routing, "corine_class_at", lambda lon, lat: "agricultural")
+    assert svc.route(Place(24.95, 54.51), target).access_type == "track"
+    monkeypatch.setattr(osm_routing, "corine_class_at", lambda lon, lat: "forest")
+    assert svc.route(Place(24.95, 54.51), target).access_type == "offroad"
+    short = RouteTarget(25.07, 54.52 + 0.0018)  # ~200 m: under the 300 m rule
+    assert svc.route(Place(24.95, 54.51), short).access_type == "track"
+
+
+RASTER = ROOT / load_params()["landcover"]["path"]
+
+
+@pytest.mark.skipif(not RASTER.exists(), reason=f"{RASTER} missing: run scripts/build_landcover.py")
+def test_corine_urban_flags():
+    from api.v1.services.osm_routing import corine_urban_flags
+
+    # Vilnius old town, Rūdninkai forest demo point, ~150 m outside a built-up edge is buffered
+    lon, lat = np.array([25.2870, 25.1835]), np.array([54.6800, 54.3695])
+    assert corine_urban_flags(lon, lat, 0).tolist() == [True, False]
+    assert corine_urban_flags(lon, lat, 200).tolist() == [True, False]
+    many_lon = np.linspace(24.2, 26.0, 400)
+    many_lat = np.linspace(54.0, 55.0, 400)
+    assert (
+        corine_urban_flags(many_lon, many_lat, 200).sum()
+        >= corine_urban_flags(many_lon, many_lat, 0).sum()
+    ), "buffer only adds urban cells"
 
 
 def test_missing_graph_falls_back_to_mock(tmp_path):

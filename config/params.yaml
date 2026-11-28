@@ -139,6 +139,9 @@ routing:
   approach_kmh: 20                            # crew start -> nearest graph node, off the graph
   dijkstra_cutoff_min: 180
   leak_detour_min: 10                         # kpi.leak_share_fast: re-routes adding < this
+  urban_source: corine                        # checkpoint urban filter: corine (raster, default) | osm (graph attr)
+  urban_buffer_m: 200                         # corine: urban if a CLC urban cell is within this
+  offroad_landcover_walk_km: 0.3              # forest/wetland target + walk over this -> offroad
   checkpoints:
     zone_buffer_m: 300
     max_targets: 30
