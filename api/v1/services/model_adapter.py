@@ -82,6 +82,8 @@ class SimulationResult:
     particles: ParticleSet | None = None
     contours: Contours | None = None
     params: dict[str, Any] = field(default_factory=dict)
+    # in-process handle from the real model (full trajectories for assimilation); never serialized
+    model_state: Any = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if self.particles is None and not self.contours:
@@ -137,19 +139,40 @@ class MockModelAdapter:
 
 
 class RealModelAdapter:
-    """TODO(real): call the ML teammate's model and convert its output.
+    """ERA5 Monte Carlo model (model/ package).
 
-    Conversion rules once the format is known:
-    - particles -> SimulationResult.from_particles(ParticleSet(lon=..., lat=..., weight=...,
-      landed_at=..., launched_at=..., crossed_airport=...))
-    - ready contours -> SimulationResult.from_contours({0.5: poly, 0.8: poly, 0.95: poly})
-    Set source="model". The response format does not change.
+    simulate: wind-conditioned ensemble, every particle lands in Lithuania (n_particles of them).
+    The result carries particles AND the model's own contours {0.5, 0.8, 0.95}; extra keys in
+    `params` (not serialized by the API yet):
+      share_in_lithuania_launched, share_back_to_belarus, share_outside_lithuania, viability
+        -> shares over ALL launched balloons (stats() shares are over the LT-conditioned set)
+      partial, launch_window_local, launch_centroid [lon, lat], t_float_median_s, t_float_sigma,
+      n_launched, n_lt, shortfall, wind_range
+    `model_state` holds full trajectories (model.service.ModelState: .sim(), .tracks_sample).
     """
 
     name: Literal["real"] = "real"
 
     def simulate(self, night, n_particles, seed, params):
-        raise ModelNotAvailable("MODEL_BACKEND=real is not implemented yet")
+        from model import service
+        from model.postprocess import crossed_airport
+
+        try:
+            sim, contours, extra, state = service.simulate(night, n_particles, seed, params)
+        except service.NightUnavailable as e:
+            raise NightNotAvailable(str(e)) from e
+        ps = ParticleSet(
+            lon=sim.end_lon, lat=sim.end_lat,
+            landed_at=sim.end_time.astype("int64").astype("datetime64[s]"),
+            launched_at=sim.launch_time.astype("int64").astype("datetime64[s]"),
+            launch_lon=sim.launch_lon, launch_lat=sim.launch_lat,
+            crossed_airport=crossed_airport(sim),
+        )  # fmt: skip
+        return SimulationResult(
+            kind="forward", night=night, seed=seed, n_particles=len(ps), source="model",
+            synthetic=False, particles=ps, contours=contours,
+            params={**dict(params or {}), **extra}, model_state=state,
+        )  # fmt: skip
 
     def assimilate(self, prior, observation):
         raise ModelNotAvailable("MODEL_BACKEND=real is not implemented yet")

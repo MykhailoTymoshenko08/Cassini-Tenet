@@ -415,11 +415,39 @@ def test_cors_default_origins():
     assert "access-control-allow-origin" not in r.headers
 
 
-def test_real_backend_returns_501(monkeypatch):
+def _era5_cached() -> bool:
+    from model import config as mcfg
+
+    return any(mcfg.ERA5_DIR.glob("era5_pl_*.nc"))
+
+
+def test_real_backend_unimplemented_parts_return_501(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "real")
-    err = post("/simulate", {"night": NIGHT}, status=501)
-    assert err["error"]["code"] == "backend_not_available"
     assert get("/health")["model_backend"] == "real"
+    find = {"lat": 54.6, "lon": 25.3, "time": "2025-10-04T21:00:00Z"}
+    err = post("/backtrack", {"find": find}, status=501)
+    assert err["error"]["code"] == "backend_not_available"
+
+
+@pytest.mark.skipif(not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)")
+def test_real_backend_simulate(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "real")
+    body = post("/simulate", {"night": NIGHT, "n_particles": 500})
+    s.SimulationResponse.model_validate(body)
+    assert body["meta"]["source"] == "model" and body["meta"]["synthetic"] is False
+    assert_geojson_fc(body["contours"], {"Polygon", "MultiPolygon"})
+    assert_nested_contours(body["contours"])
+    # lt-conditioned ensemble; < 1 only because stats() uses the coarse mock outlines (~5 km)
+    assert body["stats"]["share_in_lithuania"] >= 0.97
+    res = store.get(body["simulation_id"]).result
+    for k in ("viability", "share_in_lithuania_launched", "share_back_to_belarus",
+              "share_outside_lithuania", "partial", "launch_centroid"):
+        assert k in res.params, k
+    assert res.model_state is not None and res.model_state.sim().tracks.shape[0] == 500
+    assert 0 < len(res.model_state.tracks_sample) <= 40
+    # no wind cached for this night -> 404
+    err = post("/simulate", {"night": "2024-01-10"}, status=404)
+    assert err["error"]["code"] == "night_not_available"
 
 
 def test_simulation_result_from_contours():

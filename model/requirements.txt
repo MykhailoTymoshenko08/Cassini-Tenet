@@ -10,3 +10,4 @@ matplotlib
 cdsapi
 requests
 pyyaml
+rasterio
