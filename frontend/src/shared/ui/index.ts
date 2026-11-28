@@ -5,7 +5,6 @@ export { ErrorAlert, Loading, Muted, PanelSection, ShareBar, Stat, type ShareIte
 export {
   AirportSymbol,
   CheckpointSymbol,
-  CollectorSymbol,
   CrewIcon,
   CrewSymbol,
   FindSymbol,

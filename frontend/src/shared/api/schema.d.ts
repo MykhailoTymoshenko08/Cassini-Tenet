@@ -428,7 +428,7 @@ export interface components {
             rank: number;
             /**
              * Covers Share
-             * @description Share of likely collector routes through this point
+             * @description Share of generic road approaches through this point
              */
             covers_share: number;
             /** Road Name */
@@ -440,7 +440,7 @@ export interface components {
             road_class: "motorway" | "trunk" | "primary" | "secondary" | "tertiary" | "unclassified" | "track";
             /**
              * Method
-             * @description How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of likely collector routes; min_cut = exact minimum node cut around a small zone. null for the mock.
+             * @description How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of generic road approaches; min_cut = exact minimum node cut around a small zone. null for the mock.
              */
             method?: ("route_hitting" | "min_cut") | null;
             /**
@@ -450,7 +450,7 @@ export interface components {
             ring_km?: number | null;
             /**
              * Feasible
-             * @description A crew is assigned and gets there before the fastest collector could pass (crew ETA < collector ETA to this point). false = no crew or too late
+             * @description Deprecated; null because collector arrival times are not predicted
              */
             feasible?: boolean | null;
         };
@@ -1302,37 +1302,37 @@ export interface components {
             crew_eta_min: number;
             /**
              * Collector Eta Min
-             * @description Fastest collector ETA to the target
+             * @description Deprecated; always null
              */
-            collector_eta_min: number;
+            collector_eta_min?: number | null;
             /**
              * Margin Min
-             * @description collector_eta_min - crew_eta_min; > 0 = crew is first
+             * @description Deprecated; always null
              */
-            margin_min: number;
+            margin_min?: number | null;
             /**
              * Checkpoints Coverage
-             * @description Share of collector routes through at least one checkpoint
+             * @description Share of generic road approaches through at least one checkpoint
              */
             checkpoints_coverage: number;
             /**
              * Checkpoints Leak Share
-             * @description Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock
+             * @description Share of generic road approach weight that still reaches the zone when the checkpoint nodes are removed; 0 = complete cut. null for the mock
              */
             checkpoints_leak_share?: number | null;
             /**
              * Leak Share Fast
-             * @description Like checkpoints_leak_share, but only collectors whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock
+             * @description Like checkpoints_leak_share, but only road approaches whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock
              */
             leak_share_fast?: number | null;
             /**
              * Feasible Checkpoints
-             * @description Number of checkpoints with feasible = true
+             * @description Deprecated; always null
              */
             feasible_checkpoints?: number | null;
             /**
              * Median Detour Added Min
-             * @description Weighted median of the minutes a leaking collector's re-route adds; null for the mock or when nothing leaks
+             * @description Weighted median of the minutes a leaking road approach's re-route adds; null for the mock or when nothing leaks
              */
             median_detour_added_min?: number | null;
         };
@@ -1354,7 +1354,7 @@ export interface components {
             crews: components["schemas"]["Crew"][];
             /**
              * Collector Origins
-             * @description Default: scenario collector origins
+             * @description Deprecated; ignored. Planning does not predict collector positions
              */
             collector_origins?: components["schemas"]["NamedPlace"][] | null;
             /**
@@ -1396,7 +1396,7 @@ export interface components {
             /** @description Up to n_checkpoints points (fewer when the road network needs fewer) */
             checkpoints: components["schemas"]["CheckpointCollection"];
             /** Collector Eta Min */
-            collector_eta_min: number;
+            collector_eta_min?: number | null;
             kpi: components["schemas"]["PlanKpi"];
             meta: components["schemas"]["Meta"];
         };
@@ -1617,8 +1617,11 @@ export interface components {
              * @description Synthetic crews, pass to /plan
              */
             crews: components["schemas"]["ScenarioCrew"][];
-            /** Collector Origins */
-            collector_origins: components["schemas"]["NamedPlace"][];
+            /**
+             * Collector Origins
+             * @description Deprecated; always empty
+             */
+            collector_origins?: components["schemas"]["NamedPlace"][];
             airport: components["schemas"]["Airport"];
             /** @description Area of interest; use for map fitBounds */
             bounds: components["schemas"]["Bounds"];
@@ -1797,7 +1800,7 @@ export interface components {
             /** Cargo Crew Id */
             cargo_crew_id?: string | null;
             /** Margin Or Window Note */
-            margin_or_window_note: number;
+            margin_or_window_note?: number | string | null;
             /** Coverage Reach */
             coverage_reach?: number | null;
         };

@@ -119,7 +119,7 @@ def test_scenarios():
     assert len(sc.crews) == 6 and all(c.synthetic for c in sc.crews)
     assert [c.agency for c in sc.crews].count("VSAT") == 3
     assert [c.agency for c in sc.crews].count("police") == 3
-    assert {o.name for o in sc.collector_origins} >= {"Vilnius", "Šalčininkai", "Eišiškės"}
+    assert sc.collector_origins == []
     assert (sc.airport.lat, sc.airport.lon, sc.airport.buffer_km) == (54.6341, 25.2858, 10)
     assert sc.meta.synthetic is True
 
@@ -279,8 +279,9 @@ def test_plan(assimilated, crews):
         assert f.geometry.coordinates[-1] == cp_xy[f.properties.checkpoint_rank]
 
     assert abs(a.eta_min - (a.dispatch_min + a.drive_min + a.walk_min)) < 0.2
-    assert p.kpi.crew_eta_min == a.eta_min and p.kpi.collector_eta_min == p.collector_eta_min
-    assert abs(p.kpi.margin_min - (p.collector_eta_min - p.kpi.crew_eta_min)) < 0.11
+    assert p.kpi.crew_eta_min == a.eta_min
+    assert p.collector_eta_min is p.kpi.collector_eta_min is p.kpi.margin_min is None
+    assert all(c.properties.feasible is None for c in p.checkpoints.features)
 
     # segments: per crew, drive (+ walk) legs that rebuild the route and its minutes
     for r in p.routes.features:

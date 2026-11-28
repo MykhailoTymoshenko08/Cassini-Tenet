@@ -80,7 +80,7 @@ Every error uses one shape, with the matching HTTP status:
 | 503 | `finds_dataset_invalid` | `data/history/finds.csv` is missing required columns or has an invalid `type`, `precision`, `country` or date |
 | 405 | `method_not_allowed` | Wrong HTTP method |
 | 422 | `validation_error` | Schema error. `details` is a list of `{loc, msg, type}` |
-| 422 | `outside_lithuania` | A crew, collector origin or reported find (`POST /finds`) is outside LT (+100 m) |
+| 422 | `outside_lithuania` | A crew or reported find (`POST /finds`) is outside LT (+100 m) |
 | 422 | `route_unreachable`, `route_outside_lithuania`, `checkpoints_unavailable`, `staging_unavailable` | No admissible route, roadblock or staging configuration; no unsafe mock substitution |
 | 422 | `outside_aoi` | A point is outside the area of interest (lon 23.0–27.5, lat 53.5–56.5) |
 | 422 | `find_time_in_future`, `find_time_too_old` | `POST /finds`: `time` is more than 10 min in the future, or (for `gnss`) more than 14 days old |
@@ -88,7 +88,7 @@ Every error uses one shape, with the matching HTTP status:
 | 404 | `find_not_found` | `GET /finds/{event_id}`: unknown `event_id` |
 | 403 | `demo_mode_disabled` | `DELETE /finds` without `DEMO_MODE=1` on the server |
 | 422 | `outside_night` | Observation time is not between 12:00 local on the night's date and 12:00 the next day |
-| 422 | `duplicate_crew_id`, `no_collector_origins`, `unknown_level`, `not_a_forward_simulation` | Invalid `/plan` or `/assimilate` input |
+| 422 | `duplicate_crew_id`, `unknown_level`, `not_a_forward_simulation` | Invalid `/plan` or `/assimilate` input |
 | 501 | `backend_not_available` | `MODEL_BACKEND=real` (or the routing/land-cover equivalent) is set but not implemented yet |
 | 500 | `internal_error` | Bug. Report it with the `request_id` |
 
@@ -96,7 +96,7 @@ Switch on `code`, not on `message`. New codes may be added later.
 
 ## Typical UI flow
 
-1. At startup, call `GET /scenarios` to get nights, crews, collector origins, the airport and map bounds. Call `GET /layers/landcover` for the layer config and legend.
+1. At startup, call `GET /scenarios` to get nights, crews, the airport and map bounds. Call `GET /layers/landcover` for the layer config and legend.
 2. When the user picks a night, call `POST /simulate {night}`. Draw the heatmap and contours, and show the stats and the airport risk.
 3. When the user enters a radar contact (map click plus a time), call `POST /assimilate {simulation_id, observation}`. Show the before/after area. The response has a **new** `simulation_id`.
 4. For "Plan interception", call `POST /plan {simulation_id, crews}`. Use the id from step 3 to plan on the shrunk zone, or the id from step 2 to plan on the full zone. Draw the routes, checkpoints, target and KPIs.
@@ -128,7 +128,7 @@ Preset demo data. Load it once at startup. `meta.synthetic` is `true` because th
 |---|---|---|
 | `nights[]` | `{night: date, label: string, balloons_reported: int \| null, demo_observation: Observation \| null, demo_find?: FieldFindRequest \| null}` | Demo nights. The first is `2025-10-04` ("First Vilnius Airport closure, 25 balloons"). `demo_observation` is the **synthetic** radar contact to send to `/assimilate` in the demo (same shape as the `/assimilate` `observation`). For 2025-10-04 it is in Rūdninkai forest, Šalčininkai district. `demo_find` (optional, rev 11) is a **synthetic** field report (`position_source: "map_click"`, same shape as the `POST /finds` body) to prefill the "Report find" form: for 2025-10-04, Rūdninkai forest about 1.4 km NW (downwind) of the demo contact, 40 min after it. It has no `client_request_id`; mint one per tap. |
 | `crews[]` | `{id, name, lat, lon, agency?, base_name?, base?, stage_radius_km?, synthetic: true}` | Three synthetic VSAT crews near Tribonys, Varėna and Druskininkai; three synthetic police patrols near Pagiriai, Lentvaris and Kaišiadorys. Pass them to `/stage` and `/plan`. Bases are OSM place-centre road snaps, not real duty stations. |
-| `collector_origins[]` | `{name, lat, lon}` | Likely places the cargo collectors drive from: Vilnius, Šalčininkai, Eišiškės |
+| `collector_origins[]` | `{name, lat, lon}` | Deprecated compatibility field; always empty. No origin locations are predicted. |
 | `airport` | `{name, lat, lon, buffer_km}` | Vilnius Airport, 54.6341 N 25.2858 E, 10 km risk buffer. Draw the buffer as a circle. |
 | `bounds` | `{lon_min, lon_max, lat_min, lat_max}` | Area of interest. Use it for `fitBounds` as `[[lon_min, lat_min], [lon_max, lat_max]]`. |
 | `defaults` | `{n_particles, sigma_km, n_checkpoints, target_level, contour_levels}` | Default values for the UI controls |
@@ -240,7 +240,7 @@ Before radar contact, send `{simulation_id, crews?, reach_min?}`. Omitted crews 
 
 ## `POST /plan`
 
-Sends the best crew to the top-priority sector and finds road checkpoints that intercept the collector.
+Sends the best crew to the top-priority sector and finds road-access checkpoints around the landing zone. No collector locations or arrival times enter planning.
 
 **Request**
 
@@ -248,7 +248,7 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 |---|---|---|---|
 | `simulation_id` | string | required | From `/simulate` or `/assimilate` |
 | `crews[]` | `{id, lat, lon, synthetic?: bool = true, agency?: "VSAT" \| "police", base_name?: string, base?: {lat, lon}, stage_radius_km?: number}` | required, 1–50 | Crew positions. Ids must be unique. Missing agency defaults to VSAT; missing radius defaults to 40 km. |
-| `collector_origins[]` | `{name, lat, lon}` \| null | scenario origins | Where collectors drive from |
+| `collector_origins[]` | `{name, lat, lon}` \| null | null | Deprecated compatibility input; ignored. |
 | `n_checkpoints` | int, 1–10 | 3 | Maximum requested checkpoints; also limited by crews left after cargo assignment. |
 | `target_level` | 0.5 \| 0.8 \| 0.95 | 0.8 | Contour to plan on |
 | `staging` | `"stations"` \| `"forecast"` | `"forecast"` | Forecast mode stages at unique road nodes before the night, using only the original `/simulate` particles. |
@@ -266,10 +266,10 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | `routes` | FeatureCollection of LineString | **One per crew**, in request order. The `to_cargo` crew ends at the target; `to_checkpoint` crews end at their checkpoint. When `walk_min > 0`, the last segment is on foot. |
 | `route_segments` | FeatureCollection of LineString | The same routes split by travel mode: per crew, one `drive` leg, then a `walk` leg if there is one. Properties below. |
 | `checkpoints` | FeatureCollection of Point | **Up to** `n_checkpoints` points, in rank order. Fewer when the road network needs fewer (a min-cut of 2 nodes, or no path left to cover). |
-| `collector_eta_min` | number | Fastest collector ETA to the target, minutes from now |
+| `collector_eta_min` | null | Deprecated compatibility field; always null. |
 | `staging_positions` | Point FeatureCollection \| null | Optional; one position per crew. Properties: `crew_id`, `synthetic`, `mode`, optional `from_base_km`, `drive_from_base_min`, `marginal_share`. Forecast positions are hypothetical. |
 | `staging_used` | `"stations"` \| `"forecast"` \| null | Actual mode used; station fallback if OSM is unavailable. |
-| `staging_comparison` | object \| null | With `compare_staging: true`, station and forecast cargo ETA, crew ID, margin and reach coverage. |
+| `staging_comparison` | object \| null | With `compare_staging: true`, station and forecast cargo ETA, crew ID and reach coverage; collector margin is null. |
 | `kpi` | object | See below |
 | `meta` | Meta | `synthetic` is true if any crew is synthetic or the simulation came from a synthetic observation |
 
@@ -304,50 +304,49 @@ The legs join end to end: the walk leg starts at the last point of the drive leg
 | Field | Type | Meaning |
 |---|---|---|
 | `rank` | int | Greedy pick order. 1 adds the most coverage. |
-| `covers_share` | 0–1 | Share of likely collector routes that pass this point |
-| `road_name` | string | Road name. Mock names look like "Road towards Vilnius (mock)". |
+| `covers_share` | 0–1 | Share of sampled road approaches that pass this point |
+| `road_name` | string | Road name. Mock name is "Road approach (mock)". |
 | `road_class` | `motorway` \| `trunk` \| `primary` \| `secondary` \| `tertiary` \| `unclassified` \| `track` | OSM road class. Nodes incident to any `*_link` edge are excluded; `residential`, `living_street` and `service` map to `unclassified`. |
 | `method` | `"route_hitting"` \| `"min_cut"` \| null | How the point was found. `null` for the mock. See "Real routing" below. |
 | `ring_km` | number \| null | `min_cut` only: radius (km) of the ring the cut separates the zone from, measured from the original contour (the smallest cut of 2, 4, 6, 8, 10, 12, 15 km). `null` for route hitting and the mock. |
-| `feasible` | bool \| null | A crew is assigned to this checkpoint **and** gets there before the fastest collector could pass it (crew ETA < collector ETA to this point). `false` = the crew is too late. Show infeasible checkpoints greyed out. |
+| `feasible` | bool \| null | Deprecated compatibility field; always null because no opposing arrival time is predicted. |
 
 `kpi`:
 
 | Field | Type | Meaning |
 |---|---|---|
 | `crew_eta_min` | number | ETA of the `to_cargo` crew to the target |
-| `collector_eta_min` | number | Same as the top-level `collector_eta_min` |
-| `margin_min` | number | `collector_eta_min − crew_eta_min`. **A value above 0 means the crew arrives first.** |
-| `checkpoints_coverage` | 0–1 | Share of collector routes that pass at least one checkpoint (union, not a sum) |
-| `feasible_checkpoints` | int \| null | Number of checkpoints with `feasible: true` |
-| `checkpoints_leak_share` | 0–1 \| null | **Leak test, strict.** The checkpoint nodes are removed from the road graph and collectors re-route: the share of route weight that still reaches the zone. 0 = no sampled collector path survives; 1 = all sampled collector weight can reach. `sealed` additionally requires a complete staffed exact cut. `null` for the mock. Show it next to the coverage. |
-| `leak_share_fast` | 0–1 \| null | Leak test, **fast detours only**: the share of route weight whose re-route adds less than `routing.leak_detour_min` (10) minutes. These are sampled collectors whose detour adds under 10 minutes. `null` for the mock. |
-| `median_detour_added_min` | number \| null | Weighted median of the minutes a leaking collector's re-route adds. `null` for the mock or when nothing leaks. |
+| `collector_eta_min` | null | Deprecated; always null. |
+| `margin_min` | null | Deprecated; always null. |
+| `checkpoints_coverage` | 0–1 | Share of sampled road approaches that pass at least one checkpoint (union, not a sum) |
+| `feasible_checkpoints` | int \| null | Deprecated; always null |
+| `checkpoints_leak_share` | 0–1 \| null | **Leak test, strict.** The checkpoint nodes are removed from the road graph and sampled road approaches re-route: the share of route weight that still reaches the zone. 0 = no sampled approach survives; 1 = all sampled approach weight can reach. `sealed` additionally requires a complete staffed exact cut. `null` for the mock. Show it next to the coverage. |
+| `leak_share_fast` | 0–1 \| null | Leak test, **fast detours only**: the share of route weight whose re-route adds less than `routing.leak_detour_min` (10) minutes. These are sampled road approaches whose detour adds under 10 minutes. `null` for the mock. |
+| `median_detour_added_min` | number \| null | Weighted median of the minutes a leaking road approach's re-route adds. `null` for the mock or when nothing leaks. |
 | `leak_share_strict` | 0–1 \| null | Optional alias of `checkpoints_leak_share`; staffed checkpoints only. |
 | `sealed` | bool \| null | Optional; true only when every node of an admissible exact cut is staffed and strict leakage is zero. Null for mock/unknown. |
 | `checkpoints_needed_to_seal` | int \| null | Optional size of the selected complete cut; null if no admissible exact cut is known. |
 | `staffed_checkpoints` | int \| null | Optional number of distinct checkpoint nodes occupied by assigned crews. |
 
-> **Two presentations (UI and pitch).** Before any radar contact, the zone is hundreds of km² and no handful of checkpoints closes it: present those checkpoints as **"likely approaches"** (where collectors most likely drive in), with `covers_share`, and **do not show any leak number**. After `/assimilate` the zone is a few km²: show the leak and feasibility KPIs below. Call the checkpoints a **"seal"** only when `kpi.sealed` is true; otherwise say "N of `checkpoints_needed_to_seal` entries staffed".
+> **Two presentations (UI and pitch).** Before any radar contact, the zone is hundreds of km² and no handful of checkpoints closes it: present those checkpoints as **"likely approaches"** (where roads lead into the zone), with `covers_share`, and **do not show any leak number**. After `/assimilate` the zone is smaller: show the topology-based leak KPI below. Call the checkpoints a **"seal"** only when `kpi.sealed` is true; otherwise say "N of `checkpoints_needed_to_seal` entries staffed".
 >
-> **How to show the leak (post-radar zone only):** lead with `leak_share_fast` ("X % of collectors can get around the checkpoints without losing time") and `median_detour_added_min` ("median added time among leaking routes: N min"). Show the strict `checkpoints_leak_share` as a small print ("any detour: Y %"). A detour of more than 10 minutes gives the crew at the cargo that much more time.
+> **How to show the leak (post-radar zone only):** lead with `leak_share_fast` ("X % of sampled road approaches get around the checkpoints without losing time") and `median_detour_added_min` ("median added time among leaking routes: N min"). Show the strict `checkpoints_leak_share` as a small print ("any detour: Y %"). This is a road-network measure, not an estimate of an opponent’s timing.
 
 ### Real routing (`ROUTING_BACKEND=osm`)
 
 Same response shape; the values come from the OSM road graph (`scripts/build_road_graph.py`; forest and farm tracks included).
 
-- **Inputs and borders.** Crews and collector origins must be inside the exact bundled LT boundary (+100 m), otherwise `422 outside_lithuania`. The same offline OSM/Nominatim geometry was used to clip the graph. No boundary download is needed at runtime.
+- **Inputs and borders.** Crews must be inside the exact bundled LT boundary (+100 m), otherwise `422 outside_lithuania`. The same offline OSM/Nominatim geometry was used to clip the graph. No boundary download is needed at runtime.
 - **Snapping.** Select the nearest reachable road node whose full off-graph connector stays inside LT. Validate the complete rounded route geometry too. Unsafe/no-route cases return `422 route_outside_lithuania` or `422 route_unreachable`; mock/loading routes also cannot cross the border. Walking is straight to the target at 4 km/h. Access is offroad above 500 m, or above 300 m for CORINE forest/wetland.
-- **ETAs.** Reversed-graph Dijkstra gives drive times. `eta_min = dispatch_min + drive_min + walk_min`; collectors have no dispatch delay. The start connector uses assumed 20 km/h. Roads, walking/dispatch speeds and lack of traffic remain assumptions, not measured travel times.
+- **ETAs.** Reversed-graph Dijkstra gives drive times. `eta_min = dispatch_min + drive_min + walk_min`. The start connector uses assumed 20 km/h. Roads, walking/dispatch speeds and lack of traffic remain assumptions, not measured travel times.
 - **Shared placement.** Both methods use exact distance from the original contour, stay in LT, avoid CORINE urban cell rectangles plus 200 m (OSM built-up flags if raster unavailable), and exclude nodes incident to any link edge, including mixed highway lists/parallel roads. Route hitting uses `routing.checkpoint_max_dist_km` (default 3); min-cut uses the chosen ring radius. Protected nodes remain traversable.
-- **Route hitting.** Sample up to 30 inside nodes by forecast mass. Origins are collector towns (weight 3) and tertiary+ ring nodes 15–30 km out (weight 1); nearby towns move at least 10 km from the zone. Greedy selection prefers tertiary+ roads and road-to-track junctions. Only paths through the returned node contribute coverage; merged neighboring candidates do not.
-- **Exact cuts.** For zones ≤40 km², test bands `[2,4,6,8,10,12,15]` km from the original contour, including all outside approach edges and any collector origins inside a band. Pick the smallest admissible node cut, breaking ties by smaller radius. Available staff are `min(n_checkpoints, len(crews)-1)`. If fewer than the cut size, return its most-used approaches as a staffed subset and recompute both leakage metrics. Do not call a subset sealed. No admissible checkpoint for a multi-crew plan returns `422 checkpoints_unavailable`.
-- **Forecast staging.** `staging: "stations"` uses supplied crew positions. The default is `"forecast"`. `"forecast"` maximises the weighted share of original `/simulate` landings within 20 road minutes of any crew, even when planning after assimilation. All routable LT forecast mass retains its weights; non-routable/foreign mass is disclosed in `meta.warnings`. Candidates lie on tertiary-or-higher LT roads, exclude slip roads, and stay within 40 km of each VSAT base or 60 km of each police base. VSAT avoids CORINE urban cells. A greedy crew pass is followed by one improvement pass. Police may stage in towns. One crew per distinct point; positions are hypothetical and synthetic. Repositioning occurs before the night and is not added to dispatch ETA. This approximation does not guarantee the global facility-location optimum or a win against collectors.
+- **Route hitting.** Sample up to 30 inside nodes by forecast mass. Approaches start at tertiary-or-higher ring nodes 15–30 km from the zone, sampled around the perimeter. No town or opponent locations are used. Greedy selection prefers tertiary+ roads and road-to-track junctions. Only paths through the returned node contribute coverage; merged neighboring candidates do not.
+- **Exact cuts.** For zones ≤40 km², test bands `[2,4,6,8,10,12,15]` km from the original contour, including all outside approach edges. Pick the smallest admissible node cut, breaking ties by smaller radius. Available staff are `min(n_checkpoints, len(crews)-1)`. If fewer than the cut size, return its most-used approaches as a staffed subset and recompute both leakage metrics. Do not call a subset sealed. No admissible checkpoint for a multi-crew plan returns `422 checkpoints_unavailable`.
+- **Forecast staging.** `staging: "stations"` uses supplied crew positions. The default is `"forecast"`. `"forecast"` maximises the weighted share of original `/simulate` landings within 20 road minutes of any crew, even when planning after assimilation. All routable LT forecast mass retains its weights; non-routable/foreign mass is disclosed in `meta.warnings`. Candidates lie on tertiary-or-higher LT roads, exclude slip roads, and stay within 40 km of each VSAT base or 60 km of each police base. VSAT avoids CORINE urban cells. A greedy crew pass is followed by one improvement pass. Police may stage in towns. One crew per distinct point; positions are hypothetical and synthetic. Repositioning occurs before the night and is not added to dispatch ETA. This approximation does not guarantee the global facility-location optimum or a faster response at every later radar contact.
 - **Readiness/fallback.** Graph loading and demo warm-up run in the background. `/health.routing_status` reports loading/ready/unavailable. During loading, `/plan` promptly uses a fixed mock service and includes `meta.warnings`; per-call fallback provenance remains explicit after readiness. If forecast staging is unavailable, supplied station positions are returned with a warning.
 - **Slip roads.** `*_link` roads and motorway segments with neither name nor road number are never checkpoints (part of the shared placement mask); `road_name`/`road_class` come from the main road at the node.
-- **Feasibility.** Crews are assigned as before (fastest to the cargo, the others to checkpoints in rank order). A checkpoint is `feasible` when its crew's ETA beats the fastest collector's ETA to that point (collectors: no dispatch delay). If not, the checkpoint moves to the first point further along the collector routes through it (toward the zone, so collectors arrive later) that passes the shared placement filter and that the same crew reaches in time; `covers_share` (only paths through the returned node), coverage, both leaks and `sealed` are then recomputed for the final staffed set.
-- **Demo tip.** For the 2025-10-04 Rūdninkai contact (mock model, 0.8 zone 9.11 km²) the narrowest admissible cut needs 5 nodes at every ring radius (`ring_km: 2`); the 0.5 zone needs 3. The six synthetic crews leave five for checkpoint assignments (one goes to the cargo). At the default `target_level: 0.8` the plan returns the 3 most-used cut nodes: `sealed: false`, 5 needed / 3 staffed, strict leak 1.0, fast leak 0.21, median added detour 18.2 min. `target_level: 0.5` gives `sealed: true` (3 / 3, leak 0). The mixed-fleet demo metrics are reported by `/stage` and `/plan` with `compare_staging: true` after the matching observation.
-- **Demo honesty.** The Rūdninkai radar contact is synthetic and far from the mock prior. A pre-night policy based on that prior can perform worse on this contact. Report both measured margins and staffed leakage; do not assume a win or a seal. Reproduce with `uv run python scripts/review_demo_e2e.py` and existing offline assets.
+- **Assignment.** The fastest crew goes to the cargo. Other crews go to road-access checkpoints in rank order. Checkpoint `feasible` and `feasible_checkpoints` remain null because no opponent arrival time is estimated.
+- **Demo honesty.** Forecast staging and road-access checkpoints use balloon probability and road topology only. No opponent location, route, speed or arrival time is estimated.
 
 ## `POST /backtrack`
 
@@ -647,16 +646,16 @@ The optional shared `meta` is always populated; `source_dataset` and `data_avail
 | Radar contact | your own point from `observation` | Marker plus a σ circle (`sigma_km`). Show the "synthetic" label. |
 | Routes | `routes` or `route_segments` | `routes`: one line per crew. `to_cargo` solid and thick, `to_checkpoint` thin, coloured by `checkpoint_rank`. Label with `eta_min`. To style driving and walking differently, draw `route_segments` instead, with `walk` dotted. |
 | Target | `target` | Prominent marker. Icon by `access_type`. |
-| Checkpoints | `checkpoints` | Symbol with the `rank` number. Tooltip shows `road_name` and `covers_share` as a percentage. Show `kpi.checkpoints_leak_share` (when not null) as "X % of collectors can still get around". |
+| Checkpoints | `checkpoints` | Symbol with the `rank` number. Tooltip shows `road_name` and `covers_share` as a percentage. Show `kpi.checkpoints_leak_share` (when not null) as "X % of sampled road approaches still reach the zone". |
 | Land cover | `/layers/landcover` | Raster under the vector layers at `opacity`. Skip it while `placeholder: true`. Legend from `legend`. |
 | Finds | `/finds` | `circle` layer, skipping null geometries. Hollow or semi-transparent while `geocoded: false`. Size by `count`, colour by `type`. A `district-set` point is a rough centre of several municipalities: draw it larger and fainter. |
 | Backtrack | `launch_contours`, `top_hotspots` | Same contour style in another hue. Hotspot markers with `share` and a `radius_km` circle. |
 
-KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs `kpi.collector_eta_min` (show `margin_min`, green when above 0), `kpi.checkpoints_coverage`, `stats.airport_risk`.
+KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min`, `kpi.checkpoints_coverage`, `stats.airport_risk`.
 
 ## Compatibility rules
 
-- From revision 2 (below) on, contract changes are **additive only**: new optional fields, new endpoints, new error codes. No field is renamed, removed or retyped, and no field changes meaning.
+- Revisions 2–12 were additive. Revision 13 deliberately retires collector predictions: legacy fields remain present but become null, and road-approach KPIs change meaning. Update clients that relied on collector ETA, margin, or feasibility.
 - The frontend must ignore unknown fields.
 - A breaking change would mean `/api/v2`.
 
@@ -703,3 +702,5 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 11 | New error codes: `422 find_time_in_future`, `422 find_time_too_old`, `409 client_request_id_conflict`, `404 find_not_found`, `403 demo_mode_disabled`; `422 outside_lithuania` now also covers `POST /finds`. Optional config `model.use_launch_prior` (default `false`) passes `params.launch_prior` to `ModelAdapter.simulate()`. New examples: `finds_report_gnss`, `finds_report_map_click`, `finds_field_report`, `find_detail`, `launch_stats`; `/finds`, `/scenarios` examples gain the new optional fields. |
 
 | 2026-11-29 | 1.0 rev 12 | **Behaviour change (default value):** `/plan.staging` now defaults to `"forecast"`; `"stations"` remains available. Additive optional crew fields `agency` (`VSAT`/`police`, default `VSAT`), `base_name`, `base`, `stage_radius_km` (default 40 km), and `synthetic`; old crew requests still work. `/scenarios` serves three synthetic VSAT and three synthetic police crews; positions are synthetic because real duty positions are not public. Add optional `nights[].demo_observation_inland`. Add `POST /stage` and optional `/plan.compare_staging`, `staging_comparison` (including `cargo_crew_id`), `staging_used`, `reach_min`, and staging position properties `from_base_km`, `drive_from_base_min`, `marginal_share`. Forecast staging uses original pre-radar particles, a road-time reach window, base radii, and agency-specific urban rules. |
+
+| 2026-11-29 | 1.0 rev 13 | **Breaking change by request:** stop predicting collector locations and arrival times. `/scenarios.collector_origins` is always empty; `/plan.collector_origins` is ignored. `/plan.collector_eta_min`, `kpi.collector_eta_min`, `kpi.margin_min`, `kpi.feasible_checkpoints`, and checkpoint `feasible` are null. `staging_comparison.margin_or_window_note` is null. Checkpoints use generic ring-road approaches and zone topology, with no collector origin input; coverage and leak fields now describe sampled road approaches. Remove unused `scenario.collector_origins`, `interception.helper_time_min`, and `routing.checkpoints.weight_town` config. The console removes collector markers, race claims, and collector-based order text. Historical find type `pickup` remains for recorded detentions. |

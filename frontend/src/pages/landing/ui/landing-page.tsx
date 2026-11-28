@@ -155,8 +155,7 @@ export function LandingPage({ onConsoleIntent }: { onConsoleIntent?: () => void 
               border guard on duty has a radar blip and a map.
             </p>
             <p className={`${styles.lead} ${styles.muted}`}>
-              TENET gives them the landing zone and a route for the nearest crew that gets there before the
-              collectors.
+              TENET gives them the landing zone, a route for the nearest crew, and road-access checkpoints.
             </p>
             <div className={styles.actions}>
               <Link

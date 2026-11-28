@@ -194,21 +194,25 @@ def test_min_cut_cannot_select_protected_urban_node(monkeypatch):
     assert OsmRoutingService._min_cut(road, distances, 1000, allowed) == [2]
 
 
-def test_plan_rejects_foreign_crews_and_collectors():
+def test_plan_rejects_foreign_crews_and_ignores_legacy_origins():
     from fastapi.testclient import TestClient
 
     client = TestClient(app)
     sim = client.post("/api/v1/simulate", json={"night": "2025-10-04", "n_particles": 100}).json()
     crews = client.get("/api/v1/scenarios").json()["crews"]
-    for extra in (
-        {"crews": [{"id": "BY", "lat": 53.7, "lon": 27.3}]},
-        {"collector_origins": [{"name": "BY", "lat": 53.7, "lon": 27.3}]},
-    ):
-        response = client.post(
-            "/api/v1/plan", json={"simulation_id": sim["simulation_id"], "crews": crews, **extra}
-        )
-        assert response.status_code == 422
-        assert response.json()["error"]["code"] == "outside_lithuania"
+    response = client.post(
+        "/api/v1/plan",
+        json={"simulation_id": sim["simulation_id"], "crews": [{"id": "BY", "lat": 53.7, "lon": 27.3}]},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "outside_lithuania"
+    legacy = client.post(
+        "/api/v1/plan",
+        json={"simulation_id": sim["simulation_id"], "crews": crews,
+              "collector_origins": [{"name": "BY", "lat": 53.7, "lon": 27.3}]},
+    )
+    assert legacy.status_code == 200
+    assert legacy.json()["collector_eta_min"] is None
 
 
 def test_connector_resnaps_around_foreign_notch(monkeypatch):

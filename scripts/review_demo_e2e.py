@@ -25,7 +25,7 @@ def run(output: Path):
     from api.main import app
     from api.v1.services import geo
     from api.v1.services.planner import sectors
-    from api.v1.services.routing import Place, get_routing_service
+    from api.v1.services.routing import get_routing_service
     from api.v1.store import store
     from core.borders import covers_geometry
     from core.config import load_params
@@ -127,7 +127,7 @@ def run(output: Path):
             }
         backtrack = post("backtrack", {"find": {k: observation[k] for k in ("lat", "lon", "time")}})
         validation = post("validate", {"simulation_id": prior["simulation_id"]})
-        origins = [Place(**origin) for origin in load_params()["scenario"]["collector_origins"]]
+        origins = []
         rings = {}
         for level in (0.8, 0.5):
             checkpoints = service.checkpoints(

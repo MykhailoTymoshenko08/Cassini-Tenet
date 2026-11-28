@@ -170,23 +170,7 @@
         "stage_radius_km": 60.0
       }
     ],
-    "collector_origins": [
-      {
-        "lat": 54.687,
-        "lon": 25.28,
-        "name": "Vilnius"
-      },
-      {
-        "lat": 54.309,
-        "lon": 25.383,
-        "name": "Šalčininkai"
-      },
-      {
-        "lat": 54.174,
-        "lon": 24.993,
-        "name": "Eišiškės"
-      }
-    ],
+    "collector_origins": [],
     "airport": {
       "lat": 54.6341,
       "lon": 25.2858,
@@ -209,7 +193,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-scenarios",
-      "generated_at": "2026-11-28T22:39:57.894328Z",
+      "generated_at": "2026-11-28T22:58:27.952413Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

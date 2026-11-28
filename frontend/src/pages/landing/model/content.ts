@@ -46,10 +46,7 @@ export const STEPS = [
     time: lost.time_local,
     title: "Orders go out",
     body: plan
-      ? `On the real road network the nearest crew reaches the most likely sector in ${plan.crew_eta_min} minutes (${plan.crew_drive_min} min driving, ${plan.crew_walk_min} min on foot); the fastest collector needs ${plan.collector_eta_min}.` +
-        (plan.feasible_checkpoints === 0
-          ? " No crew reaches a road checkpoint before the collectors could pass it, so the zone is not sealed."
-          : ` Crews reach ${plan.feasible_checkpoints} of ${plan.n_checkpoints} road checkpoints before the collectors.`)
+      ? `On the real road network the nearest crew reaches the most likely sector in ${plan.crew_eta_min} minutes (${plan.crew_drive_min} min driving, ${plan.crew_walk_min} min on foot). Crews also get ${plan.n_checkpoints} road-access checkpoint assignments.`
       : "The nearest crew gets a route to the most likely sector.",
     aside: "Model estimate on OpenStreetMap roads; the crews are synthetic.",
     map: (() => import("../assets/step-4-orders.svg?raw")) as SvgLoader,

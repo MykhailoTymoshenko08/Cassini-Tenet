@@ -75,13 +75,13 @@ class Checkpoint:
     road_class: str
     method: Literal["route_hitting", "min_cut"] | None = None  # None for the mock
     ring_km: float | None = None  # min_cut: radius of the ring the cut separates the zone from
-    feasible: bool | None = None  # set by the planner: a crew gets there before collectors
+    feasible: bool | None = None  # deprecated compatibility field; always null
 
 
 @dataclass
 class CheckpointPlan:
     checkpoints: list[Checkpoint]
-    coverage: float  # share of collector routes through >= 1 checkpoint
+    coverage: float  # share of sampled road approaches through >= 1 checkpoint
     leak_share: float | None = None  # share still reaching the zone with checkpoints removed
     leak_share_fast: float | None = None  # same, only re-routes adding < leak_detour_min
     median_detour_added_min: float | None = None  # over leaking routes, weighted
@@ -96,13 +96,13 @@ class RoutingService(Protocol):
     name: Literal["mock", "osm"]  # "mock" also when osm fell back to the mock
 
     def route(self, start: Place, target: RouteTarget, *, dispatch: bool = True) -> Route:
-        """Fastest path. dispatch=False for collectors (no crew dispatch delay)."""
+        """Fastest path; dispatch controls the crew dispatch delay."""
         ...
 
     def checkpoints(
         self, zone_polygon: BaseGeometry, origins: list[Place], k: int, density=None
     ) -> CheckpointPlan:
-        """Up to k road points that cut most likely collector routes from origins into the zone.
+        """Up to k road points that cover sampled approaches into the zone.
 
         zone_polygon is lon/lat (EPSG:4326). density: optional (x, y, mass) arrays in the
         metric CRS (forecast probability), used to weight targets inside the zone.
@@ -138,16 +138,6 @@ class MockRoutingService:
         from api.v1.mocks.routing import mock_checkpoints
 
         return mock_checkpoints(zone_polygon, origins, k)
-
-    def alternatives(self, plan, checkpoint, n=8):
-        """Replacement points for an infeasible checkpoint: none in the mock."""
-        return []
-
-    def reevaluate(self, plan, checkpoints):
-        from dataclasses import replace
-
-        return replace(plan, checkpoints=checkpoints)
-
 
 @lru_cache(maxsize=2)
 def _service(name: str) -> RoutingService:

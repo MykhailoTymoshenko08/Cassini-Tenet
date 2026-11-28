@@ -1446,7 +1446,7 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Covers Share",
-            "description": "Share of likely collector routes through this point"
+            "description": "Share of generic road approaches through this point"
           },
           "road_name": {
             "type": "string",
@@ -1479,7 +1479,7 @@
               }
             ],
             "title": "Method",
-            "description": "How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of likely collector routes; min_cut = exact minimum node cut around a small zone. null for the mock."
+            "description": "How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of generic road approaches; min_cut = exact minimum node cut around a small zone. null for the mock."
           },
           "ring_km": {
             "anyOf": [
@@ -1503,7 +1503,7 @@
               }
             ],
             "title": "Feasible",
-            "description": "A crew is assigned and gets there before the fastest collector could pass (crew ETA < collector ETA to this point). false = no crew or too late"
+            "description": "Deprecated; null because collector arrival times are not predicted"
           }
         },
         "type": "object",
@@ -3539,21 +3539,35 @@
             "description": "ETA of the assigned crew"
           },
           "collector_eta_min": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Collector Eta Min",
-            "description": "Fastest collector ETA to the target"
+            "description": "Deprecated; always null"
           },
           "margin_min": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Margin Min",
-            "description": "collector_eta_min - crew_eta_min; > 0 = crew is first"
+            "description": "Deprecated; always null"
           },
           "checkpoints_coverage": {
             "type": "number",
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Checkpoints Coverage",
-            "description": "Share of collector routes through at least one checkpoint"
+            "description": "Share of generic road approaches through at least one checkpoint"
           },
           "checkpoints_leak_share": {
             "anyOf": [
@@ -3567,7 +3581,7 @@
               }
             ],
             "title": "Checkpoints Leak Share",
-            "description": "Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock"
+            "description": "Share of generic road approach weight that still reaches the zone when the checkpoint nodes are removed; 0 = complete cut. null for the mock"
           },
           "leak_share_fast": {
             "anyOf": [
@@ -3581,7 +3595,7 @@
               }
             ],
             "title": "Leak Share Fast",
-            "description": "Like checkpoints_leak_share, but only collectors whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock"
+            "description": "Like checkpoints_leak_share, but only road approaches whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock"
           },
           "feasible_checkpoints": {
             "anyOf": [
@@ -3594,7 +3608,7 @@
               }
             ],
             "title": "Feasible Checkpoints",
-            "description": "Number of checkpoints with feasible = true"
+            "description": "Deprecated; always null"
           },
           "median_detour_added_min": {
             "anyOf": [
@@ -3607,14 +3621,12 @@
               }
             ],
             "title": "Median Detour Added Min",
-            "description": "Weighted median of the minutes a leaking collector's re-route adds; null for the mock or when nothing leaks"
+            "description": "Weighted median of the minutes a leaking road approach's re-route adds; null for the mock or when nothing leaks"
           }
         },
         "type": "object",
         "required": [
           "crew_eta_min",
-          "collector_eta_min",
-          "margin_min",
           "checkpoints_coverage"
         ],
         "title": "PlanKpi"
@@ -3658,7 +3670,7 @@
               }
             ],
             "title": "Collector Origins",
-            "description": "Default: scenario collector origins"
+            "description": "Deprecated; ignored. Planning does not predict collector positions"
           },
           "n_checkpoints": {
             "type": "integer",
@@ -3761,7 +3773,14 @@
             "description": "Up to n_checkpoints points (fewer when the road network needs fewer)"
           },
           "collector_eta_min": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Collector Eta Min"
           },
           "kpi": {
@@ -3778,7 +3797,6 @@
           "routes",
           "route_segments",
           "checkpoints",
-          "collector_eta_min",
           "kpi",
           "meta"
         ],
@@ -4289,7 +4307,8 @@
               "$ref": "#/components/schemas/NamedPlace"
             },
             "type": "array",
-            "title": "Collector Origins"
+            "title": "Collector Origins",
+            "description": "Deprecated; always empty"
           },
           "airport": {
             "$ref": "#/components/schemas/Airport"
@@ -4309,7 +4328,6 @@
         "required": [
           "nights",
           "crews",
-          "collector_origins",
           "airport",
           "bounds",
           "defaults",
@@ -4739,7 +4757,17 @@
             "title": "Cargo Crew Id"
           },
           "margin_or_window_note": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Margin Or Window Note"
           },
           "coverage_reach": {
@@ -4758,8 +4786,7 @@
         },
         "type": "object",
         "required": [
-          "cargo_eta_min",
-          "margin_or_window_note"
+          "cargo_eta_min"
         ],
         "title": "StagingComparisonMode"
       },

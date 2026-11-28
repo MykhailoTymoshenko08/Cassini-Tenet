@@ -9,7 +9,6 @@ from api.v1.services.landcover import get_landcover_service, landcover_warnings
 from api.v1.services.routing import Place, get_routing_service
 from api.v1.services.staging import stage_details
 from api.v1.store import store
-from core.config import load_params
 
 router = APIRouter(tags=["interception"])
 
@@ -30,15 +29,6 @@ def plan(req: PlanRequest, request: Request) -> dict:
         check_in_aoi(c.lat, c.lon, f"crew {c.id}")
     if req.target_level not in sim.products.contours_xy:
         raise ApiError(422, "unknown_level", f"no contour at level {req.target_level}")
-    origins = req.collector_origins
-    if origins is None:
-        origins_p = [Place(**o) for o in load_params()["scenario"]["collector_origins"]]
-    else:
-        origins_p = [Place(lon=o.lon, lat=o.lat, name=o.name) for o in origins]
-    if not origins_p:
-        raise ApiError(422, "no_collector_origins", "collector_origins must not be empty")
-    for origin in origins_p:
-        check_in_lithuania(origin.lat, origin.lon, f"collector origin {origin.name}")
     crews = [Place(lon=c.lon, lat=c.lat, id=c.id) for c in req.crews]
     routing, lc = get_routing_service(), get_landcover_service()
     routing = routing.for_request()
@@ -61,7 +51,7 @@ def plan(req: PlanRequest, request: Request) -> dict:
                 "Forecast staging unavailable without ready OSM routing; using stations"
             ]
     body = planner.plan(
-        sim.products, req.target_level, crews, origins_p, req.n_checkpoints, routing, lc
+        sim.products, req.target_level, crews, req.n_checkpoints, routing, lc
     )
     if req.compare_staging:
         staged = crews
@@ -74,7 +64,7 @@ def plan(req: PlanRequest, request: Request) -> dict:
         stations = [Place(lon=c.lon, lat=c.lat, id=c.id) for c in req.crews]
         other = planner.plan(sim.products, req.target_level,
                              stations if staging_mode == "forecast" else staged,
-                             origins_p, req.n_checkpoints, routing, lc) if stage_stats else body
+                             req.n_checkpoints, routing, lc) if stage_stats else body
         forecast_plan = body if staging_mode == "forecast" else other
         station_plan = other if staging_mode == "forecast" else body
         def comparison(plan_body, coverage):
@@ -82,7 +72,7 @@ def plan(req: PlanRequest, request: Request) -> dict:
                              if f["properties"]["role"] == "to_cargo"), None)
             return {"cargo_eta_min": plan_body["kpi"]["crew_eta_min"],
                     "cargo_crew_id": cargo_id,
-                    "margin_or_window_note": plan_body["kpi"]["margin_min"],
+                    "margin_or_window_note": None,
                     "coverage_reach": coverage}
         body["staging_comparison"] = {
             "stations": comparison(station_plan, stage_stats["coverage_reach_stations"] if stage_stats else None),

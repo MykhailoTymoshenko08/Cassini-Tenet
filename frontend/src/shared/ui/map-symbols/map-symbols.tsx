@@ -96,46 +96,28 @@ export function CrewSymbol({ label, lead = false, side = "start" }: { label: str
   );
 }
 
-export function CollectorSymbol({ label }: { label: string }) {
-  return (
-    <Pin label={label}>
-      <path d="M0,-13 L13,0 L0,13 L-13,0 Z" fill={HOSTILE} fillOpacity={0.22} stroke={HOSTILE} strokeWidth={2} />
-      <circle cx={-5} cy={18} r={2.2} fill="none" stroke={HOSTILE} strokeWidth={1.4} />
-      <circle cx={5} cy={18} r={2.2} fill="none" stroke={HOSTILE} strokeWidth={1.4} />
-      <Label x={20} y={5} fill={HOSTILE_SOFT}>
-        {label}
-      </Label>
-    </Pin>
-  );
-}
-
-/** Pin whose tip sits on the anchor. `late`: no crew can get there before the collectors (greyed, dashed). */
+/** Road-access checkpoint pin. */
 export function CheckpointSymbol({
   rank,
   label,
   side = "start",
-  late = false,
 }: {
   rank: number;
   label: string;
   side?: Side;
-  late?: boolean;
 }) {
-  const stroke = late ? MUTED : FRIENDLY;
-  const ink = late ? MUTED : FRIENDLY_SOFT;
   return (
-    <Pin label={late ? `${label}, no crew in time` : label}>
+    <Pin label={label}>
       <path
         d="M0,0 L-9,-15 A11 11 0 1 1 9,-15 Z"
         fill={BG}
-        stroke={stroke}
+        stroke={FRIENDLY}
         strokeWidth={2.2}
-        strokeDasharray={late ? "3 2" : undefined}
       />
-      <text x={0} y={-18} textAnchor="middle" fontFamily={MONO} fontWeight={500} fontSize={12} fill={ink}>
+      <text x={0} y={-18} textAnchor="middle" fontFamily={MONO} fontWeight={500} fontSize={12} fill={FRIENDLY_SOFT}>
         {rank}
       </text>
-      <Label x={16} y={-14} side={side} fill={ink} mono size={12}>
+      <Label x={16} y={-14} side={side} fill={FRIENDLY_SOFT} mono size={12}>
         {label}
       </Label>
     </Pin>

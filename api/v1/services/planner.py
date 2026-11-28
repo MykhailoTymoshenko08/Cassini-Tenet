@@ -7,7 +7,6 @@ whatever the configured services return.
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
 from datetime import date
 
 import numpy as np
@@ -89,55 +88,6 @@ def _assign(crews: list[Place], cargo_routes: list, cps: list, routing: RoutingS
     return [out[i] for i in sorted(out)]
 
 
-def _feasibility(cp, assigned, origins: list[Place], routing: RoutingService):
-    """Mark each checkpoint feasible if its crew beats the fastest collector to it.
-
-    Collector ETA to a point = fastest collector origin, no dispatch delay. An infeasible
-    checkpoint is moved to the first of routing.alternatives() (further along the collector
-    paths, so they arrive later) that the same crew reaches in time; coverage and leak are
-    then re-evaluated on the final set. Checkpoints without a crew are infeasible.
-    """
-    coll_cache: dict[tuple[float, float], float] = {}
-
-    def collector_eta(c) -> float:
-        key = (round(c.lon, 6), round(c.lat, 6))
-        if key not in coll_cache:
-            dest = RouteTarget(lon=c.lon, lat=c.lat, access_type="road")
-            coll_cache[key] = min(routing.route(o, dest, dispatch=False).eta_min for o in origins)
-        return coll_cache[key]
-
-    cps = {c.rank: replace(c, feasible=False) for c in cp.checkpoints}  # never mutate cache
-    moved = False
-    out = []
-    for crew, route, role, rank in assigned:
-        if role != "to_checkpoint":
-            out.append((crew, route, role, rank))
-            continue
-        c = cps[rank]
-        if route.eta_min < collector_eta(c):
-            cps[rank] = replace(c, feasible=True)
-        elif not c.feasible:
-            alts = getattr(routing, "alternatives", lambda *a, **k: [])(cp, c)
-            if hasattr(routing, "first_feasible"):  # backend evaluates all alternatives at once
-                hit = routing.first_feasible(crew, alts, origins)
-                if hit:
-                    cps[rank], route, moved = replace(hit[0], feasible=True), hit[1], True
-            else:
-                for alt in alts:
-                    dest = RouteTarget(lon=alt.lon, lat=alt.lat, access_type="road")
-                    r2 = routing.route(crew, dest)
-                    if r2.eta_min < collector_eta(alt):
-                        cps[rank], route, moved = replace(alt, feasible=True), r2, True
-                        break
-        out.append((crew, route, role, rank))
-    final = [cps[c.rank] for c in cp.checkpoints]
-    if moved and hasattr(routing, "reevaluate"):
-        cp = routing.reevaluate(cp, final)
-    else:
-        cp = replace(cp, checkpoints=final)
-    return cp, out
-
-
 def warm_up() -> None:
     """One internal /plan on the first demo night: loads caches so the first request is fast."""
     try:
@@ -153,8 +103,7 @@ def warm_up() -> None:
         seed = adapter.default_seed("simulate", night.isoformat())
         res = adapter.simulate(night, 200, seed, {})
         crews = [Place(lon=c["lon"], lat=c["lat"], id=c["id"]) for c in p["scenario"]["crews"]]
-        origins = [Place(**o) for o in p["scenario"]["collector_origins"]]
-        plan(build_products(res), 0.8, crews, origins, 3, get_routing_service(),
+        plan(build_products(res), 0.8, crews, 3, get_routing_service(),
              get_landcover_service())  # fmt: skip
         log.info("planner warm-up done")
     except Exception:
@@ -162,16 +111,14 @@ def warm_up() -> None:
 
 
 def plan(
-    pr: Products, level: float, crews: list[Place], origins: list[Place], k: int,
+    pr: Products, level: float, crews: list[Place], k: int,
     routing: RoutingService, lc: LandCoverService,
 ) -> dict:  # fmt: skip
     t = select_target(pr, level, crews, lc)
     target = RouteTarget(lon=t["lon"], lat=t["lat"], access_type=t["access_type"])
     cargo_routes = [routing.route(c, target) for c in crews]
-    coll = [routing.route(o, target, dispatch=False) for o in origins]
-    collector_eta = round(min(r.eta_min for r in coll), 1)
     staffed_k = min(k, max(0, len(crews) - 1))
-    cp = routing.checkpoints(pr.contours_ll[level], origins, staffed_k, density=sectors(pr))
+    cp = routing.checkpoints(pr.contours_ll[level], [], staffed_k, density=sectors(pr))
     if len(crews) > 1 and not cp.checkpoints:
         raise ApiError(
             422,
@@ -179,7 +126,6 @@ def plan(
             "No admissible checkpoint exists for the remaining crews",
         )
     assigned = _assign(crews, cargo_routes, cp.checkpoints, routing)
-    cp, assigned = _feasibility(cp, assigned, origins, routing)
     road_access = next((r.access_type for r in cargo_routes if r.access_type), None)
     if road_access:  # the road network knows better than land cover
         t["access_type"] = road_access
@@ -224,11 +170,11 @@ def plan(
     ]  # fmt: skip
     return {
         "_routing_mock": cp.source == "mock" or any(
-            r.source == "mock" for r in [*cargo_routes, *coll, *(r for _, r, _, _ in assigned)]
+            r.source == "mock" for r in [*cargo_routes, *(r for _, r, _, _ in assigned)]
         ),
         "_warnings": (["OSM computation used a request-local mock fallback"]
                       if routing.name == "osm" and (cp.source == "mock" or
-                          any(r.source == "mock" for r in [*cargo_routes, *coll])) else []),
+                          any(r.source == "mock" for r in cargo_routes)) else []),
         "target": {
             "type": "Feature", "id": "target",
             "geometry": {"type": "Point", "coordinates": geo.point_coords(t["lon"], t["lat"])},
@@ -237,20 +183,20 @@ def plan(
         "routes": {"type": "FeatureCollection", "features": route_feats},
         "route_segments": {"type": "FeatureCollection", "features": seg_feats},
         "checkpoints": {"type": "FeatureCollection", "features": cp_feats},
-        "collector_eta_min": collector_eta,
+        "collector_eta_min": None,
         "kpi": {
             "sealed": cp.sealed,
             "checkpoints_needed_to_seal": cp.checkpoints_needed_to_seal,
             "staffed_checkpoints": len({(c.lon, c.lat) for c in cp.checkpoints}),
             "leak_share_strict": cp.leak_share,
             "crew_eta_min": crew_eta,
-            "collector_eta_min": collector_eta,
-            "margin_min": round(collector_eta - crew_eta, 1),
+            "collector_eta_min": None,
+            "margin_min": None,
             "checkpoints_coverage": cp.coverage,
             "checkpoints_leak_share": cp.leak_share,
             "leak_share_fast": cp.leak_share_fast,
             "median_detour_added_min": cp.median_detour_added_min,
-            "feasible_checkpoints": sum(bool(c.feasible) for c in cp.checkpoints),
+            "feasible_checkpoints": None,
         },
     }  # fmt: skip
 

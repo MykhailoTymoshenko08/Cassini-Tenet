@@ -2,7 +2,7 @@ import { Layer, Marker, Source } from "react-map-gl/maplibre";
 import type { PlanResponse } from "@/shared/api";
 import { squarePolygon } from "@/shared/lib/geo";
 import { CheckpointSymbol, TargetLabel } from "@/shared/ui";
-import { TARGET_SECTOR_KM, marginNote } from "../lib/plan";
+import { TARGET_SECTOR_KM } from "../lib/plan";
 
 const FRIENDLY = "#4C8DFF";
 
@@ -53,14 +53,13 @@ export function PlanLayers({ plan }: { plan: PlanResponse }) {
       </Source>
 
       <Marker longitude={lon} latitude={lat} anchor="center">
-        <TargetLabel title={`Sector 1 · p ${plan.target.properties.p.toFixed(2)}`} note={marginNote(plan.kpi.margin_min)} />
+        <TargetLabel title={`Sector 1 · p ${plan.target.properties.p.toFixed(2)}`} note={`Crew ETA ${Math.round(plan.kpi.crew_eta_min)} min`} />
       </Marker>
       {plan.checkpoints.features.map((c) => (
         <Marker key={c.id} longitude={c.geometry.coordinates[0]} latitude={c.geometry.coordinates[1]} anchor="center">
           <CheckpointSymbol
             rank={c.properties.rank}
-            label={`CKP ${c.properties.rank} · ${Math.round(c.properties.covers_share * 100)}%${c.properties.feasible === false ? " · late" : ""}`}
-            late={c.properties.feasible === false}
+            label={`CKP ${c.properties.rank} · ${Math.round(c.properties.covers_share * 100)}%`}
           />
         </Marker>
       ))}

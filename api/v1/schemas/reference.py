@@ -83,7 +83,7 @@ class ScenarioDefaults(BaseModel):
 class Scenarios(BaseModel):
     nights: list[ScenarioNight]
     crews: list[ScenarioCrew] = Field(description="Synthetic crews, pass to /plan")
-    collector_origins: list[NamedPlace]
+    collector_origins: list[NamedPlace] = Field(default_factory=list, description="Deprecated; always empty")
     airport: Airport
     bounds: Bounds = Field(description="Area of interest; use for map fitBounds")
     defaults: ScenarioDefaults

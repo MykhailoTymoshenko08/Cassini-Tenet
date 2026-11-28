@@ -35,7 +35,7 @@ class PlanRequest(BaseModel):
     simulation_id: str = Field(description="From /simulate or /assimilate")
     crews: Annotated[list[Crew], Field(min_length=1, max_length=50)]
     collector_origins: list[NamedPlace] | None = Field(
-        None, description="Default: scenario collector origins"
+        None, description="Deprecated; ignored. Planning does not predict collector positions"
     )
     n_checkpoints: int = Field(3, ge=1, le=10)
     target_level: Literal[0.5, 0.8, 0.95] = Field(0.8, description="Contour to plan on")
@@ -90,13 +90,13 @@ class RouteSegmentCollection(FeatureCollection[LineString, RouteSegmentProps]):
 
 class CheckpointProps(BaseModel):
     rank: int = Field(description="Greedy pick order: 1 = largest added coverage")
-    covers_share: Share = Field(description="Share of likely collector routes through this point")
+    covers_share: Share = Field(description="Share of generic road approaches through this point")
     road_name: str
     road_class: RoadClass
     method: Literal["route_hitting", "min_cut"] | None = Field(
         None,
         description="How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy "
-        "coverage of likely collector routes; min_cut = exact minimum node cut around a "
+        "coverage of generic road approaches; min_cut = exact minimum node cut around a "
         "small zone. null for the mock.",
     )
     ring_km: float | None = Field(
@@ -106,8 +106,7 @@ class CheckpointProps(BaseModel):
     )
     feasible: bool | None = Field(
         None,
-        description="A crew is assigned and gets there before the fastest collector could "
-        "pass (crew ETA < collector ETA to this point). false = no crew or too late",
+        description="Deprecated; null because collector arrival times are not predicted",
     )
 
 
@@ -127,28 +126,28 @@ class PlanKpi(BaseModel):
     staffed_checkpoints: int | None = Field(None, ge=0, description="Distinct occupied roadblocks")
     leak_share_strict: Share | None = Field(None, description="Alias of checkpoints_leak_share")
     crew_eta_min: float = Field(description="ETA of the assigned crew")
-    collector_eta_min: float = Field(description="Fastest collector ETA to the target")
-    margin_min: float = Field(description="collector_eta_min - crew_eta_min; > 0 = crew is first")
+    collector_eta_min: float | None = Field(None, description="Deprecated; always null")
+    margin_min: float | None = Field(None, description="Deprecated; always null")
     checkpoints_coverage: Share = Field(
-        description="Share of collector routes through at least one checkpoint"
+        description="Share of generic road approaches through at least one checkpoint"
     )
     checkpoints_leak_share: Share | None = Field(
         None,
-        description="Share of collector route weight that still reaches the zone when the "
-        "checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock",
+        description="Share of generic road approach weight that still reaches the zone when the "
+        "checkpoint nodes are removed; 0 = complete cut. null for the mock",
     )
     leak_share_fast: Share | None = Field(
         None,
-        description="Like checkpoints_leak_share, but only collectors whose re-route adds less "
+        description="Like checkpoints_leak_share, but only road approaches whose re-route adds less "
         "than routing.leak_detour_min (10) minutes. null for the mock",
     )
     feasible_checkpoints: int | None = Field(
-        None, ge=0, description="Number of checkpoints with feasible = true"
+        None, ge=0, description="Deprecated; always null"
     )
     median_detour_added_min: float | None = Field(
         None,
         ge=0,
-        description="Weighted median of the minutes a leaking collector's re-route adds; "
+        description="Weighted median of the minutes a leaking road approach's re-route adds; "
         "null for the mock or when nothing leaks",
     )
 
@@ -173,7 +172,7 @@ class StagingCollection(FeatureCollection[Point, StagingProps]):
 class StagingComparisonMode(BaseModel):
     cargo_eta_min: float
     cargo_crew_id: str | None = None
-    margin_or_window_note: float
+    margin_or_window_note: float | str | None = None
     coverage_reach: Share | None = None
 
 
@@ -197,6 +196,6 @@ class PlanResponse(BaseModel):
     checkpoints: CheckpointCollection = Field(
         description="Up to n_checkpoints points (fewer when the road network needs fewer)"
     )
-    collector_eta_min: float
+    collector_eta_min: float | None = None
     kpi: PlanKpi
     meta: Meta

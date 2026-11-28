@@ -1,7 +1,7 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { useState } from "react";
 import { accessText, checkpointOf, leakSummary, PlanLayers, sortedRoutes } from "@/entities/plan";
-import { CollectorMarkers, CrewMarkers } from "@/entities/scenario";
+import { CrewMarkers } from "@/entities/scenario";
 import { useSession } from "@/entities/session";
 import { contoursBBox, dominantLandcover, ZoneLayers, ZoneLegend } from "@/entities/simulation";
 import {
@@ -45,15 +45,14 @@ function legs(route: RouteProps): string {
 
 function ordersText(plan: PlanResponse, scenarios: Scenarios, a: AssimilationResponse): string {
   const lines = sortedRoutes(plan).map((r) => {
-    const late = checkpointOf(plan, r)?.properties.feasible === false ? " (arrives after the collectors)" : "";
-    return `${crewName(scenarios, r.crew_id)} → ${destination(r, plan)}: ${legs(r)}, ETA ${Math.round(r.eta_min)} min${late}`;
+    return `${crewName(scenarios, r.crew_id)} → ${destination(r, plan)}: ${legs(r)}, ETA ${Math.round(r.eta_min)} min`;
   });
   const [lon, lat] = plan.target.geometry.coordinates;
   return [
     `TENET orders · radar contact ${formatShortDateTime(new Date(a.observation.time))} (synthetic: ${a.observation.synthetic})`,
     `Target sector 1: ${lat.toFixed(4)} N ${lon.toFixed(4)} E, p ${plan.target.properties.p.toFixed(2)}`,
     ...lines,
-    `Fastest collector: ${Math.round(plan.collector_eta_min)} min.`,
+    `${plan.checkpoints.features.length} road-access checkpoints assigned.`,
   ].join("\n");
 }
 
@@ -85,9 +84,8 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
       <PanelSection title="Orders">
         <ul className={styles.orders}>
           {routesSorted.map((r) => {
-            const late = checkpointOf(plan, r)?.properties.feasible === false;
             return (
-              <li key={r.crew_id} className={late ? `${styles.order} ${styles.orderLate}` : styles.order}>
+              <li key={r.crew_id} className={styles.order}>
                 <CrewIcon lead={r.is_assigned} />
                 <div className={styles.orderText}>
                   <span className={styles.orderTitle}>
@@ -95,7 +93,6 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
                   </span>
                   <span className={styles.mono}>
                     {legs(r)}
-                    {late && " · arrives after the collectors"}
                   </span>
                 </div>
                 <span className={styles.eta}>{formatMinutes(r.eta_min)}</span>
@@ -105,8 +102,7 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
         </ul>
         <Muted size={12}>
           ETAs include {Math.round(dispatch)} min to dispatch. {nCheckpoints} checkpoints cover{" "}
-          {Math.round(kpi.checkpoints_coverage * 100)}% of likely collector routes; the fastest collector needs{" "}
-          {Math.round(plan.collector_eta_min)} min.
+          {Math.round(kpi.checkpoints_coverage * 100)}% of sampled road approaches cross an assigned checkpoint.
         </Muted>
       </PanelSection>
 
@@ -118,15 +114,6 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
               : `${kpi.staffed_checkpoints ?? nCheckpoints} of ${kpi.checkpoints_needed_to_seal} road entries staffed: the zone is not sealed.`}
           </Muted>
         )}
-        {kpi.feasible_checkpoints != null && (
-          <Muted size={14}>
-            {kpi.feasible_checkpoints === nCheckpoints
-              ? `Crews reach all ${nCheckpoints} checkpoints before the collectors.`
-              : kpi.feasible_checkpoints === 0
-                ? `No crew reaches a checkpoint before the collectors could pass it.`
-                : `Crews reach ${kpi.feasible_checkpoints} of ${nCheckpoints} checkpoints before the collectors.`}
-          </Muted>
-        )}
         {leak ? (
           <>
             <span className={styles.leadText}>{leak.lead}</span>
@@ -134,12 +121,6 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
           </>
         ) : (
           <Muted size={12}>The leak test needs the real road network; this server runs on demo routing.</Muted>
-        )}
-        {kpi.margin_min < 0 && (
-          <p role="alert" className={styles.warning}>
-            The fastest collector can be there {Math.abs(Math.round(kpi.margin_min))} min before the crew. Close the
-            checkpoints first.
-          </p>
         )}
       </PanelSection>
       <Button variant="friendly" onClick={() => void copy(ordersText(plan, scenarios, assimilation))}>
@@ -242,7 +223,6 @@ export function InterceptPage() {
       {current && <ZoneLayers id="narrowed" data={current} show={{ heat: true, contours: true, particles: true }} visible={after} />}
       {after && currentPlan && <PlanLayers plan={currentPlan} />}
       {s && <CrewMarkers crews={s.crews} labels={crewLabels} leadId={after ? assigned : null} />}
-      {after && currentPlan && s && <CollectorMarkers origins={s.collector_origins} />}
       {contact && <ContactMarker lat={contact.lat} lon={contact.lon} sigmaKm={contact.sigma_km} />}
       <MapOverlay corner="top-left">
         <Segmented<View>

@@ -6,7 +6,7 @@ route/checkpoint plan carries its own provenance. Invalid border inputs or unsaf
 geometry produce shared 422 errors rather than unsafe mock substitution.
 
 Shortest paths use scipy.sparse.csgraph.dijkstra on CSR travel-time matrices.
-Reverse target searches are cached for crew and collector ETAs. Forecast staging
+Reverse target searches support crew ETAs. Forecast staging
 uses original pre-assimilation particles and a greedy discrete road p-median.
 
 Checkpoint candidates share exact original-contour distance, LT, urban-buffer and
@@ -24,7 +24,7 @@ import logging
 import pickle
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
 from typing import Literal
@@ -380,7 +380,6 @@ class OsmRoutingService:
         self._mock = MockRoutingService()
         self._cp_cache: OrderedDict[str, CheckpointPlan] = OrderedDict()
         self._cut_cache: OrderedDict[tuple, tuple] = OrderedDict()
-        self._coll_cache: OrderedDict[tuple, np.ndarray] = OrderedDict()  # collector minutes
         self._staging_cache: OrderedDict[str, tuple] = OrderedDict()
 
     # --- loading --------------------------------------------------------------------------
@@ -420,7 +419,6 @@ class OsmRoutingService:
         cfg = load_params()
         places = [
             *cfg["scenario"]["crews"],
-            *cfg["scenario"]["collector_origins"],
             *cfg["scenario"].get("demo_observations", {}).values(),
         ]
         for place in places:
@@ -450,8 +448,7 @@ class OsmRoutingService:
             products.append(
                 build_products(trajectories.assimilate(prior, Observation(**observation)))
             )
-        origins = [Place(**o) for o in cfg["scenario"]["collector_origins"]]
-        self._collector_minutes(graph, origins)  # crew feasibility reads it on every /plan
+        origins = []
         cover = get_landcover_service()
         for product in products:
             density = sectors(product)
@@ -699,11 +696,8 @@ class OsmRoutingService:
         targets = inside[pick].tolist()
         p_t = w[pick] / w[pick].sum()
 
-        towns = [self._town_node(rg, zone_buf, near_d, o, cc) for o in origins]
-        towns = list(dict.fromkeys(t for t in towns if t is not None))
-        ring = self._ring_nodes(rg, zone_buf, near_d, cc)
-        o_nodes = towns + [i for i in ring if i not in towns]
-        o_w = [cc["weight_town"]] * len(towns) + [cc["weight_ring"]] * (len(o_nodes) - len(towns))
+        o_nodes = self._ring_nodes(rg, zone_buf, near_d, cc)
+        o_w = [cc["weight_ring"]] * len(o_nodes)
 
         # bound the forward runs: one multi-source reverse run gives each origin's time to the zone
         to_zone = dijkstra(rg.rcsr, indices=targets, min_only=True, limit=cutoff)
@@ -723,28 +717,6 @@ class OsmRoutingService:
                 out.seconds.append(float(D[t]))
                 out.nodes.append(rg.path_from_source(s, t, P))
         return out
-
-    @staticmethod
-    def _town_node(rg, zone_buf, near_d, o: Place, cc) -> int | None:
-        """Snapped collector origin, moved out to >= origin_min_km from the zone if closer.
-
-        A town next to the zone would make every path start inside the checkpoint band; we
-        use the tertiary+ road node 10-13 km out in the town's direction instead.
-        """
-        i, _ = rg.snap(o.lon, o.lat)
-        min_m = cc["origin_min_km"] * 1000
-        if near_d[i] >= min_m:
-            return i
-        cand = np.nonzero(
-            (near_d >= min_m) & (near_d <= min_m + 3000) & (rg.node_rank >= RANK["tertiary"])
-        )[0]
-        if cand.size == 0:
-            return None
-        c = zone_buf.centroid
-        want = np.degrees(np.arctan2(rg.x[i] - c.x, rg.y[i] - c.y))
-        got = np.degrees(np.arctan2(rg.x[cand] - c.x, rg.y[cand] - c.y))
-        diff = np.abs((got - want + 180) % 360 - 180)
-        return int(cand[np.argmin(diff)])
 
     @staticmethod
     def _ring_nodes(rg, zone_buf, near_d, cc) -> list[int]:
@@ -922,7 +894,7 @@ class OsmRoutingService:
 
     @staticmethod
     def _leak(rg, removed: list[int], paths: _Paths, cutoff) -> dict:
-        """Leak test: remove the checkpoint nodes, let collectors re-route.
+        """Leak test: remove the checkpoint nodes, then re-route sampled road approaches.
 
         leak_share: share of path weight that still reaches its target (strict);
         leak_share_fast: only re-routes adding < routing.leak_detour_min minutes;
@@ -962,100 +934,4 @@ class OsmRoutingService:
             lon=float(rg.lon[node]), lat=float(rg.lat[node]), rank=rank,
             covers_share=round(share, 4), road_name=name,
             road_class=SCHEMA_CLASS.get(hwy, "unclassified"), method=method,
-        )  # fmt: skip
-
-    # --- crew feasibility support -----------------------------------------------------------
-
-    def alternatives(self, plan: CheckpointPlan, checkpoint: Checkpoint, n: int = 8) -> list:
-        """Replacement points for a checkpoint a crew cannot reach in time.
-
-        Nodes further along the collector paths through it, toward the zone (collectors pass
-        them later), that pass the shared placement filter. Heaviest paths first.
-        """
-        ctx = plan.context
-        if not ctx:
-            return []
-        rg, paths, near_d = ctx["rg"], ctx["paths"], ctx["near_d"]
-        allowed = self._candidate_mask(rg, near_d, ctx.get("max_km", self._max_dist_km()))
-        node, _ = rg.snap(checkpoint.lon, checkpoint.lat)
-        seen: list[int] = []
-        for pi in np.argsort(-np.asarray(paths.weights), kind="stable"):
-            nodes = paths.nodes[pi]
-            if node not in nodes:
-                continue
-            for j in nodes[nodes.index(node) + 1 :]:
-                if near_d[j] == 0:
-                    break
-                if allowed[j] and j not in seen:
-                    seen.append(j)
-            if len(seen) >= n:
-                break
-        out = []
-        for j in seen[:n]:
-            alt = self._checkpoint(rg, j, checkpoint.rank, 0.0, checkpoint.method)
-            alt.ring_km = checkpoint.ring_km
-            out.append(alt)
-        return out
-
-    @staticmethod
-    def _minutes_from(rg: RoadGraph, place) -> np.ndarray:
-        """Drive minutes from a place to every node (off-graph gap at approach_kmh)."""
-        cfg = load_params()["routing"]
-        i, d = rg.snap(place.lon, place.lat)
-        off = (d / 1000) / cfg["approach_kmh"] * 60 if d > 20 else 0.0
-        return dijkstra(rg.csr, indices=i, limit=cfg["dijkstra_cutoff_min"] * 60) / 60 + off
-
-    def _collector_minutes(self, rg: RoadGraph, origins: list[Place]) -> np.ndarray:
-        key = tuple((round(o.lon, 6), round(o.lat, 6)) for o in origins)
-        with self._lock:
-            cached = self._coll_cache.get(key)
-        if cached is not None:
-            return cached
-        minutes = np.min([self._minutes_from(rg, o) for o in origins], axis=0)
-        with self._lock:
-            self._coll_cache[key] = minutes
-            while len(self._coll_cache) > 4:
-                self._coll_cache.popitem(last=False)
-        return minutes
-
-    def first_feasible(self, crew: Place, alts: list, origins: list[Place]):
-        """First alternative the crew reaches before the fastest collector: (alt, Route) or None.
-
-        One forward Dijkstra from the crew and one per collector origin (cached) evaluate all
-        alternatives at once.
-        """
-        rg = self.ready_graph()
-        if rg is None or not alts:
-            return None
-        dispatch = float(load_params()["interception"]["dispatch_delay_min"])
-        crew_min = self._minutes_from(rg, crew) + dispatch
-        coll_min = self._collector_minutes(rg, origins)
-        for alt in alts:
-            j, _ = rg.snap(alt.lon, alt.lat)
-            if np.isfinite(crew_min[j]) and crew_min[j] < coll_min[j]:
-                return alt, self.route(crew, RouteTarget(lon=alt.lon, lat=alt.lat))
-        return None
-
-    def reevaluate(self, plan: CheckpointPlan, checkpoints: list) -> CheckpointPlan:
-        """Coverage, marginal shares, leak and seal for a modified (final, staffed) set."""
-        ctx = plan.context
-        if not ctx:
-            return self._mock.reevaluate(plan, checkpoints)
-        rg, paths = ctx["rg"], ctx["paths"]
-        nodes = [rg.snap(c.lon, c.lat)[0] for c in checkpoints]
-        wts = np.asarray(paths.weights)
-        through = {i: {pi for pi, ns in enumerate(paths.nodes) if i in ns} for i in set(nodes)}
-        covered: set[int] = set()
-        final = []
-        for c, i in zip(checkpoints, nodes):
-            gain = wts[list(through[i] - covered)].sum() / paths.total if through[i] else 0.0
-            covered |= through[i]
-            final.append(replace(c, covers_share=round(float(gain), 4)))
-        coverage = round(float(wts[list(covered)].sum() / paths.total), 4) if covered else 0.0
-        leak = self._leak(rg, sorted(set(nodes)), paths, ctx["cutoff"])
-        needed = ctx.get("needed")
-        sealed = needed is not None and len(set(nodes)) >= needed and leak["leak_share"] == 0
-        return CheckpointPlan(
-            final, coverage, **leak, sealed=sealed, checkpoints_needed_to_seal=needed,
-            cut_sizes_by_ring=plan.cut_sizes_by_ring, source="osm", context=ctx,
         )  # fmt: skip

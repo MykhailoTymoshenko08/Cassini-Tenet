@@ -7,8 +7,8 @@
  *  - a-zone      landing / launch zones 50 / 80 / 95%: grow in (or shrink in, after a contact)
  *  - a-particle  simulated balloons (one merged path per map): fade in
  *  - a-draw      solid routes and back-trajectories: drawn along their length
- *  - a-march     dashed routes (collectors, walk leg): dashes keep moving
- *  - a-pop       crews, checkpoints, collectors, contact, target, find, hotspots
+ *  - a-march     dashed routes and walk leg: dashes keep moving
+ *  - a-pop       crews, checkpoints, contact, target, find, hotspots
  *  - a-ping      a ring sent out from the radar contact, on repeat
  *  - a-breathe   the target sector and launch hotspots pulse gently
  *  - a-spin      the airport buffer's dashes turn slowly
@@ -81,17 +81,16 @@ export function prepareMapAnimation(host: HTMLElement, motion: MapMotion) {
     }
   }
 
-  // Markers: groups holding a crew frame, a checkpoint pin, a collector or the radar contact.
+  // Markers: groups holding a crew frame, a checkpoint pin or the radar contact.
   let marker = 0;
   const markerBase = motion === "orders" ? 1.5 : 0.8;
   for (const g of top) {
     if (g.tagName !== "g") continue;
     const isCrew = g.querySelector(':scope > rect[width="30"]');
     const isCheckpoint = g.querySelector(`:scope > path[fill="${PAPER}"][stroke="${BLUE}"]`);
-    const isCollector = g.querySelector(':scope > circle[r="2.2"]');
     const contact = g.querySelector(':scope > circle[r="29"]');
     const airport = g.querySelector(':scope > circle[r="82"]');
-    if (isCrew || isCheckpoint || isCollector) {
+    if (isCrew || isCheckpoint) {
       tag(g, "a-pop", { "--d": `${markerBase + marker * 0.12}s` });
       marker += 1;
     } else if (contact) {

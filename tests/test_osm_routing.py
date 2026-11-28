@@ -70,7 +70,7 @@ def synthetic_graph() -> nx.MultiDiGraph:
 
 
 ZONE = box(25.0575, 54.4975, 25.0825, 54.5225)  # the right grid, lon/lat
-ORIGINS = [Place(24.90, 54.50, name="West"), Place(24.90, 54.52, name="North-west")]
+ORIGINS = []
 
 
 @pytest.fixture(scope="module")
@@ -85,9 +85,10 @@ def svc(G):
 
 @pytest.fixture(autouse=True)
 def small_world(monkeypatch, request):
-    """The synthetic graph is ~10 km wide: let origins sit closer than the real 10 km rule."""
+    """The synthetic graph is ~10 km wide: sample road approaches within that span."""
     if "integration" not in request.node.name:
         monkeypatch.setitem(load_params()["routing"]["checkpoints"], "origin_min_km", 0)
+        monkeypatch.setitem(load_params()["routing"]["checkpoints"], "ring_km", [4, 10])
         # synthetic graphs carry their own `urban` node flags
         monkeypatch.setitem(load_params()["routing"], "urban_source", "osm")
 
@@ -110,8 +111,8 @@ def test_eta_is_dispatch_drive_walk(svc):
     r = svc.route(Place(24.95, 54.51), RouteTarget(25.07, 54.5127))
     assert r.dispatch_min == load_params()["interception"]["dispatch_delay_min"]
     assert r.eta_min == pytest.approx(r.dispatch_min + r.drive_min + r.walk_min)
-    coll = svc.route(Place(24.95, 54.51), RouteTarget(25.07, 54.5127), dispatch=False)
-    assert coll.dispatch_min == 0 and coll.drive_min == r.drive_min
+    immediate = svc.route(Place(24.95, 54.51), RouteTarget(25.07, 54.5127), dispatch=False)
+    assert immediate.dispatch_min == 0 and immediate.drive_min == r.drive_min
 
 
 def test_reverse_dijkstra_matches_forward(svc, G):
@@ -153,7 +154,7 @@ def test_min_cut_finds_single_bridge(svc):
 
 
 def test_leak_share_with_second_road(G):
-    """Two roads into the zone: one checkpoint leaks (collectors re-route), two cut it."""
+    """Two roads into the zone: one checkpoint leaks, two cut it."""
     H = G.copy()
     _road(H, 10_000 + 12 * 100 + 4, 50_000 + 4, "tertiary", "Back road")  # NW -> zone, ~2.6 km
     svc = OsmRoutingService(graph=RoadGraph(H))
@@ -161,7 +162,7 @@ def test_leak_share_with_second_road(G):
     assert one.checkpoints[0].method == "min_cut", "only the staffed subset of the 2-node cut"
     assert one.checkpoints_needed_to_seal == 2 and one.sealed is False
     assert one.coverage <= 1
-    assert one.leak_share == 1.0, "every collector re-routes over the other road"
+    assert one.leak_share == 1.0, "every sampled approach re-routes over the other road"
     assert one.leak_share_fast == 1.0, "the back road adds only a few minutes"
     assert 0 <= one.median_detour_added_min < 10
     two = svc.checkpoints(ZONE, ORIGINS, k=2)
@@ -181,20 +182,6 @@ def test_urban_nodes_are_not_candidates(G, monkeypatch):
     assert (cp.lon, cp.lat) == (25.055, 54.51), (
         "nearest eligible bridge node outside the original contour"
     )
-
-
-def test_origins_moved_out_to_min_distance(svc, monkeypatch):
-    from api.v1.services import geo
-
-    monkeypatch.setitem(load_params()["routing"]["checkpoints"], "origin_min_km", 5)
-    rg = svc.ensure_loaded()
-    zone_buf = geo.geom_to_metric(ZONE).buffer(300)
-    near = svc._dist_to_zone(rg, zone_buf, 32_000)
-    cc = load_params()["routing"]["checkpoints"]
-    far = svc._town_node(rg, zone_buf, near, Place(24.90, 54.51, name="far"), cc)
-    assert rg.lon[far] == 24.90, "already >= 5 km: unchanged"
-    near_town = svc._town_node(rg, zone_buf, near, Place(25.02, 54.51, name="near"), cc)
-    assert 5000 <= near[near_town] <= 8000 and rg.lon[near_town] < 25.0, "moved out westwards"
 
 
 def test_preferred_nodes(svc):
@@ -263,21 +250,10 @@ def test_slip_roads_are_not_checkpoints():
     assert (e.hwy, e.name, e.is_link) == ("primary", "Main road", False), "name from main road"
 
 
-def test_feasibility_with_crews(svc):
-    from api.v1.services.planner import _feasibility
-
-    plan = svc.checkpoints(ZONE, ORIGINS, k=1)
-    cp = plan.checkpoints[0]
-    dest = RouteTarget(cp.lon, cp.lat, "road")
-    near_crew = Place(25.07, 54.51, id="east")  # inside the zone, next to the bridge
-    late_crew = Place(24.90, 54.505, id="west")  # behind the collector origins
-    for crew, expect in ((near_crew, True), (late_crew, False)):
-        assigned = [(crew, svc.route(crew, dest), "to_checkpoint", cp.rank)]
-        out_plan, _ = _feasibility(plan, assigned, ORIGINS, svc)
-        assert out_plan.checkpoints[0].feasible is expect, crew.id
-    assert plan.checkpoints[0].feasible is None, "cached plan is not mutated"
-    unmanned, _ = _feasibility(plan, [], ORIGINS, svc)
-    assert unmanned.checkpoints[0].feasible is False, "no crew -> infeasible"
+def test_checkpoints_without_opponent_origins(svc):
+    plan = svc.checkpoints(ZONE, [], k=1)
+    assert plan.checkpoints
+    assert plan.checkpoints[0].feasible is None
 
 
 def test_missing_graph_falls_back_to_mock(tmp_path):
@@ -323,8 +299,8 @@ def test_plan_osm_integration(monkeypatch, capsys):
     assert p.checkpoints.features and all(
         f.properties.method in ("route_hitting", "min_cut") for f in p.checkpoints.features
     )
-    assert all(f.properties.feasible is not None for f in p.checkpoints.features)
-    assert p.kpi.checkpoints_leak_share is not None and p.kpi.feasible_checkpoints is not None
+    assert all(f.properties.feasible is None for f in p.checkpoints.features)
+    assert p.kpi.checkpoints_leak_share is not None and p.kpi.feasible_checkpoints is None
     assert sum(f.properties.role == "to_cargo" for f in p.routes.features) == 1
     assert first < 3.0, f"first /plan took {first:.2f} s"
 

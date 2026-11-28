@@ -215,3 +215,5 @@ Use a fresh output directory. The trajectory model and all demo inputs remain sy
 forecast staging uses the original prior and does not guarantee a win after a distant contact.
 
 The default six-crew demo fleet is synthetic: three VSAT crews near the border and three police patrols inland. `POST /api/v1/stage` places them before radar contact using the forecast; `/plan` uses those forecast positions by default. Send `staging: "stations"` for the base-position comparison.
+
+Planning does not predict collector positions or arrival times. Road-access checkpoints use zone geometry and surrounding roads; crew ETA is the operational timing measure. Legacy collector fields remain in the API as empty or null compatibility values.

@@ -1,6 +1,6 @@
 """numbers for the landing page, from the demo scenario (demo_cache) and ERA5 - nothing typed by hand.
 
-writes frontend/src/pages/landing/model/demo-numbers.json. the plan (crew vs collector) is computed
+writes frontend/src/pages/landing/model/demo-numbers.json. the crew plan is computed
 through the api with the cached model + real OSM routing when data/roads/demo_roads.pkl exists;
 otherwise plan is null and the landing leaves those numbers out.
 usage: uv run python model/scripts/export_landing_numbers.py
@@ -84,9 +84,9 @@ def plan_numbers(sim_req: dict, track: list[dict]) -> dict | None:
     k = p["kpi"]
     return {"routing": p["meta"]["source"] if p["meta"]["source"] == "mock" else "osm",
             "crew_eta_min": round(lead["eta_min"]), "crew_drive_min": round(lead["drive_min"]),
-            "crew_walk_min": round(lead["walk_min"]), "collector_eta_min": round(p["collector_eta_min"]),
-            "n_checkpoints": len(p["checkpoints"]["features"]), "feasible_checkpoints": k["feasible_checkpoints"],
-            "coverage": round(k["checkpoints_coverage"], 2), "target_level": d["target_level"]}
+            "crew_walk_min": round(lead["walk_min"]),
+            "n_checkpoints": len(p["checkpoints"]["features"]),
+            "target_level": d["target_level"]}
 
 
 def load_params():

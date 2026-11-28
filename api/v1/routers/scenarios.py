@@ -40,7 +40,7 @@ def scenarios(request: Request) -> dict:
     return {
         "nights": nights,
         "crews": [{**c, "synthetic": True} for c in sc["crews"]],
-        "collector_origins": sc["collector_origins"],
+        "collector_origins": [],
         "airport": {k: ap[k] for k in ("name", "lat", "lon", "buffer_km")},
         "bounds": p["aoi"],
         "defaults": {

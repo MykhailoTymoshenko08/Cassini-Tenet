@@ -109,7 +109,6 @@ interception:
   walk_last_leg:                     # [A]
     speed_kmh: 4
     max_km: 1
-  helper_time_min: [10, 45]          # [A] uniform, landing to pickup by the collector
   stations:                          # [A] PLACEHOLDER town centres, not real VSAT posts (synthetic)
     - {id: vilnius,      name: Vilnius,      lat: 54.687, lon: 25.280}
     - {id: salcininkai,  name: Šalčininkai,  lat: 54.309, lon: 25.383}
@@ -156,11 +155,10 @@ routing:
   checkpoints:
     zone_buffer_m: 300
     max_targets: 30
-    origin_min_km: 10                         # collector origins / ring nodes at least this far
+    origin_min_km: 10                         # sampled ring nodes at least this far
     ring_km: [15, 30]
     ring_nodes: 12
     path_margin_min: 15                       # per-origin path search: its time to the zone + this
-    weight_town: 3
     weight_ring: 1
     candidate_max_km: 3
     merge_m: 150
@@ -208,10 +206,6 @@ scenario:                 # SYNTHETIC demo inputs served by GET /api/v1/scenario
     "2025-10-04":         # Rūdninkai forest, ~1.4 km NW (downwind) of the demo contact, 40 min later
       {lat: 54.3760, lon: 25.1690, time: "2025-10-05T00:20:00+03:00", accuracy_m: 15,
        position_source: map_click, type: balloon, packs: 1500, notes: "Demo find (map click)"}
-  collector_origins:      # [A] where cargo collectors likely drive from
-    - {name: Vilnius,     lat: 54.687, lon: 25.280}
-    - {name: Šalčininkai, lat: 54.309, lon: 25.383}
-    - {name: Eišiškės,    lat: 54.174, lon: 24.993}
 
 # --- Field reports: POST /api/v1/finds ---------------------------------------
 field_reports:

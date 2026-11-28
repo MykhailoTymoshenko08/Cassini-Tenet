@@ -2,9 +2,7 @@
 
 Routes: polyline with smooth lateral wiggle (roads are never straight), speed by trip length,
 optional slow track leg or walk leg at the end.
-Checkpoints: collector routes approach the zone from each origin's direction (+-20 deg
-spread); candidate entry points every 10 deg on a ring 1.5 km outside the zone; greedy
-max coverage.
+Checkpoints: generic road approaches spaced around a ring 1.5 km outside the zone.
 
 TODO(real): replace with OSM shortest paths and min node cut (api/v1/services/routing.py).
 """
@@ -24,8 +22,6 @@ from core.config import load_params
 RING_OFFSET_M = 1500.0
 CANDIDATE_STEP_DEG = 10
 COVER_HALF_ANGLE_DEG = 12
-ROUTES_PER_ORIGIN = 60
-APPROACH_SPREAD_DEG = 20
 
 
 def _polyline(sx, sy, tx, ty, r: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
@@ -91,10 +87,6 @@ def mock_route(start: Place, target: RouteTarget, *, dispatch: bool = True) -> R
     )
 
 
-def _bearing(cx, cy, x, y):
-    return np.degrees(np.arctan2(x - cx, y - cy)) % 360
-
-
 def _angle_diff(a, b):
     return np.abs((a - b + 180) % 360 - 180)
 
@@ -114,14 +106,7 @@ def mock_checkpoints(zone_ll: BaseGeometry, origins: list[Place], k: int) -> Che
     hull = zone.convex_hull if zone.geom_type != "Polygon" else zone
     ring = hull.buffer(RING_OFFSET_M).exterior
     c = hull.centroid
-    r = rng_for("checkpoints", *[round(v, 3) for v in zone.bounds], *[o.name for o in origins])
-
-    ox, oy = geo.xy([o.lon for o in origins], [o.lat for o in origins])
-    base = _bearing(c.x, c.y, np.atleast_1d(ox), np.atleast_1d(oy))
-    route_b = (
-        base[:, None] + r.normal(0, APPROACH_SPREAD_DEG, (len(origins), ROUTES_PER_ORIGIN))
-    ) % 360
-    route_b = route_b.ravel()
+    route_b = np.arange(0, 360, CANDIDATE_STEP_DEG, dtype=float)
     route_w = np.full(route_b.size, 1.0 / route_b.size)
 
     cand = np.arange(0, 360, CANDIDATE_STEP_DEG, dtype=float)
@@ -132,19 +117,16 @@ def mock_checkpoints(zone_ll: BaseGeometry, origins: list[Place], k: int) -> Che
     for _ in range(min(k, cand.size)):
         gain = (covers & ~got).astype(float) @ route_w
         gain[chosen] = -1
-        i = int(np.argmax(np.where(gain > 0, gain, -1 + own * 1e-3)))
+        separation = np.min(_angle_diff(cand[:, None], cand[chosen]), axis=1) if chosen else np.zeros(cand.size)
+        i = min((j for j in range(cand.size) if gain[j] == max(gain)), key=lambda j: (-separation[j], j))
         chosen.append(i)
         got |= covers[i]
 
-    out, used_names = [], {}
+    out = []
     for rank, i in enumerate(chosen, start=1):
         p = _ring_point(c, ring, cand[i])
         lon, lat = geo.lonlat(p.x, p.y)
-        j = int(np.argmin(_angle_diff(base, cand[i])))
-        name = f"Road towards {origins[j].name} (mock)"
-        used_names[name] = used_names.get(name, 0) + 1
-        if used_names[name] > 1:
-            name = f"{name[:-7]} #{used_names[name]} (mock)"
+        name = "Road approach (mock)"
         share = float(own[i])
         road_class = "primary" if share >= 0.25 else "secondary" if share >= 0.1 else "tertiary"
         out.append(Checkpoint(float(lon), float(lat), rank, round(share, 4), name, road_class))

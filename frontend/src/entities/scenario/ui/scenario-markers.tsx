@@ -1,6 +1,6 @@
 import { Marker } from "react-map-gl/maplibre";
-import type { Airport, NamedPlace, ScenarioCrew } from "@/shared/api";
-import { AirportSymbol, CircleZone, CollectorSymbol, CrewSymbol } from "@/shared/ui";
+import type { Airport, ScenarioCrew } from "@/shared/api";
+import { AirportSymbol, CircleZone, CrewSymbol } from "@/shared/ui";
 
 /** Crews at their positions; `labels` overrides the name, e.g. "Vilnius district crew · 13 min". */
 export function CrewMarkers({
@@ -17,19 +17,6 @@ export function CrewMarkers({
       {crews.map((c) => (
         <Marker key={c.id} longitude={c.lon} latitude={c.lat} anchor="center">
           <CrewSymbol label={labels?.[c.id] ?? c.name} lead={c.id === leadId} />
-        </Marker>
-      ))}
-    </>
-  );
-}
-
-/** Where collector vehicles are expected to come from. */
-export function CollectorMarkers({ origins, label }: { origins: NamedPlace[]; label?: (o: NamedPlace) => string }) {
-  return (
-    <>
-      {origins.map((o) => (
-        <Marker key={`${o.name}-${o.lat}-${o.lon}`} longitude={o.lon} latitude={o.lat} anchor="center">
-          <CollectorSymbol label={label ? label(o) : `Collector · ${o.name}`} />
         </Marker>
       ))}
     </>

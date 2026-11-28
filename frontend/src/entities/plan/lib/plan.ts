@@ -17,13 +17,6 @@ export function assignedRoute(plan: PlanResponse): RouteProps | undefined {
   return plan.routes.features.find((f) => f.properties.is_assigned)?.properties;
 }
 
-/** "crew first by 12 min" / "collector first by 2 min". */
-export function marginNote(marginMin: number): string {
-  const m = Math.abs(Math.round(marginMin));
-  if (m === 0) return "crew and collector arrive together";
-  return marginMin > 0 ? `crew first by ${m} min` : `collector first by ${m} min`;
-}
-
 /** Checkpoint a to_checkpoint route drives to. */
 export function checkpointOf(plan: PlanResponse, route: RouteProps) {
   if (route.role !== "to_checkpoint") return undefined;
@@ -41,8 +34,8 @@ export function leakSummary(kpi: PlanResponse["kpi"]): { lead: string; small: st
   if (fast == null) return null;
   let lead =
     fast === 0
-      ? "No collector can get around the checkpoints without losing time."
-      : `${pct(fast)} of collectors can get around the checkpoints without losing time.`;
+      ? "No sampled road approach gets around the checkpoints without losing time."
+      : `${pct(fast)} of sampled road approaches get around the checkpoints without losing time.`;
   if (kpi.median_detour_added_min != null && fast < 1) {
     lead += ` The others lose about ${Math.round(kpi.median_detour_added_min)} min.`;
   }

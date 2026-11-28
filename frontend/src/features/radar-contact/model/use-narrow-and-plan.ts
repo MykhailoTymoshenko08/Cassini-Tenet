@@ -55,7 +55,7 @@ export function useNarrowAndPlan() {
             })),
             n_checkpoints: nCheckpoints,
             target_level: asTargetLevel(targetLevel),
-            staging: "stations",
+            staging: "forecast",
             compare_staging: false, // api default; sent because generated types mark defaults required
           },
         }),

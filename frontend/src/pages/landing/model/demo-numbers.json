@@ -51,10 +51,7 @@
     "crew_eta_min": 36,
     "crew_drive_min": 27,
     "crew_walk_min": 4,
-    "collector_eta_min": 47,
     "n_checkpoints": 3,
-    "feasible_checkpoints": 0,
-    "coverage": 0.5,
     "target_level": 0.8
   },
   "find_time_local": "21:44",

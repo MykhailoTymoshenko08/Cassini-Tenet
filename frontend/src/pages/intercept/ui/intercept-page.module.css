@@ -92,11 +92,6 @@
   color: var(--color-text);
 }
 
-/* A crew that can't beat the collectors to its checkpoint. */
-.orderLate {
-  opacity: 0.6;
-}
-
 .leadText {
   font-size: var(--text-body-small);
   font-weight: 600;
