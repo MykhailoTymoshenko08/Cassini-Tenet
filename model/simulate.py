@@ -175,9 +175,118 @@ def _time_grid(w0: float, w1: float, dt: float) -> np.ndarray:
     return t0 + dt * np.arange(n_steps)
 
 
+@dataclass
+class State:
+    """per-particle integrator state, arrays of shape [n]. times are unix s on the dt grid."""
+
+    lon: np.ndarray
+    lat: np.ndarray
+    h: np.ndarray
+    phase: np.ndarray  # int8: PENDING/ASCENT/FLOAT/DESCENT/DONE
+    status: np.ndarray  # int8: ACTIVE or a stop status
+    launch_time: np.ndarray
+    float_end: np.ndarray  # absolute end of the float phase (inf until float altitude is reached)
+    end_time: np.ndarray  # nan while not stopped
+    w_up: np.ndarray
+    h_float: np.ndarray
+    t_float: np.ndarray
+    w_down: np.ndarray
+    nu: np.ndarray  # ar(1) wind noise, m/s
+    nv: np.ndarray
+    min_airport_km: np.ndarray
+
+    @property
+    def n(self) -> int:
+        return int(self.lon.size)
+
+
+def noise_coeffs(dt: float) -> tuple[float, float]:
+    """ar(1): noise = phi * noise + amp * N(0, 1); stationary std = WIND_NOISE_STD."""
+    phi = float(np.exp(-dt / cfg.WIND_NOISE_TAU_S))
+    return phi, float(np.sqrt(1 - phi**2) * cfg.WIND_NOISE_STD)
+
+
+def integrate(wf: WindField, st: State, times: np.ndarray, k_start: int,
+              rng: np.random.Generator, tracks: np.ndarray | None = None) -> int:
+    """advance `st` in place over times[k_start:]. tracks[:, k] gets the state at times[k]
+    (nan before launch, frozen after stop). returns the number of grid steps used (exclusive end)."""
+    dt = float(times[1] - times[0]) if times.size > 1 else float(cfg.DT_S)
+    phi, amp = noise_coeffs(dt)
+    n_steps = times.size
+
+    def stop(idx, code, t):
+        st.status[idx] = code
+        st.phase[idx] = DONE
+        st.end_time[idx] = t
+
+    def record(k):
+        if tracks is not None and k < n_steps:
+            started = st.phase != PENDING
+            tracks[started, k, 0] = st.lon[started]
+            tracks[started, k, 1] = st.lat[started]
+            tracks[started, k, 2] = st.h[started]
+
+    for k in range(k_start, n_steps):
+        t = times[k]
+        st.phase[(st.phase == PENDING) & (st.launch_time <= t)] = ASCENT
+        record(k)  # state at times[k], before stepping
+        act = np.flatnonzero((st.phase != PENDING) & (st.phase != DONE))
+
+        if act.size:
+            st.min_airport_km[act] = np.minimum(st.min_airport_km[act],
+                                                _airport_km(st.lon[act], st.lat[act]))
+            stop(act[t - st.launch_time[act] >= cfg.MAX_FLIGHT_S], MAX_FLIGHT, t)
+            if t + dt > wf.t_max or t < wf.t_min:
+                stop(act[st.phase[act] != DONE], OUT_OF_TIME, t)
+            act = act[st.phase[act] != DONE]
+
+        if act.size:
+            # wind at the current position and height + correlated noise
+            u, v = wf.uv(np.full(act.size, t), st.h[act], st.lon[act], st.lat[act])
+            st.nu[act] = phi * st.nu[act] + amp * rng.standard_normal(act.size)
+            st.nv[act] = phi * st.nv[act] + amp * rng.standard_normal(act.size)
+            u = u + st.nu[act]
+            v = v + st.nv[act]
+            lat_a = st.lat[act]
+            st.lat[act] = lat_a + v * dt / M_PER_DEG_LAT
+            st.lon[act] = st.lon[act] + u * dt / (M_PER_DEG_LAT * np.cos(np.radians(lat_a)))
+
+            # vertical phases
+            p = st.phase[act]
+            a = act[p == ASCENT]
+            st.h[a] += st.w_up[a] * dt
+            top = a[st.h[a] >= st.h_float[a]]
+            st.h[top] = st.h_float[top]
+            st.phase[top] = FLOAT
+            st.float_end[top] = t + dt + st.t_float[top]
+
+            f = act[st.phase[act] == FLOAT]
+            st.phase[f[t + dt >= st.float_end[f]]] = DESCENT
+
+            d = act[p == DESCENT]
+            st.h[d] -= st.w_down[d] * dt
+            down = d[st.h[d] <= 0]
+            st.h[down] = 0.0
+            if down.size:
+                stop(down, classify_landing(st.lon[down], st.lat[down]), t + dt)
+
+            # leaving the wind/data region
+            alive = act[st.phase[act] != DONE]
+            out = alive[(st.lon[alive] < cfg.LON_MIN) | (st.lon[alive] > cfg.LON_MAX)
+                        | (st.lat[alive] < cfg.LAT_MIN) | (st.lat[alive] > cfg.LAT_MAX)]
+            stop(out, LEFT_REGION, t + dt)
+
+        if (st.phase == DONE).all():
+            record(k + 1)  # final positions
+            return min(k + 2, n_steps)
+
+    stop(np.flatnonzero(st.phase != DONE), MAX_FLIGHT, times[-1])  # grid exhausted
+    return n_steps
+
+
 def _run_batch(wf: WindField, rng: np.random.Generator, n: int, w0: float, w1: float,
                times: np.ndarray, med: float, sig: float, store_tracks: bool) -> dict:
-    """simulate n particles on `times`; returns per-particle arrays + tracks [n, used, 3]."""
+    """simulate n fresh launches on `times`; returns per-particle arrays + tracks [n, used, 3]."""
     dt = float(cfg.DT_S)
 
     # per-particle draws (fixed order -> deterministic with the rng)
@@ -188,94 +297,21 @@ def _run_batch(wf: WindField, rng: np.random.Generator, n: int, w0: float, w1: f
     z = rng.standard_normal(n)
     t_float = med * np.exp(sig * z) if med > 0 else np.zeros(n)
     w_down = rng.uniform(cfg.W_DOWN_MIN, cfg.W_DOWN_MAX, n)
+    k_launch = np.ceil((t_launch_raw - times[0]) / dt).astype(int)  # snap launch to the grid
 
-    k_launch = np.ceil((t_launch_raw - times[0]) / dt).astype(int)  # step index of launch
-    t_launch = times[k_launch]
-    n_steps = times.size
-
-    # state
-    lon, lat, h = lon0.copy(), lat0.copy(), np.zeros(n)
-    phase = np.full(n, PENDING, dtype=np.int8)
-    status = np.full(n, ACTIVE, dtype=np.int8)
-    float_end = np.full(n, np.inf)
-    end_time = np.full(n, np.nan)
-    nu, nv = np.zeros(n), np.zeros(n)  # ar(1) wind noise
-    phi = np.exp(-dt / cfg.WIND_NOISE_TAU_S)
-    amp = np.sqrt(1 - phi**2) * cfg.WIND_NOISE_STD
-    min_ap = np.full(n, np.inf)
-    tracks = np.full((n, n_steps, 3), np.nan, dtype=np.float32) if store_tracks else None
-
-    def stop(idx, code, t):
-        status[idx] = code
-        phase[idx] = DONE
-        end_time[idx] = t
-
-    used = n_steps
-    for k in range(n_steps):
-        t = times[k]
-        phase[(phase == PENDING) & (k_launch == k)] = ASCENT
-        act = np.flatnonzero((phase != PENDING) & (phase != DONE))
-
-        if act.size:
-            min_ap[act] = np.minimum(min_ap[act], _airport_km(lon[act], lat[act]))
-            # stop checks before stepping
-            stop(act[t - t_launch[act] >= cfg.MAX_FLIGHT_S], MAX_FLIGHT, t)
-            if t > wf.t_max or t < wf.t_min:
-                stop(act[phase[act] != DONE], OUT_OF_TIME, t)
-            act = act[phase[act] != DONE]
-
-        if act.size:
-            # wind at the current position and height + correlated noise
-            u, v = wf.uv(np.full(act.size, t), h[act], lon[act], lat[act])
-            nu[act] = phi * nu[act] + amp * rng.standard_normal(act.size)
-            nv[act] = phi * nv[act] + amp * rng.standard_normal(act.size)
-            u = u + nu[act]
-            v = v + nv[act]
-            lat_a = lat[act]
-            lat[act] = lat_a + v * dt / M_PER_DEG_LAT
-            lon[act] = lon[act] + u * dt / (M_PER_DEG_LAT * np.cos(np.radians(lat_a)))
-
-            # vertical phases
-            p = phase[act]
-            a = act[p == ASCENT]
-            h[a] += w_up[a] * dt
-            top = a[h[a] >= h_float[a]]
-            h[top] = h_float[top]
-            phase[top] = FLOAT
-            float_end[top] = t + dt + t_float[top]
-
-            f = act[phase[act] == FLOAT]
-            phase[f[t + dt >= float_end[f]]] = DESCENT
-
-            d = act[p == DESCENT]
-            h[d] -= w_down[d] * dt
-            down = d[h[d] <= 0]
-            h[down] = 0.0
-            if down.size:
-                stop(down, classify_landing(lon[down], lat[down]), t + dt)
-
-            # leaving the wind/data region
-            alive = act[phase[act] != DONE]
-            out = alive[(lon[alive] < cfg.LON_MIN) | (lon[alive] > cfg.LON_MAX)
-                        | (lat[alive] < cfg.LAT_MIN) | (lat[alive] > cfg.LAT_MAX)]
-            stop(out, LEFT_REGION, t + dt)
-
-        if store_tracks:
-            started = phase != PENDING
-            tracks[started, k, 0] = lon[started]
-            tracks[started, k, 1] = lat[started]
-            tracks[started, k, 2] = h[started]
-
-        if (phase == DONE).all():
-            used = k + 1
-            break
-    else:
-        stop(np.flatnonzero(phase != DONE), MAX_FLIGHT, times[-1])  # grid exhausted
-
-    assert (status != ACTIVE).all(), "particle without a final status"
-    return dict(launch_lon=lon0, launch_lat=lat0, launch_time=t_launch, end_lon=lon, end_lat=lat,
-                end_time=end_time, status=status, w_up=w_up, h_float=h_float, t_float=t_float,
-                w_down=w_down, min_airport_km=min_ap,
+    st = State(
+        lon=lon0.copy(), lat=lat0.copy(), h=np.zeros(n),
+        phase=np.full(n, PENDING, dtype=np.int8), status=np.full(n, ACTIVE, dtype=np.int8),
+        launch_time=times[k_launch], float_end=np.full(n, np.inf), end_time=np.full(n, np.nan),
+        w_up=w_up, h_float=h_float, t_float=t_float, w_down=w_down,
+        nu=np.zeros(n), nv=np.zeros(n), min_airport_km=np.full(n, np.inf),
+    )  # fmt: skip
+    tracks = np.full((n, times.size, 3), np.nan, dtype=np.float32) if store_tracks else None
+    used = integrate(wf, st, times, int(k_launch.min()), rng, tracks)
+    assert (st.status != ACTIVE).all(), "particle without a final status"
+    return dict(launch_lon=lon0, launch_lat=lat0, launch_time=st.launch_time, end_lon=st.lon,
+                end_lat=st.lat, end_time=st.end_time, status=st.status, w_up=w_up,
+                h_float=h_float, t_float=t_float, w_down=w_down, min_airport_km=st.min_airport_km,
                 tracks=tracks[:, :used] if store_tracks else None, used=used)
 
 
@@ -354,7 +390,8 @@ def simulate_raw(
                     launch_buffer_km=cfg.LAUNCH_BUFFER_KM, launch_bbox=cfg.LAUNCH_SEGMENT_BBOX,
                     launch_window_local=launch_window_local
                     or (cfg.LAUNCH_LOCAL_START, cfg.LAUNCH_LOCAL_END),
-                    conditioned=conditioned, wind_range=(wf.t_min, wf.t_max)),
+                    conditioned=conditioned, wind_range=(wf.t_min, wf.t_max),
+                    window_utc=(w0, w1), grid_start=float(times[0]), grid_steps=int(times.size)),
         times=times[:used], tracks=tracks, runtime_s=_time.perf_counter() - t_start,
         meta=dict(conditioned=conditioned, n_requested=n, batches=batches,
                   n_launched_total=n_launched, n_lt_total=n_lt_total,

@@ -9,6 +9,7 @@ from datetime import date as _date
 from typing import Any
 
 from model import config as cfg
+from model import filter as pf
 from model import postprocess as pp
 from model.simulate import (
     PARTIAL_WINDOW_LOCAL, SimResult, launch_window_utc, needs_partial_window, simulate_raw,
@@ -34,31 +35,62 @@ class RunKey:
     window_local: tuple[str, str] | None  # None = full configured window
 
 
+@dataclass(frozen=True)
+class PostKey:
+    """prior run + the ordered radar contacts applied to it."""
+
+    prior: RunKey
+    obs: tuple[pf.Obs, ...]
+
+    @property
+    def filter_seed(self) -> int:
+        return self.prior.seed * 1000 + len(self.obs)
+
+
+Key = RunKey | PostKey
+
+
 @dataclass
 class ModelState:
     """attached to the backend's SimulationResult (not serialized).
     sim() returns the full SimResult (tracks included); recomputed deterministically if evicted."""
 
-    key: RunKey
+    key: Key
     partial: bool
     tracks_sample: list[dict] = field(repr=False)
+    extra: dict = field(default_factory=dict, repr=False)  # params given to the backend
 
     def sim(self) -> SimResult:
         return run(self.key)
 
+    @property
+    def run_key(self) -> RunKey:
+        return self.key.prior if isinstance(self.key, PostKey) else self.key
 
-_CACHE: OrderedDict[RunKey, SimResult] = OrderedDict()
+    @property
+    def observations(self) -> tuple[pf.Obs, ...]:
+        return self.key.obs if isinstance(self.key, PostKey) else ()
+
+
+_CACHE: OrderedDict[Key, SimResult] = OrderedDict()
 _LOCK = threading.Lock()
 
 
-def run(key: RunKey) -> SimResult:
+def _compute(key: Key) -> SimResult:
+    if isinstance(key, PostKey):
+        parent = key.prior if len(key.obs) == 1 else PostKey(key.prior, key.obs[:-1])
+        return pf.assimilate(run(parent), key.obs[-1], seed=key.filter_seed)
+    return simulate_raw(key.date, n=key.n, seed=key.seed, t_float_median_s=key.t_float_median_s,
+                        t_float_sigma=key.t_float_sigma, launch_window_local=key.window_local)
+
+
+def run(key: Key) -> SimResult:
     with _LOCK:
         hit = _CACHE.get(key)
         if hit is not None:
             _CACHE.move_to_end(key)
             return hit
-    sim = simulate_raw(key.date, n=key.n, seed=key.seed, t_float_median_s=key.t_float_median_s,
-                       t_float_sigma=key.t_float_sigma, launch_window_local=key.window_local)
+    sim = _compute(key)
     with _LOCK:
         _CACHE[key] = sim
         while len(_CACHE) > CACHE_SIZE:
@@ -106,5 +138,41 @@ def simulate(night: _date | str, n: int, seed: int, params: dict[str, Any] | Non
         "wind_range": [from_epoch(sim.params["wind_range"][0]), from_epoch(sim.params["wind_range"][1])],
     }
     state = ModelState(key=key, partial=extra["partial"],
-                       tracks_sample=pp.tracks_sample(sim, TRACKS_SAMPLE_K, TRACKS_SAMPLE_STEP_S))
+                       tracks_sample=pp.tracks_sample(sim, TRACKS_SAMPLE_K, TRACKS_SAMPLE_STEP_S),
+                       extra=extra)
     return sim, contours, extra, state
+
+
+_CARRY = ("partial", "launch_window_local", "launch_centroid", "t_float_median_s", "t_float_sigma",
+          "wind_range", "viability", "share_in_lithuania_launched", "share_back_to_belarus",
+          "share_outside_lithuania")
+
+
+def assimilate(prior_state: ModelState, obs: pf.Obs):
+    """apply one radar contact to a prior (or an earlier posterior).
+    returns (posterior sim, contours_lonlat, extra params, new ModelState)."""
+    key = PostKey(prior_state.run_key, prior_state.observations + (obs,))
+    prior = prior_state.sim()
+    post = run(key)
+    cm_post = pp.contours_metric(post)
+    contours = {lv: pp._as_area(pp.geom_to_lonlat(g)) for lv, g in cm_post.items()}
+    m = post.meta
+    extra = {
+        **{k: prior_state.extra[k] for k in _CARRY if k in prior_state.extra},
+        "ess": round(float(m["ess"]), 1),
+        "sigma_used_km": round(float(m["sigma_used_km"]), 2),
+        "n_observations": len(key.obs),
+        "area80_prior": round(pp.area_km2(pp.contours_metric(prior)[0.8]), 2),
+        "area80_posterior": round(pp.area_km2(cm_post[0.8]), 2),
+        "synthetic_radar": any(o.synthetic for o in key.obs),
+        "warning": m["warning"],
+        "n_unique_parents": m["n_unique_parents"],
+        "n_landed": int(post.landed.sum()),
+        "status_counts": post.counts(),
+        "airport_risk_landed": round(float(pp.crossed_airport(post)[post.landed].mean()), 4)
+        if post.landed.any() else 0.0,
+    }
+    state = ModelState(key=key, partial=prior_state.partial,
+                       tracks_sample=pp.tracks_sample(post, TRACKS_SAMPLE_K, TRACKS_SAMPLE_STEP_S),
+                       extra=extra)
+    return post, contours, extra, state

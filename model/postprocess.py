@@ -14,7 +14,7 @@ from shapely.geometry import MultiPolygon, Polygon, shape
 from shapely.ops import unary_union
 
 from model import config as cfg
-from model.simulate import LANDED_BY, LANDED_LT, SimResult
+from model.simulate import LANDED_BY, LANDED_LT, LANDED_OTHER, SimResult
 
 LEVELS = (0.5, 0.8, 0.95)
 CELL_M = 500.0
@@ -79,9 +79,10 @@ def mass_thresholds(mass: np.ndarray, levels=LEVELS) -> dict[float, float]:
 
 
 def contours_metric(sim: SimResult, levels=LEVELS) -> dict[float, Polygon | MultiPolygon]:
-    """nested hpd regions of lt landings in cfg.AREA_CRS; holes kept."""
-    lt = sim.status == LANDED_LT
-    x, y = to_metric(sim.end_lon[lt], sim.end_lat[lt])
+    """nested hpd regions of landing points in cfg.AREA_CRS; holes kept.
+    prior: all particles landed in lt (conditioned); posterior: every landed particle."""
+    landed = sim.status <= LANDED_OTHER
+    x, y = to_metric(sim.end_lon[landed], sim.end_lat[landed])
     mass, tf = density_grid(x, y)
     thr = mass_thresholds(mass, levels)
     out, prev = {}, None
@@ -112,8 +113,8 @@ def crossed_airport(sim: SimResult) -> np.ndarray:
 
 
 def tracks_sample(sim: SimResult, k: int = 40, step_s: int = 300, seed: int = 0) -> list[dict]:
-    """k lt-landed tracks, one point per step_s from launch to landing, coords rounded to 5 dp."""
-    lt = np.flatnonzero(sim.status == LANDED_LT)
+    """k landed tracks, one point per step_s from launch to landing, coords rounded to 5 dp."""
+    lt = np.flatnonzero(sim.status <= LANDED_OTHER)
     if lt.size == 0 or sim.tracks.shape[1] == 0:
         return []
     pick = np.sort(np.random.default_rng(seed).choice(lt, size=min(k, lt.size), replace=False))

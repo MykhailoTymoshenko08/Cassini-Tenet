@@ -155,19 +155,12 @@ class RealModelAdapter:
 
     def simulate(self, night, n_particles, seed, params):
         from model import service
-        from model.postprocess import crossed_airport
 
         try:
             sim, contours, extra, state = service.simulate(night, n_particles, seed, params)
         except service.NightUnavailable as e:
             raise NightNotAvailable(str(e)) from e
-        ps = ParticleSet(
-            lon=sim.end_lon, lat=sim.end_lat,
-            landed_at=sim.end_time.astype("int64").astype("datetime64[s]"),
-            launched_at=sim.launch_time.astype("int64").astype("datetime64[s]"),
-            launch_lon=sim.launch_lon, launch_lat=sim.launch_lat,
-            crossed_airport=crossed_airport(sim),
-        )  # fmt: skip
+        ps = _particles_from_sim(sim)
         return SimulationResult(
             kind="forward", night=night, seed=seed, n_particles=len(ps), source="model",
             synthetic=False, particles=ps, contours=contours,
@@ -175,10 +168,48 @@ class RealModelAdapter:
         )  # fmt: skip
 
     def assimilate(self, prior, observation):
-        raise ModelNotAvailable("MODEL_BACKEND=real is not implemented yet")
+        """Particle filter on the prior's trajectories; works on a posterior too (chaining).
+
+        Extra `params`: ess, sigma_used_km, n_observations, area80_prior, area80_posterior,
+        synthetic_radar, warning (set when the contact is outside the particle cloud and the
+        radar sigma was widened), n_landed, status_counts, airport_risk_landed.
+        """
+        from model import service
+        from model.filter import Obs
+
+        state = getattr(prior, "model_state", None)
+        if state is None:
+            raise ModelNotAvailable("prior was not produced by the real model; call /simulate first")
+        obs = Obs(
+            lon=float(observation.lon), lat=float(observation.lat),
+            t=float(observation.time.timestamp()),
+            altitude_m=None if observation.altitude_m is None else float(observation.altitude_m),
+            sigma_km=float(observation.sigma_km), synthetic=bool(observation.synthetic),
+        )  # fmt: skip
+        post, contours, extra, new_state = service.assimilate(state, obs)
+        return SimulationResult(
+            kind="forward", night=prior.night, seed=prior.seed, n_particles=prior.n_particles,
+            source="model", synthetic=prior.synthetic or obs.synthetic,
+            particles=_particles_from_sim(post), contours=contours,
+            params={**prior.params, **extra}, model_state=new_state,
+        )  # fmt: skip
 
     def backtrack(self, find, n_particles, seed):
-        raise ModelNotAvailable("MODEL_BACKEND=real is not implemented yet")
+        raise ModelNotAvailable("MODEL_BACKEND=real backtrack is not implemented yet")
+
+
+def _particles_from_sim(sim) -> ParticleSet:
+    """landed particles of a model SimResult -> ParticleSet (lon/lat = landing points)."""
+    from model.postprocess import crossed_airport
+
+    m = sim.landed
+    return ParticleSet(
+        lon=sim.end_lon[m], lat=sim.end_lat[m],
+        landed_at=sim.end_time[m].astype("int64").astype("datetime64[s]"),
+        launched_at=sim.launch_time[m].astype("int64").astype("datetime64[s]"),
+        launch_lon=sim.launch_lon[m], launch_lat=sim.launch_lat[m],
+        crossed_airport=crossed_airport(sim)[m],
+    )  # fmt: skip
 
 
 def model_backend() -> str:
