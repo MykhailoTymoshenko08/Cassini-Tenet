@@ -17,7 +17,8 @@ from model.wind import get_wind_field
 SIGMA_Z_M = 500.0
 JITTER_H_M = 300.0
 JITTER_Z_M = 100.0
-MIN_ESS = 20.0
+MIN_ESS = 10.0
+OUTSIDE_SIGMAS = 3.0  # widen if the nearest airborne particle is farther than this
 MAX_WIDEN = 3  # sigma doublings
 M_PER_DEG_LAT = 111320.0
 
@@ -60,7 +61,8 @@ def weights(sim: SimResult, obs: Obs) -> tuple[np.ndarray, float, float, str | N
     d2 = np.where(air, x**2 + y**2, np.inf)
     dz2 = (h - obs.altitude_m) ** 2 if obs.altitude_m is not None else np.zeros_like(d2)
     sig = obs.sigma_km * 1000.0
-    warning = None
+    d_near = float(np.sqrt(np.min(d2))) if np.isfinite(d2).any() else np.inf
+    reason = None
     for widen in range(MAX_WIDEN + 1):
         logw = -d2 / (2 * sig**2)
         if obs.altitude_m is not None:
@@ -72,12 +74,19 @@ def weights(sim: SimResult, obs: Obs) -> tuple[np.ndarray, float, float, str | N
         w = np.where(np.isfinite(logw), np.exp(logw - top), 0.0)
         w /= w.sum()
         ess = 1.0 / float(np.sum(w**2))
-        degenerate = ess < MIN_ESS or top < -27.6  # best particle beyond ~7.4 sigma
-        if not degenerate or widen == MAX_WIDEN:
+        outside = d_near > OUTSIDE_SIGMAS * sig
+        if not (outside or ess < MIN_ESS) or widen == MAX_WIDEN:
             break
+        if reason is None:  # first trigger decides the message
+            reason = "outside" if outside else "ess"
         sig *= 2.0
-    if sig > obs.sigma_km * 1000.0 + 1e-6:
-        warning = f"radar mark outside particle cloud, sigma widened to {sig / 1000:.1f} km"
+    warning = None
+    if reason == "outside":
+        warning = (f"radar mark outside particle cloud (nearest particle {d_near / 1000:.1f} km), "
+                   f"sigma widened to {sig / 1000:.1f} km")
+    elif reason == "ess":
+        warning = (f"few particles near the radar mark (ESS below {MIN_ESS:.0f}), "
+                   f"sigma widened to {sig / 1000:.1f} km")
     return w, ess, sig / 1000.0, warning
 
 
