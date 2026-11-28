@@ -150,6 +150,8 @@ def plan(
             "margin_min": round(collector_eta - crew_eta, 1),
             "checkpoints_coverage": cp.coverage,
             "checkpoints_leak_share": cp.leak_share,
+            "leak_share_fast": cp.leak_share_fast,
+            "median_detour_added_min": cp.median_detour_added_min,
         },
     }  # fmt: skip
 

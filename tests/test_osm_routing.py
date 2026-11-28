@@ -82,6 +82,13 @@ def svc(G):
     return OsmRoutingService(graph=RoadGraph(G))
 
 
+@pytest.fixture(autouse=True)
+def small_world(monkeypatch, request):
+    """The synthetic graph is ~10 km wide: let origins sit closer than the real 10 km rule."""
+    if "integration" not in request.node.name:
+        monkeypatch.setitem(load_params()["routing"]["checkpoints"], "origin_min_km", 0)
+
+
 def test_snap_and_walk_leg(svc):
     node = (25.07, 54.51)
     on = svc.route(Place(24.95, 54.51), RouteTarget(*node))
@@ -147,9 +154,57 @@ def test_leak_share_with_second_road(G):
     assert one.checkpoints[0].method == "route_hitting", "the cut needs 2 > k nodes"
     assert one.coverage < 1
     assert one.leak_share == 1.0, "every collector re-routes over the other road"
+    assert one.leak_share_fast == 1.0, "the back road adds only a few minutes"
+    assert 0 <= one.median_detour_added_min < 10
     two = svc.checkpoints(ZONE, ORIGINS, k=2)
     assert [c.method for c in two.checkpoints] == ["min_cut", "min_cut"]
-    assert two.leak_share == 0.0
+    assert two.leak_share == 0.0 and two.leak_share_fast == 0.0
+    assert two.median_detour_added_min is None
+
+
+def test_urban_nodes_are_not_candidates(G, monkeypatch):
+    monkeypatch.setitem(load_params()["routing"]["checkpoints"], "min_cut_max_area_km2", 0)
+    H = G.copy()
+    for n in (A, B):
+        H.nodes[n]["urban"] = True
+    plan = OsmRoutingService(graph=RoadGraph(H)).checkpoints(ZONE, ORIGINS, k=1)
+    cp = plan.checkpoints[0]
+    assert (cp.lon, cp.lat) not in {(25.025, 54.51), (25.04, 54.51)}
+    assert (cp.lon, cp.lat) == (25.02, 54.51), "next choke point: the grid node at the bridge"
+
+
+def test_origins_moved_out_to_min_distance(svc, monkeypatch):
+    from api.v1.services import geo
+
+    monkeypatch.setitem(load_params()["routing"]["checkpoints"], "origin_min_km", 5)
+    rg = svc.ensure_loaded()
+    zone_buf = geo.geom_to_metric(ZONE).buffer(300)
+    near = svc._dist_to_zone(rg, zone_buf, 32_000)
+    cc = load_params()["routing"]["checkpoints"]
+    far = svc._town_node(rg, zone_buf, near, Place(24.90, 54.51, name="far"), cc)
+    assert rg.lon[far] == 24.90, "already >= 5 km: unchanged"
+    near_town = svc._town_node(rg, zone_buf, near, Place(25.02, 54.51, name="near"), cc)
+    assert 5000 <= near[near_town] <= 8000 and rg.lon[near_town] < 25.0, "moved out westwards"
+
+
+def test_preferred_nodes(svc):
+    rg = svc.ensure_loaded()
+    assert rg.preferred[rg.idx[B]], "secondary road"
+    assert not rg.preferred[rg.idx[50_000 + 2 * 100 + 2]], "middle of the track grid"
+    assert not rg.preferred[rg.idx[50_000]], "track-only corner"
+    assert rg.preferred[rg.idx[50_002]], "where the bridge road meets the tracks"
+
+
+def test_preferred_road_to_track_junction():
+    """An unclassified road meeting a track is preferred even below tertiary."""
+    H = nx.MultiDiGraph(crs="EPSG:4326")
+    for n, lon in ((1, 25.00), (2, 25.01), (3, 25.02)):
+        H.add_node(n, x=lon, y=54.5)
+    for u, v, hwy in ((1, 2, "unclassified"), (2, 3, "track")):
+        for a, b in ((u, v), (v, u)):
+            H.add_edge(a, b, highway=hwy, length=640.0, travel_time=60.0)
+    rg = RoadGraph(H)
+    assert [bool(rg.preferred[rg.idx[n]]) for n in (1, 2, 3)] == [False, True, False]
 
 
 def test_missing_graph_falls_back_to_mock(tmp_path):

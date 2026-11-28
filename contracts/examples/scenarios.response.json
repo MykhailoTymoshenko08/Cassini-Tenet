@@ -5,27 +5,39 @@
       {
         "night": "2025-10-04",
         "label": "First Vilnius Airport closure, 25 balloons",
-        "balloons_reported": 25
+        "balloons_reported": 25,
+        "demo_observation": {
+          "lat": 54.3695,
+          "lon": 25.1835,
+          "time": "2025-10-04T23:40:00+03:00",
+          "altitude_m": null,
+          "sigma_km": 1.5,
+          "synthetic": true
+        }
       },
       {
         "night": "2025-10-21",
         "label": "Second airport closure, several dozen balloons",
-        "balloons_reported": null
+        "balloons_reported": null,
+        "demo_observation": null
       },
       {
         "night": "2025-10-26",
         "label": "Up to 66 balloons on radar, shoot-down authorised",
-        "balloons_reported": null
+        "balloons_reported": null,
+        "demo_observation": null
       },
       {
         "night": "2025-11-28",
         "label": "Record ~60 balloons on radar, airport shut 8 h",
-        "balloons_reported": null
+        "balloons_reported": null,
+        "demo_observation": null
       },
       {
         "night": "2026-01-27",
         "label": "Most intense wave of 2026, landing in Vilnius (Žirmūnai)",
-        "balloons_reported": null
+        "balloons_reported": null,
+        "demo_observation": null
       }
     ],
     "crews": [
@@ -96,7 +108,7 @@
     },
     "meta": {
       "request_id": "example-scenarios",
-      "generated_at": "2026-11-28T14:29:46.720082Z",
+      "generated_at": "2026-11-28T16:19:48.703615Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

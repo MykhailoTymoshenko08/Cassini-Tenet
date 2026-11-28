@@ -2406,6 +2406,33 @@
             ],
             "title": "Checkpoints Leak Share",
             "description": "Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock"
+          },
+          "leak_share_fast": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leak Share Fast",
+            "description": "Like checkpoints_leak_share, but only collectors whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock"
+          },
+          "median_detour_added_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Detour Added Min",
+            "description": "Weighted median of the minutes a leaking collector's re-route adds; null for the mock or when nothing leaks"
           }
         },
         "type": "object",
@@ -2909,6 +2936,17 @@
             ],
             "title": "Balloons Reported",
             "description": "Reported count, null when unknown"
+          },
+          "demo_observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Observation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SYNTHETIC radar contact to use for /assimilate in the demo; null if none"
           }
         },
         "type": "object",

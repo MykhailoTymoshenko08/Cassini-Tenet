@@ -80,6 +80,8 @@ class CheckpointPlan:
     checkpoints: list[Checkpoint]
     coverage: float  # share of collector routes through >= 1 checkpoint
     leak_share: float | None = None  # share still reaching the zone with checkpoints removed
+    leak_share_fast: float | None = None  # same, only re-routes adding < leak_detour_min
+    median_detour_added_min: float | None = None  # over leaking routes, weighted
 
 
 class RoutingService(Protocol):

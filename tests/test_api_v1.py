@@ -204,6 +204,20 @@ def test_assimilate_shrinks_zone(sim, assimilated, obs):
     assert r.meta.synthetic is True, "synthetic radar observation must be flagged"
 
 
+def test_scenario_demo_observation_forms_zone_at_contact(sim):
+    """The /scenarios contact (Rūdninkai forest) is far from the mock tracks: zone at contact."""
+    night = next(n for n in get("/scenarios")["nights"] if n["night"] == NIGHT)
+    obs = night["demo_observation"]
+    assert obs["synthetic"] is True and (obs["lat"], obs["lon"]) == (54.3695, 25.1835)
+    a = post("/assimilate", {"simulation_id": sim["simulation_id"], "observation": obs})
+    zone = next(f for f in a["contours"]["features"] if f["properties"]["level"] == 0.8)
+    c = shape(zone["geometry"]).centroid
+    assert abs(c.x - obs["lon"]) < 0.02 and abs(c.y - obs["lat"]) < 0.02
+    assert 5 <= a["before_after"]["zone80_area_km2_after"] <= 20
+    assert a["stats"]["airport_risk"]["probability"] < 0.05, "a forest landing does not pass VNO"
+    assert a["meta"]["synthetic"] is True
+
+
 def test_assimilate_real_observation_not_synthetic(sim, obs):
     a = post(
         "/assimilate",

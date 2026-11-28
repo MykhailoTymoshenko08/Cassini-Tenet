@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from api.v1.schemas.common import OUTPUT_CONFIG, Bounds, LatLon, Meta, NamedPlace
+from api.v1.schemas.simulation import Observation
 
 LandcoverClass = Literal["forest", "agricultural", "wetland", "urban", "water", "other"]
 
@@ -28,6 +29,10 @@ class ScenarioNight(BaseModel):
     night: date = Field(description="Date of the evening the night starts")
     label: str
     balloons_reported: int | None = Field(description="Reported count, null when unknown")
+    demo_observation: Observation | None = Field(
+        None,
+        description="SYNTHETIC radar contact to use for /assimilate in the demo; null if none",
+    )
 
 
 class ScenarioCrew(LatLon):

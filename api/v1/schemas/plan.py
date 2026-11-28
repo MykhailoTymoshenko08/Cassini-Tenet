@@ -111,6 +111,17 @@ class PlanKpi(BaseModel):
         description="Share of collector route weight that still reaches the zone when the "
         "checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock",
     )
+    leak_share_fast: Share | None = Field(
+        None,
+        description="Like checkpoints_leak_share, but only collectors whose re-route adds less "
+        "than routing.leak_detour_min (10) minutes. null for the mock",
+    )
+    median_detour_added_min: float | None = Field(
+        None,
+        ge=0,
+        description="Weighted median of the minutes a leaking collector's re-route adds; "
+        "null for the mock or when nothing leaks",
+    )
 
 
 class PlanResponse(BaseModel):

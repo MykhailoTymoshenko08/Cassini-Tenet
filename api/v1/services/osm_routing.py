@@ -107,6 +107,7 @@ class RoadGraph:
         self.idx = {int(n): i for i, n in enumerate(ids)}
         self.lon = np.array([G.nodes[n]["x"] for n in ids], float)
         self.lat = np.array([G.nodes[n]["y"] for n in ids], float)
+        self.urban = np.array([bool(G.nodes[n].get("urban", False)) for n in ids])
         self.x, self.y = geo.xy(self.lon, self.lat)
         self.tree = cKDTree(np.column_stack([self.x, self.y]))
 
@@ -121,6 +122,8 @@ class RoadGraph:
         vi = np.empty(len(best), np.int32)
         w = np.empty(len(best), float)
         rank = np.full(self.n, -1, np.int8)
+        has_track = np.zeros(self.n, bool)
+        has_road = np.zeros(self.n, bool)
         for k, ((a, b), (wt, d)) in enumerate(best.items()):
             ui[k], vi[k], w[k] = a, b, wt
             geom = d.get("geometry")
@@ -132,8 +135,13 @@ class RoadGraph:
             r = RANK.get(hwy, 0)
             rank[a] = max(rank[a], r)
             rank[b] = max(rank[b], r)
+            is_track = hwy == "track"
+            has_track[[a, b]] |= is_track
+            has_road[[a, b]] |= not is_track
         self.u, self.v, self.w = ui, vi, w
         self.node_rank = rank  # best class of any incident edge
+        # preferred checkpoint spots: tertiary or bigger, or the last road node before a track
+        self.preferred = (rank >= RANK["tertiary"]) | (has_track & has_road)
         self.csr = csr_matrix((w, (ui, vi)), shape=(self.n, self.n))
         self.rcsr = self.csr.T.tocsr()  # reversed graph: many sources -> one target
         self._rev_cache: OrderedDict[int, tuple[np.ndarray, np.ndarray]] = OrderedDict()
@@ -228,6 +236,12 @@ class RoadGraph:
         return csr_matrix((self.w[keep], (self.u[keep], self.v[keep])), shape=(self.n, self.n))
 
 
+def _weighted_median(values: list[float], weights: list[float]) -> float:
+    order = np.argsort(values)
+    v, w = np.asarray(values)[order], np.asarray(weights)[order]
+    return float(v[np.searchsorted(np.cumsum(w), w.sum() / 2)])
+
+
 def load_graph(path: Path) -> RoadGraph:
     with path.open("rb") as f:
         obj = pickle.load(f)  # our own file from scripts/build_road_graph.py
@@ -246,6 +260,7 @@ class _Paths:
     pairs: list[tuple[int, int]] = field(default_factory=list)  # (origin pos, target pos)
     weights: list[float] = field(default_factory=list)
     nodes: list[list[int]] = field(default_factory=list)
+    seconds: list[float] = field(default_factory=list)  # travel time of each path
 
     @property
     def total(self) -> float:
@@ -432,7 +447,8 @@ class OsmRoutingService:
         targets = inside[pick].tolist()
         p_t = w[pick] / w[pick].sum()
 
-        towns = [rg.snap(o.lon, o.lat)[0] for o in origins]
+        towns = [self._town_node(rg, zone_buf, near_d, o, cc) for o in origins]
+        towns = list(dict.fromkeys(t for t in towns if t is not None))
         ring = self._ring_nodes(rg, zone_buf, near_d, cc)
         o_nodes = towns + [i for i in ring if i not in towns]
         o_w = [cc["weight_town"]] * len(towns) + [cc["weight_ring"]] * (len(o_nodes) - len(towns))
@@ -450,12 +466,36 @@ class OsmRoutingService:
                     continue
                 out.pairs.append((oi, ti))
                 out.weights.append(float(o_w[oi] * p_t[ti]))
+                out.seconds.append(float(D[oi, t]))
                 out.nodes.append(rg.path_from_source(s, t, P[oi]))
         return out
 
     @staticmethod
+    def _town_node(rg, zone_buf, near_d, o: Place, cc) -> int | None:
+        """Snapped collector origin, moved out to >= origin_min_km from the zone if closer.
+
+        A town next to the zone would make every path start inside the checkpoint band; we
+        use the tertiary+ road node 10-13 km out in the town's direction instead.
+        """
+        i, _ = rg.snap(o.lon, o.lat)
+        min_m = cc["origin_min_km"] * 1000
+        if near_d[i] >= min_m:
+            return i
+        cand = np.nonzero(
+            (near_d >= min_m) & (near_d <= min_m + 3000) & (rg.node_rank >= RANK["tertiary"])
+        )[0]
+        if cand.size == 0:
+            return None
+        c = zone_buf.centroid
+        want = np.degrees(np.arctan2(rg.x[i] - c.x, rg.y[i] - c.y))
+        got = np.degrees(np.arctan2(rg.x[cand] - c.x, rg.y[cand] - c.y))
+        diff = np.abs((got - want + 180) % 360 - 180)
+        return int(cand[np.argmin(diff)])
+
+    @staticmethod
     def _ring_nodes(rg, zone_buf, near_d, cc) -> list[int]:
         lo, hi = (v * 1000 for v in cc["ring_km"])
+        lo = max(lo, cc["origin_min_km"] * 1000)
         cand = np.nonzero((near_d >= lo) & (near_d <= hi) & (rg.node_rank >= RANK["tertiary"]))[0]
         if cand.size == 0:
             return []
@@ -472,12 +512,16 @@ class OsmRoutingService:
     def _greedy(self, rg, near_d, paths: _Paths, k, cutoff, cc) -> CheckpointPlan:
         cmax = cc["candidate_max_km"] * 1000
         hits: dict[int, set[int]] = {}
+        skip_urban = cc.get("exclude_urban", True)
         for pi, nodes in enumerate(paths.nodes):
             for i in nodes:
-                if 0 < near_d[i] <= cmax:
+                if 0 < near_d[i] <= cmax and not (skip_urban and rg.urban[i]):
                     hits.setdefault(i, set()).add(pi)
         if not hits:
-            return CheckpointPlan(checkpoints=[], coverage=0.0, leak_share=1.0)
+            return CheckpointPlan(
+                checkpoints=[], coverage=0.0, leak_share=1.0, leak_share_fast=1.0,
+                median_detour_added_min=0.0,
+            )  # fmt: skip
         wts = np.asarray(paths.weights)
         total = wts.sum()
 
@@ -495,7 +539,8 @@ class OsmRoutingService:
                 if not taken[b]
             ]
             taken[members] = True
-            clusters.append((cand[a], set().union(*(hits[cand[b]] for b in members))))
+            rep = next((cand[b] for b in sorted(members) if rg.preferred[cand[b]]), cand[a])
+            clusters.append((rep, set().union(*(hits[cand[b]] for b in members))))
 
         covered: set[int] = set()
         chosen: list[tuple[int, float]] = []
@@ -503,10 +548,13 @@ class OsmRoutingService:
             if not clusters:
                 break
             gains = [wts[list(ps - covered)].sum() if ps - covered else 0.0 for _, ps in clusters]
+            # score: gain, x non_preferred_factor off tertiary+ roads / road->track junctions
+            factor = cc.get("non_preferred_factor", 1.0)
+            score = [g * (1.0 if rg.preferred[n] else factor) for g, (n, _) in zip(gains, clusters)]
             # ties (within 0.1 %): bigger road first, then closer to the zone
-            top = max(gains)
+            top = max(score)
             best = min(
-                (i for i, g in enumerate(gains) if g >= top - 1e-3 * total),
+                (i for i, s in enumerate(score) if s >= top - 1e-3 * total),
                 key=lambda i: (-rg.node_rank[clusters[i][0]], near_d[clusters[i][0]]),
             )
             if gains[best] <= 0:
@@ -518,8 +566,10 @@ class OsmRoutingService:
             self._checkpoint(rg, node, rank, share, "route_hitting")
             for rank, (node, share) in enumerate(chosen, start=1)
         ]
-        leak = self._leak(rg, [n for n, _ in chosen], paths, cutoff)
-        return CheckpointPlan(cps, round(float(wts[list(covered)].sum() / total), 4), leak)
+        coverage = round(float(wts[list(covered)].sum() / total), 4)
+        return CheckpointPlan(
+            cps, coverage, **self._leak(rg, [n for n, _ in chosen], paths, cutoff)
+        )
 
     @staticmethod
     def _min_cut(rg, near_d, band_m) -> list[int] | None:
@@ -558,24 +608,39 @@ class OsmRoutingService:
         ]
         covered = set().union(*(through[i] for i in cut))
         coverage = float(wts[list(covered)].sum() / wts.sum()) if covered else 0.0
-        return CheckpointPlan(cps, round(coverage, 4), self._leak(rg, cut, paths, cutoff))
+        return CheckpointPlan(cps, round(coverage, 4), **self._leak(rg, cut, paths, cutoff))
 
     @staticmethod
-    def _leak(rg, removed: list[int], paths: _Paths, cutoff) -> float:
-        """Share of path weight that still reaches its target with `removed` nodes gone."""
+    def _leak(rg, removed: list[int], paths: _Paths, cutoff) -> dict:
+        """Leak test: remove the checkpoint nodes, let collectors re-route.
+
+        leak_share: share of path weight that still reaches its target (strict);
+        leak_share_fast: only re-routes adding < routing.leak_detour_min minutes;
+        median_detour_added_min: weighted median of the added minutes over leaking paths.
+        """
         if not removed:
-            return 1.0
+            return {"leak_share": 1.0, "leak_share_fast": 1.0, "median_detour_added_min": 0.0}
         rm = set(removed)
         # same limit as the path search, so "leak" means a detour of comparable length
         D = dijkstra(rg.without(removed), indices=paths.origins, limit=min(cutoff, paths.limit_s))
-        leaked = 0.0
-        for (oi, ti), w in zip(paths.pairs, paths.weights):
+        fast_s = load_params()["routing"]["leak_detour_min"] * 60
+        leaked = fast = 0.0
+        detours, dw = [], []
+        for (oi, ti), w, t0 in zip(paths.pairs, paths.weights, paths.seconds):
             s, t = paths.origins[oi], paths.targets[ti]
-            if s in rm or t in rm:
+            if s in rm or t in rm or not np.isfinite(D[oi, t]):
                 continue
-            if np.isfinite(D[oi, t]):
-                leaked += w
-        return round(leaked / paths.total, 4)
+            added = max(float(D[oi, t]) - t0, 0.0)
+            leaked += w
+            fast += w if added < fast_s else 0.0
+            detours.append(added / 60)
+            dw.append(w)
+        total = paths.total
+        return {
+            "leak_share": round(leaked / total, 4),
+            "leak_share_fast": round(fast / total, 4),
+            "median_detour_added_min": round(_weighted_median(detours, dw), 1) if detours else None,
+        }
 
     @staticmethod
     def _checkpoint(rg, node: int, rank: int, share: float, method: str) -> Checkpoint:

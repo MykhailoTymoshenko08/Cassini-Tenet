@@ -966,6 +966,16 @@ export interface components {
              * @description Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock
              */
             checkpoints_leak_share?: number | null;
+            /**
+             * Leak Share Fast
+             * @description Like checkpoints_leak_share, but only collectors whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock
+             */
+            leak_share_fast?: number | null;
+            /**
+             * Median Detour Added Min
+             * @description Weighted median of the minutes a leaking collector's re-route adds; null for the mock or when nothing leaks
+             */
+            median_detour_added_min?: number | null;
         };
         /** PlanRequest */
         PlanRequest: {
@@ -1193,6 +1203,8 @@ export interface components {
              * @description Reported count, null when unknown
              */
             balloons_reported: number | null;
+            /** @description SYNTHETIC radar contact to use for /assimilate in the demo; null if none */
+            demo_observation?: components["schemas"]["Observation"] | null;
         };
         /** Scenarios */
         Scenarios: {
