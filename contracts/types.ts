@@ -157,6 +157,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tiles/landcover/{z}/{x}/{y}.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Offline land-cover XYZ tile (zoom 7–14) */
+        get: operations["landcover_tile_api_v1_tiles_landcover__z___x___y__png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/landcover/point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Land-cover class at a longitude/latitude point */
+        get: operations["landcover_point_api_v1_landcover_point_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -617,7 +651,7 @@ export interface components {
              * Landcover Backend
              * @enum {string}
              */
-            landcover_backend: "mock" | "real";
+            landcover_backend: "mock" | "real" | "corine";
             /** Version */
             version: string;
             meta: components["schemas"]["Meta"];
@@ -689,6 +723,19 @@ export interface components {
             /** Radius Km */
             radius_km: number;
         };
+        /** LandcoverAlternative */
+        LandcoverAlternative: {
+            /**
+             * Type
+             * @default wms
+             * @constant
+             */
+            type: "wms";
+            /** Url */
+            url: string;
+            /** Layers */
+            layers: string;
+        };
         /** LandcoverLayer */
         LandcoverLayer: {
             /**
@@ -714,7 +761,34 @@ export interface components {
              * @description True while url is a placeholder, do not render tiles
              */
             placeholder: boolean;
+            /** Source Dataset */
+            source_dataset: ("CLC2018" | "CLC2018_Zenodo" | "CLC2018_AquaINFRA" | "ESA_WorldCover_2021") | null;
+            /** Resolution M */
+            resolution_m: number | null;
+            /** Alternatives */
+            alternatives: components["schemas"]["LandcoverAlternative"][] | null;
             meta: components["schemas"]["Meta"];
+        };
+        /** LandcoverPoint */
+        LandcoverPoint: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Class */
+            class: ("forest" | "agricultural" | "wetland" | "urban" | "water" | "other") | null;
+            /**
+             * Clc Code
+             * @description Native CLC code when available
+             */
+            clc_code?: number | null;
+            /** Source Dataset */
+            source_dataset?: ("CLC2018" | "CLC2018_Zenodo" | "CLC2018_AquaINFRA" | "ESA_WorldCover_2021") | null;
+            /**
+             * Data Available
+             * @description False for mock data or raster nodata
+             */
+            data_available: boolean;
         };
         /**
          * LandcoverShares
@@ -1877,6 +1951,89 @@ export interface operations {
             };
             /** @description Backend not implemented yet */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    landcover_tile_api_v1_tiles_landcover__z___x___y__png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    landcover_point_api_v1_landcover_point_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lon: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandcoverPoint"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

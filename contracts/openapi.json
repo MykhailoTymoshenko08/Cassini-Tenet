@@ -573,6 +573,141 @@
           }
         }
       }
+    },
+    "/api/v1/tiles/landcover/{z}/{x}/{y}.png": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Offline land-cover XYZ tile (zoom 7–14)",
+        "operationId": "landcover_tile_api_v1_tiles_landcover__z___x___y__png_get",
+        "parameters": [
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 14,
+              "minimum": 7,
+              "title": "Z"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Y"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/landcover/point": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Land-cover class at a longitude/latitude point",
+        "operationId": "landcover_point_api_v1_landcover_point_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandcoverPoint"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1610,7 +1745,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "real"
+              "real",
+              "corine"
             ],
             "title": "Landcover Backend"
           },
@@ -1787,6 +1923,30 @@
         ],
         "title": "Hotspot"
       },
+      "LandcoverAlternative": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "wms",
+            "title": "Type",
+            "default": "wms"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "layers": {
+            "type": "string",
+            "title": "Layers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "layers"
+        ],
+        "title": "LandcoverAlternative"
+      },
       "LandcoverLayer": {
         "properties": {
           "type": {
@@ -1836,6 +1996,49 @@
             "title": "Placeholder",
             "description": "True while url is a placeholder, do not render tiles"
           },
+          "source_dataset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CLC2018",
+                  "CLC2018_Zenodo",
+                  "CLC2018_AquaINFRA",
+                  "ESA_WorldCover_2021"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dataset"
+          },
+          "resolution_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution M"
+          },
+          "alternatives": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LandcoverAlternative"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternatives"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
@@ -1849,9 +2052,85 @@
           "legend",
           "opacity",
           "placeholder",
+          "source_dataset",
+          "resolution_m",
+          "alternatives",
           "meta"
         ],
         "title": "LandcoverLayer"
+      },
+      "LandcoverPoint": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "forest",
+                  "agricultural",
+                  "wetland",
+                  "urban",
+                  "water",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class"
+          },
+          "clc_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clc Code",
+            "description": "Native CLC code when available"
+          },
+          "source_dataset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CLC2018",
+                  "CLC2018_Zenodo",
+                  "CLC2018_AquaINFRA",
+                  "ESA_WorldCover_2021"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dataset"
+          },
+          "data_available": {
+            "type": "boolean",
+            "title": "Data Available",
+            "description": "False for mock data or raster nodata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "class",
+          "data_available"
+        ],
+        "title": "LandcoverPoint"
       },
       "LandcoverShares": {
         "properties": {
