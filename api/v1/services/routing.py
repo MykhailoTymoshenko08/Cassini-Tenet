@@ -9,7 +9,7 @@ Select with env ROUTING_BACKEND=mock|osm (default mock).
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Literal, Protocol
 
@@ -73,6 +73,8 @@ class Checkpoint:
     road_name: str
     road_class: str
     method: Literal["route_hitting", "min_cut"] | None = None  # None for the mock
+    ring_km: float | None = None  # min_cut: radius of the ring the cut separates the zone from
+    feasible: bool | None = None  # set by the planner: a crew gets there before collectors
 
 
 @dataclass
@@ -82,6 +84,7 @@ class CheckpointPlan:
     leak_share: float | None = None  # share still reaching the zone with checkpoints removed
     leak_share_fast: float | None = None  # same, only re-routes adding < leak_detour_min
     median_detour_added_min: float | None = None  # over leaking routes, weighted
+    context: object = field(default=None, repr=False, compare=False)  # backend state, not output
 
 
 class RoutingService(Protocol):
@@ -114,6 +117,14 @@ class MockRoutingService:
         from api.v1.mocks.routing import mock_checkpoints
 
         return mock_checkpoints(zone_polygon, origins, k)
+
+    def alternatives(self, plan, checkpoint, n=8):
+        """Replacement points for an infeasible checkpoint: none in the mock."""
+        return []
+
+    def reevaluate(self, plan, checkpoints):
+        return CheckpointPlan(checkpoints, plan.coverage, plan.leak_share, plan.leak_share_fast,
+                              plan.median_detour_added_min, plan.context)  # fmt: skip
 
 
 @lru_cache(maxsize=2)

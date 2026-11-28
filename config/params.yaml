@@ -155,7 +155,8 @@ routing:
     max_targets: 30
     origin_min_km: 10                         # collector origins / ring nodes at least this far
     ring_km: [15, 30]
-    ring_nodes: 16
+    ring_nodes: 12
+    path_margin_min: 15                       # per-origin path search: its time to the zone + this
     weight_town: 3
     weight_ring: 1
     candidate_max_km: 3
@@ -163,7 +164,7 @@ routing:
     exclude_urban: true                       # no candidates in built-up areas (node attr `urban`)
     non_preferred_factor: 0.5                 # greedy score x this unless tertiary+ or road->track junction
     min_cut_max_area_km2: 40
-    min_cut_band_km: 5
+    ring_radii_km: [2, 4, 6, 8, 10, 12, 15]   # min-cut: zone vs each ring; smallest cut wins
 
 # --- Wind data (§5.1, §9) -----------------------------------------------------
 era5:                     # backtest, calibration, back-trajectories

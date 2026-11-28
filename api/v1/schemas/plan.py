@@ -89,6 +89,16 @@ class CheckpointProps(BaseModel):
         "coverage of likely collector routes; min_cut = exact minimum node cut around a "
         "small zone. null for the mock.",
     )
+    ring_km: float | None = Field(
+        None,
+        description="min_cut only: radius (km) of the ring around the zone that the cut "
+        "separates it from (the narrowest of 2-15 km). null otherwise",
+    )
+    feasible: bool | None = Field(
+        None,
+        description="A crew is assigned and gets there before the fastest collector could "
+        "pass (crew ETA < collector ETA to this point). false = no crew or too late",
+    )
 
 
 class CheckpointFeature(Feature[Point, CheckpointProps]):
@@ -115,6 +125,9 @@ class PlanKpi(BaseModel):
         None,
         description="Like checkpoints_leak_share, but only collectors whose re-route adds less "
         "than routing.leak_detour_min (10) minutes. null for the mock",
+    )
+    feasible_checkpoints: int | None = Field(
+        None, ge=0, description="Number of checkpoints with feasible = true"
     )
     median_detour_added_min: float | None = Field(
         None,

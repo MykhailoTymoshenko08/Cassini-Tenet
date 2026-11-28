@@ -146,6 +146,9 @@ def test_min_cut_finds_single_bridge(svc):
     assert (cp.lon, cp.lat) in bridge_chain, "any node of the bridge road is a valid cut"
     assert sum(c.covers_share for c in plan.checkpoints) == pytest.approx(1.0)
     assert plan.leak_share == 0.0
+    assert cp.ring_km == 2.0, "narrowest ring wins; ties go to the smaller radius"
+    sizes = {r: (len(c) if c else None) for r, c in plan.context["rings"]}
+    assert sizes[2.0] == 1 and all(s is None or s >= 1 for s in sizes.values())
 
 
 def test_leak_share_with_second_road(G):
@@ -241,6 +244,38 @@ def test_corine_urban_flags():
     ), "buffer only adds urban cells"
 
 
+def test_slip_roads_are_not_checkpoints():
+    H = nx.MultiDiGraph(crs="EPSG:4326")
+    for n, lon in ((1, 25.00), (2, 25.01), (3, 25.02), (4, 25.03)):
+        H.add_node(n, x=lon, y=54.5)
+    for u, v, hwy, name in ((1, 2, "primary", "Main road"), (2, 3, "primary_link", None),
+                            (3, 4, "motorway", None)):  # fmt: skip
+        for a, b in ((u, v), (v, u)):
+            H.add_edge(a, b, highway=hwy, name=name, length=640.0, travel_time=30.0)
+    rg = RoadGraph(H)
+    on = [bool(rg.on_main[rg.idx[n]]) for n in (1, 2, 3, 4)]
+    assert on == [True, True, False, False], "link and unnamed motorway are slip roads"
+    e = rg.best_edge_at(rg.idx[2])
+    assert (e.hwy, e.name, e.slip) == ("primary", "Main road", False), "snap to the main road"
+
+
+def test_feasibility_with_crews(svc):
+    from api.v1.services.planner import _feasibility
+
+    plan = svc.checkpoints(ZONE, ORIGINS, k=1)
+    cp = plan.checkpoints[0]
+    dest = RouteTarget(cp.lon, cp.lat, "road")
+    near_crew = Place(25.07, 54.51, id="east")  # inside the zone, next to the bridge
+    late_crew = Place(24.90, 54.505, id="west")  # behind the collector origins
+    for crew, expect in ((near_crew, True), (late_crew, False)):
+        assigned = [(crew, svc.route(crew, dest), "to_checkpoint", cp.rank)]
+        out_plan, _ = _feasibility(plan, assigned, ORIGINS, svc)
+        assert out_plan.checkpoints[0].feasible is expect, crew.id
+    assert plan.checkpoints[0].feasible is None, "cached plan is not mutated"
+    unmanned, _ = _feasibility(plan, [], ORIGINS, svc)
+    assert unmanned.checkpoints[0].feasible is False, "no crew -> infeasible"
+
+
 def test_missing_graph_falls_back_to_mock(tmp_path):
     svc = OsmRoutingService(path=tmp_path / "missing.pkl")
     assert svc.name == "mock"
@@ -256,27 +291,44 @@ GRAPH = ROOT / load_params()["routing"]["graph_path"]
 
 
 @pytest.mark.skipif(not GRAPH.exists(), reason=f"{GRAPH} missing: run scripts/build_road_graph.py")
-def test_plan_osm_integration(monkeypatch):
+def test_plan_osm_integration(monkeypatch, capsys):
+    """After load + warm-up: first /plan < 3 s, then 10 uncached plans with p95 < 2 s."""
+    from api.v1.services.planner import warm_up
     from api.v1.services.routing import get_routing_service
 
     monkeypatch.setenv("ROUTING_BACKEND", "osm")
     svc = get_routing_service()
-    assert svc.ensure_loaded() is not None  # load once, outside the timed call
+    assert svc.ensure_loaded() is not None  # load once, outside the timed calls
+    warm_up()
     client = TestClient(app)
-    sim = client.post("/api/v1/simulate", json={"night": "2025-10-04"}).json()
     crews = [{k: c[k] for k in ("id", "lat", "lon")} for c in load_params()["scenario"]["crews"]]
-    t0 = time.perf_counter()
-    r = client.post("/api/v1/plan", json={"simulation_id": sim["simulation_id"], "crews": crews})
-    elapsed = time.perf_counter() - t0
+
+    def timed_plan(seed):
+        body = {"night": "2025-10-04", "seed": seed}
+        sim = client.post("/api/v1/simulate", json=body).json()
+        t0 = time.perf_counter()
+        r = client.post(
+            "/api/v1/plan", json={"simulation_id": sim["simulation_id"], "crews": crews}
+        )
+        return r, time.perf_counter() - t0
+
+    r, first = timed_plan(1000)
     assert r.status_code == 200, r.text
     p = s.PlanResponse.model_validate(r.json())
     assert svc.name == "osm"
     assert p.checkpoints.features and all(
         f.properties.method in ("route_hitting", "min_cut") for f in p.checkpoints.features
     )
-    assert p.kpi.checkpoints_leak_share is not None
+    assert all(f.properties.feasible is not None for f in p.checkpoints.features)
+    assert p.kpi.checkpoints_leak_share is not None and p.kpi.feasible_checkpoints is not None
     assert sum(f.properties.role == "to_cargo" for f in p.routes.features) == 1
-    assert elapsed < 2.0, f"/plan took {elapsed:.2f} s"
+    assert first < 3.0, f"first /plan took {first:.2f} s"
+
+    times = sorted(timed_plan(seed)[1] for seed in range(1001, 1011))
+    p50, p95 = float(np.percentile(times, 50)), float(np.percentile(times, 95))
+    with capsys.disabled():
+        print(f"\n/plan osm: first {first:.2f} s, next 10: p50 {p50:.2f} s, p95 {p95:.2f} s")
+    assert p95 < 2.0, f"p95 {p95:.2f} s"
 
 
 def test_health_reports_osm(monkeypatch):
