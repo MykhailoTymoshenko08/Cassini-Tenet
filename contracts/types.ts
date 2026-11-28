@@ -358,6 +358,16 @@ export interface components {
              * @description How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of likely collector routes; min_cut = exact minimum node cut around a small zone. null for the mock.
              */
             method?: ("route_hitting" | "min_cut") | null;
+            /**
+             * Ring Km
+             * @description min_cut only: radius (km) of the ring around the zone that the cut separates it from (the narrowest of 2-15 km). null otherwise
+             */
+            ring_km?: number | null;
+            /**
+             * Feasible
+             * @description A crew is assigned and gets there before the fastest collector could pass (crew ETA < collector ETA to this point). false = no crew or too late
+             */
+            feasible?: boolean | null;
         };
         /** ContourCollection */
         ContourCollection: {
@@ -1045,6 +1055,11 @@ export interface components {
              * @description Like checkpoints_leak_share, but only collectors whose re-route adds less than routing.leak_detour_min (10) minutes. null for the mock
              */
             leak_share_fast?: number | null;
+            /**
+             * Feasible Checkpoints
+             * @description Number of checkpoints with feasible = true
+             */
+            feasible_checkpoints?: number | null;
             /**
              * Median Detour Added Min
              * @description Weighted median of the minutes a leaking collector's re-route adds; null for the mock or when nothing leaks

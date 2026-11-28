@@ -275,7 +275,9 @@
             "covers_share": 0.1833,
             "road_name": "Road towards Vilnius (mock)",
             "road_class": "secondary",
-            "method": null
+            "method": null,
+            "ring_km": null,
+            "feasible": false
           }
         },
         {
@@ -290,7 +292,9 @@
             "covers_share": 0.1722,
             "road_name": "Road towards Šalčininkai (mock)",
             "road_class": "secondary",
-            "method": null
+            "method": null,
+            "ring_km": null,
+            "feasible": false
           }
         },
         {
@@ -305,7 +309,9 @@
             "covers_share": 0.1167,
             "road_name": "Road towards Eišiškės (mock)",
             "road_class": "secondary",
-            "method": null
+            "method": null,
+            "ring_km": null,
+            "feasible": false
           }
         }
       ]
@@ -318,11 +324,12 @@
       "checkpoints_coverage": 0.4722,
       "checkpoints_leak_share": null,
       "leak_share_fast": null,
+      "feasible_checkpoints": 0,
       "median_detour_added_min": null
     },
     "meta": {
       "request_id": "example-plan",
-      "generated_at": "2026-11-28T16:19:49.351717Z",
+      "generated_at": "2026-11-28T18:42:22.683623Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true
