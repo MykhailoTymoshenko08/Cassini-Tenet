@@ -154,17 +154,20 @@ class RealModelAdapter:
     name: Literal["real"] = "real"
 
     def simulate(self, night, n_particles, seed, params):
+        from model import config as mcfg
         from model import service
 
+        n = max(int(n_particles), mcfg.N_DEFAULT)  # the filter needs a dense prior
         try:
-            sim, contours, extra, state = service.simulate(night, n_particles, seed, params)
+            sim, contours, extra, state = service.simulate(night, n, seed, params)
         except service.NightUnavailable as e:
             raise NightNotAvailable(str(e)) from e
         ps = _particles_from_sim(sim)
         return SimulationResult(
             kind="forward", night=night, seed=seed, n_particles=len(ps), source="model",
             synthetic=False, particles=ps, contours=contours,
-            params={**dict(params or {}), **extra}, model_state=state,
+            params={**dict(params or {}), **extra, "n_requested": int(n_particles)},
+            model_state=state,
         )  # fmt: skip
 
     def assimilate(self, prior, observation):
@@ -210,6 +213,27 @@ def _particles_from_sim(sim) -> ParticleSet:
         launch_lon=sim.launch_lon[m], launch_lat=sim.launch_lat[m],
         crossed_airport=crossed_airport(sim)[m],
     )  # fmt: skip
+
+
+def warm_up_real_model() -> None:
+    """precompute the main demo night (default request) so the first /simulate is instant.
+    runs in a background thread at api startup when MODEL_BACKEND=real; errors are logged only."""
+    import logging
+    import threading
+
+    def work():
+        log = logging.getLogger("driftwatch.model")
+        try:
+            from api.v1.mocks.trajectories import default_seed
+            from core.config import load_params
+
+            night = date.fromisoformat(load_params()["demo_nights"][0]["night"])
+            RealModelAdapter().simulate(night, 0, default_seed(night.isoformat()), {})
+            log.info("real model warm-up done for %s", night)
+        except Exception:  # noqa: BLE001
+            log.exception("real model warm-up failed")
+
+    threading.Thread(target=work, name="model-warm-up", daemon=True).start()
 
 
 def model_backend() -> str:

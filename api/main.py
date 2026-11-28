@@ -1,6 +1,7 @@
 """FastAPI entry point. Run: uv run uvicorn api.main:app --reload"""
 
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,7 +14,17 @@ from api.v1.routers import router as v1_router
 VERSION = SERVICE_VERSION
 DEFAULT_CORS = "http://localhost:3000,http://localhost:5173"
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if os.environ.get("MODEL_BACKEND", "mock") == "real":
+        from api.v1.services.model_adapter import warm_up_real_model
+
+        warm_up_real_model()  # background thread: demo night ready before the first request
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="DriftWatch API",
     version=VERSION,
     description="Contraband balloon landing zones, interception planning, back-tracking. "

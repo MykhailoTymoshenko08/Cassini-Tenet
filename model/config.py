@@ -57,6 +57,8 @@ MAX_FLIGHT_S = _B["flight"]["max_flight_s"]  # hard stop per particle
 WIND_NOISE_STD = _B["wind_noise"]["sigma_ms"]  # m/s
 WIND_NOISE_TAU_S = _B["wind_noise"]["corr_h"] * 3600  # s, ar(1) correlation time
 DT_S = _B["dt_s"]  # s, integration step
+TRACK_STRIDE = int(_B.get("track_stride", 1))  # store every k-th step in tracks
+N_DEFAULT = int(_B["n_runs_ui"])  # default lt particles per /simulate
 MAX_HORIZONTAL_SPEED_MS = _B["sanity"]["max_horizontal_speed_ms"]
 
 # --- launch prior ---

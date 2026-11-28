@@ -74,7 +74,7 @@ def make_synthetic_radar(prior: SimResult, k: int = 2, seed: int = 0,
     src = truth_sim if truth_sim is not None else prior
     rng = np.random.default_rng(seed)
     cand = rng.permutation(np.flatnonzero(src.status == LANDED_LT))
-    every = int(round(GAP_S / float(src.params["dt_s"])))
+    every = int(round(GAP_S / float(src.params.get("track_dt_s", src.params["dt_s"]))))
     for i in cand:
         k1 = _first_mark_step(src, int(i))
         if k1 is None:

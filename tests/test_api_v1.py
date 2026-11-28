@@ -443,7 +443,11 @@ def test_real_backend_simulate(monkeypatch):
     for k in ("viability", "share_in_lithuania_launched", "share_back_to_belarus",
               "share_outside_lithuania", "partial", "launch_centroid"):
         assert k in res.params, k
-    assert res.model_state is not None and res.model_state.sim().tracks.shape[0] == 500
+    from model import config as mcfg
+
+    n_sim = max(500, mcfg.N_DEFAULT)  # real model never runs fewer than N_DEFAULT
+    assert body["n_particles"] == n_sim and res.params["n_requested"] == 500
+    assert res.model_state is not None and res.model_state.sim().tracks.shape[0] == n_sim
     assert 0 < len(res.model_state.tracks_sample) <= 40
     # no wind cached for this night -> 404
     err = post("/simulate", {"night": "2024-01-10"}, status=404)

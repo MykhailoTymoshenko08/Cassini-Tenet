@@ -207,29 +207,32 @@ def noise_coeffs(dt: float) -> tuple[float, float]:
 
 
 def integrate(wf: WindField, st: State, times: np.ndarray, k_start: int,
-              rng: np.random.Generator, tracks: np.ndarray | None = None) -> int:
-    """advance `st` in place over times[k_start:]. tracks[:, k] gets the state at times[k]
-    (nan before launch, frozen after stop). returns the number of grid steps used (exclusive end)."""
+              rng: np.random.Generator, tracks: np.ndarray | None = None, stride: int = 1) -> int:
+    """advance `st` in place over times[k_start:] (k_start must be a multiple of stride).
+    tracks[:, j] gets the state at times[j * stride] (nan before launch, frozen after stop).
+    returns the number of track entries used (exclusive end)."""
     dt = float(times[1] - times[0]) if times.size > 1 else float(cfg.DT_S)
     phi, amp = noise_coeffs(dt)
     n_steps = times.size
+    n_rec = -(-n_steps // stride)
 
     def stop(idx, code, t):
         st.status[idx] = code
         st.phase[idx] = DONE
         st.end_time[idx] = t
 
-    def record(k):
-        if tracks is not None and k < n_steps:
+    def record(j):
+        if tracks is not None and j < n_rec:
             started = st.phase != PENDING
-            tracks[started, k, 0] = st.lon[started]
-            tracks[started, k, 1] = st.lat[started]
-            tracks[started, k, 2] = st.h[started]
+            tracks[started, j, 0] = st.lon[started]
+            tracks[started, j, 1] = st.lat[started]
+            tracks[started, j, 2] = st.h[started]
 
     for k in range(k_start, n_steps):
         t = times[k]
         st.phase[(st.phase == PENDING) & (st.launch_time <= t)] = ASCENT
-        record(k)  # state at times[k], before stepping
+        if k % stride == 0:
+            record(k // stride)  # state at times[k], before stepping
         act = np.flatnonzero((st.phase != PENDING) & (st.phase != DONE))
 
         if act.size:
@@ -277,11 +280,12 @@ def integrate(wf: WindField, st: State, times: np.ndarray, k_start: int,
             stop(out, LEFT_REGION, t + dt)
 
         if (st.phase == DONE).all():
-            record(k + 1)  # final positions
-            return min(k + 2, n_steps)
+            j = -(-(k + 1) // stride)  # next stored entry gets the final positions
+            record(j)
+            return min(j + 1, n_rec)
 
     stop(np.flatnonzero(st.phase != DONE), MAX_FLIGHT, times[-1])  # grid exhausted
-    return n_steps
+    return n_rec
 
 
 def _run_batch(wf: WindField, rng: np.random.Generator, n: int, w0: float, w1: float,
@@ -298,6 +302,7 @@ def _run_batch(wf: WindField, rng: np.random.Generator, n: int, w0: float, w1: f
     t_float = med * np.exp(sig * z) if med > 0 else np.zeros(n)
     w_down = rng.uniform(cfg.W_DOWN_MIN, cfg.W_DOWN_MAX, n)
     k_launch = np.ceil((t_launch_raw - times[0]) / dt).astype(int)  # snap launch to the grid
+    stride = int(cfg.TRACK_STRIDE)
 
     st = State(
         lon=lon0.copy(), lat=lat0.copy(), h=np.zeros(n),
@@ -306,8 +311,9 @@ def _run_batch(wf: WindField, rng: np.random.Generator, n: int, w0: float, w1: f
         w_up=w_up, h_float=h_float, t_float=t_float, w_down=w_down,
         nu=np.zeros(n), nv=np.zeros(n), min_airport_km=np.full(n, np.inf),
     )  # fmt: skip
-    tracks = np.full((n, times.size, 3), np.nan, dtype=np.float32) if store_tracks else None
-    used = integrate(wf, st, times, int(k_launch.min()), rng, tracks)
+    tracks = np.full((n, -(-times.size // stride), 3), np.nan, dtype=np.float32) if store_tracks else None
+    k0 = int(k_launch.min()) // stride * stride
+    used = integrate(wf, st, times, k0, rng, tracks, stride)
     assert (st.status != ACTIVE).all(), "particle without a final status"
     return dict(launch_lon=lon0, launch_lat=lat0, launch_time=st.launch_time, end_lon=st.lon,
                 end_lat=st.lat, end_time=st.end_time, status=st.status, w_up=w_up,
@@ -391,8 +397,10 @@ def simulate_raw(
                     launch_window_local=launch_window_local
                     or (cfg.LAUNCH_LOCAL_START, cfg.LAUNCH_LOCAL_END),
                     conditioned=conditioned, wind_range=(wf.t_min, wf.t_max),
-                    window_utc=(w0, w1), grid_start=float(times[0]), grid_steps=int(times.size)),
-        times=times[:used], tracks=tracks, runtime_s=_time.perf_counter() - t_start,
+                    window_utc=(w0, w1), grid_start=float(times[0]), grid_steps=int(times.size),
+                    track_stride=int(cfg.TRACK_STRIDE), track_dt_s=dt * cfg.TRACK_STRIDE),
+        times=times[:: cfg.TRACK_STRIDE][:used], tracks=tracks,
+        runtime_s=_time.perf_counter() - t_start,
         meta=dict(conditioned=conditioned, n_requested=n, batches=batches,
                   n_launched_total=n_launched, n_lt_total=n_lt_total,
                   viability=n_lt_total / n_launched, shortfall=max(0, n - n_kept),

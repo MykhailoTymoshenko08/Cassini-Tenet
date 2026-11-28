@@ -19,9 +19,10 @@ grid:
 
 # --- Balloons: Monte Carlo (§5.2) ---------------------------------------------
 balloon:
-  n_runs_ui: 2000         # N virtual balloons
+  n_runs_ui: 5000         # N virtual balloons; real model minimum (filter needs a dense prior, see data/out/filter_n_comparison_20251004.json)
   n_runs_validation: 5000 # [A]
   dt_s: 60
+  track_stride: 2           # model tracks stored every 2 steps (2 min)
   integrator: rk2         # [A] midpoint
 
   launch:                 # prior along the Belarusian side of the border

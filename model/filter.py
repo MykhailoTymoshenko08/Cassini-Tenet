@@ -92,7 +92,8 @@ def _full_grid(sim: SimResult) -> np.ndarray:
 
 
 def _state_at(sim: SimResult, idx: np.ndarray, k: int, times: np.ndarray) -> State:
-    """rebuild integrator state of particles idx at grid step k from their tracks + params."""
+    """rebuild integrator state of particles idx at stored track entry k (times = stored times).
+    with track stride > 1 the float start is known to one stored step (rejuvenation redraws it)."""
     t = times[k]
     tr = sim.tracks[idx]
     lon, lat, h = (tr[:, k, j].astype(float) for j in range(3))
@@ -154,14 +155,16 @@ def assimilate(prior: SimResult, obs: Obs, seed: int) -> SimResult:
     rng = np.random.default_rng(seed)
     n = prior.n
     times = _full_grid(prior)
+    stride = int(prior.params.get("track_stride", 1))
+    rec = times[::stride]  # stored-track time axis
     if not times[0] <= obs.t <= times[-1]:
         raise ValueError("observation time outside simulation grid")  # router checks the night first
 
     w, ess, sig_km, warning = weights(prior, obs)
     idx = systematic_resample(w, n, rng)
-    k = int(np.searchsorted(times, obs.t, side="left"))  # first grid step at/after the contact
+    k = int(np.searchsorted(rec, obs.t, side="left"))  # first stored step at/after the contact
     k = min(k, prior.tracks.shape[1] - 1)
-    st = _state_at(prior, idx, k, times)
+    st = _state_at(prior, idx, k, rec)
 
     # jitter airborne particles, fresh stationary wind noise
     air = (st.phase != DONE) & (st.phase != PENDING)
@@ -171,21 +174,21 @@ def assimilate(prior: SimResult, obs: Obs, seed: int) -> SimResult:
     st.h[air] = np.maximum(st.h[air] + rng.normal(0, JITTER_Z_M, m), 1.0)
     st.nu[air] = rng.normal(0, cfg.WIND_NOISE_STD, m)
     st.nv[air] = rng.normal(0, cfg.WIND_NOISE_STD, m)
-    rejuvenate(st, float(times[k]), float(prior.params["t_float_median_s"]),
+    rejuvenate(st, float(rec[k]), float(prior.params["t_float_median_s"]),
                float(prior.params["t_float_sigma"]), rng)
 
     # tracks: past copied from the parent, future re-integrated
-    tracks = np.full((n, times.size, 3), np.nan, dtype=np.float32)
+    tracks = np.full((n, rec.size, 3), np.nan, dtype=np.float32)
     kp = min(k, prior.tracks.shape[1])
     tracks[:, :kp] = prior.tracks[idx, :kp]
     past = prior.tracks[idx, :kp].astype(float)
     with np.errstate(invalid="ignore"):
         past_min = np.nanmin(np.where(np.isnan(past[..., 0]), np.inf,
                                       _airport_km(past[..., 0], past[..., 1])), axis=1)
-    used = max(integrate(wf, st, times, k, rng, tracks), kp + 1)  # stopped parents stay frozen
+    used = max(integrate(wf, st, times, k * stride, rng, tracks, stride), kp + 1)  # stopped stay frozen
 
     post = SimResult(
-        date=prior.date, n=n, seed=seed, params={**prior.params}, times=times[:used],
+        date=prior.date, n=n, seed=seed, params={**prior.params}, times=rec[:used],
         tracks=tracks[:, :used], launch_lon=prior.launch_lon[idx], launch_lat=prior.launch_lat[idx],
         launch_time=st.launch_time, end_lon=st.lon, end_lat=st.lat, end_time=st.end_time,
         status=st.status, w_up=st.w_up, h_float=st.h_float, t_float=st.t_float, w_down=st.w_down,

@@ -118,7 +118,7 @@ def tracks_sample(sim: SimResult, k: int = 40, step_s: int = 300, seed: int = 0)
     if lt.size == 0 or sim.tracks.shape[1] == 0:
         return []
     pick = np.sort(np.random.default_rng(seed).choice(lt, size=min(k, lt.size), replace=False))
-    every = max(1, int(round(step_s / sim.params["dt_s"])))
+    every = max(1, int(round(step_s / sim.params.get("track_dt_s", sim.params["dt_s"]))))
     out = []
     for i in pick:
         k0 = int(np.searchsorted(sim.times, sim.launch_time[i]))

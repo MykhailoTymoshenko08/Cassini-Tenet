@@ -1,14 +1,16 @@
 """particle-filter validation with synthetic radar.
 
-model level (+ plot):  .venv/bin/python model/scripts/check_filter.py
+model level (+ plot):  .venv/bin/python model/scripts/check_filter.py [--n N] [--summary-json PATH]
 backend end-to-end:    uv run python model/scripts/check_filter.py --api
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from model import config as cfg  # noqa: E402
 
 NIGHT = "2025-10-04"
-N = 2000
 PRIOR_SEED = 42
 DEMO_SEED = 7
 TRUTH_SEED = 9999  # independent ensemble for hidden truths
@@ -121,73 +122,134 @@ def plot_demo(case: dict, partial: bool, out: Path) -> None:
     fig.savefig(out, dpi=130)
 
 
-def main_model() -> int:
+def _arg(name: str, default):
+    return type(default)(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else default
+
+
+def validate(n: int, verbose: bool = True) -> tuple[dict, list[dict], object, object]:
+    """prior with n lt particles + N_TRUTHS synthetic cases. returns (summary, cases, state0, prior)."""
+    import resource
+
     from model import service
     from model.simulate import simulate_raw
-    from model.synthetic_radar import obs_to_dict
+    from model.wind import get_wind_field
 
     t0 = time.perf_counter()
-    prior_sim, _, extra0, st0 = service.simulate(NIGHT, N, PRIOR_SEED)
-    print(f"prior: n={N} seed={PRIOR_SEED} ({time.perf_counter() - t0:.2f} s), partial={extra0['partial']}")
-    if extra0["partial"]:
-        print("*** PARTIAL: 10-04 only, launch window truncated ***")
-    truth_sim = simulate_raw(NIGHT, n=400, seed=TRUTH_SEED, launch_window_local=st0.run_key.window_local,
-                             store_tracks=True)
-    print(f"truth ensemble: independent run seed={TRUTH_SEED}, {truth_sim.n} lt-landed tracks\n")
-
-    # --- demo case ---
-    demo_seed = int(sys.argv[sys.argv.index("--demo-seed") + 1]) if "--demo-seed" in sys.argv else DEMO_SEED
-    demo = run_case(st0, prior_sim, truth_sim, demo_seed)
-    tl = demo["truth"]
-    print(f"== demo case (radar seed {demo_seed}) ==")
-    print(f"truth landing ({tl['landing_lon']:.4f}, {tl['landing_lat']:.4f}) at {tl['landing_time']}")
-    for i, m in enumerate(demo["marks"]):
-        print(f"  mark {i + 1}: {obs_to_dict(m)}")
-    names = ["prior", "after mark 1", "after mark 2"]
-    for name, s in zip(names, demo["steps"]):
-        extra = "" if s["ess"] is None else (f"  ESS={s['ess']:.0f} sigma={s['sigma']} km "
-                                              f"runtime={s['sec']:.2f} s" + (f"  WARNING: {s['warning']}"
-                                                                             if s["warning"] else ""))
-        print(f"  {name:<13} area80={s['area80']:8.1f} km²  truth->zone80 {s['dist_km']:.1f} km"
-              f" ({'inside' if s['hit'] else 'outside'}){extra}")
-
-    # --- 20 random truths ---
-    print(f"\n== {N_TRUTHS} random truths (radar seeds 100..{99 + N_TRUTHS}) ==")
-    rows = []
+    get_wind_field()
+    wind_s = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    prior_sim, _, extra0, st0 = service.simulate(NIGHT, n, PRIOR_SEED)
+    sim_s = time.perf_counter() - t0
+    truth_sim = simulate_raw(NIGHT, n=400, seed=TRUTH_SEED, launch_window_local=st0.run_key.window_local)
+    cases = []
     for k in range(N_TRUTHS):
         c = run_case(st0, prior_sim, truth_sim, 100 + k)
-        rows.append(c)
-        s = c["steps"]
-        line = f"  seed {100 + k}: marks={len(c['marks'])} area80 " + " -> ".join(f"{x['area80']:.0f}" for x in s)
-        line += "  hit " + "/".join("Y" if x["hit"] else "n" for x in s[1:])
-        line += "  ESS " + "/".join(f"{x['ess']:.0f}" for x in s[1:])
-        if any(x["warning"] for x in s[1:]):
-            line += "  (sigma widened)"
-        print(line)
-    a0 = np.array([c["steps"][0]["area80"] for c in rows])
-    s1 = [c["steps"][1] for c in rows]
-    s2 = [c["steps"][2] for c in rows if len(c["steps"]) > 2]
-    a1 = np.array([s["area80"] for s in s1])
-    a2 = np.array([s["area80"] for s in s2])
-    print(f"\nhit rate truth in posterior 80% zone: after 1 mark {np.mean([s['hit'] for s in s1]):.0%} "
-          f"({len(s1)} cases), after 2 marks {np.mean([s['hit'] for s in s2]):.0%} ({len(s2)} cases "
-          f"with a 2nd mark)")
-    print(f"prior hit rate (sanity): {np.mean([c['steps'][0]['hit'] for c in rows]):.0%}")
-    print(f"median area80: prior {np.median(a0):.0f} km², after 1 {np.median(a1):.0f} km², "
-          f"after 2 {np.median(a2):.0f} km²")
-    print(f"median reduction factor: after 1 x{np.median(a0 / a1):.1f}, after 2 "
-          f"x{np.median([c['steps'][0]['area80'] / c['steps'][2]['area80'] for c in rows if len(c['steps']) > 2]):.1f}")
-    print(f"median miss distance when outside: after 1 "
-          f"{np.median([s['dist_km'] for s in s1 if not s['hit']] or [0]):.1f} km, after 2 "
-          f"{np.median([s['dist_km'] for s in s2 if not s['hit']] or [0]):.1f} km")
-    secs = [s["sec"] for c in rows for s in c["steps"][1:]]
-    print(f"assimilate runtime: median {np.median(secs):.2f} s, max {max(secs):.2f} s (target < 3 s)")
-    print(f"sigma widened in {sum(bool(s['warning']) for c in rows for s in c['steps'][1:])} of {len(secs)} steps")
+        c["seed"] = 100 + k
+        cases.append(c)
+        if verbose:
+            st = c["steps"]
+            line = f"  seed {100 + k}: marks={len(c['marks'])} area80 " + " -> ".join(f"{x['area80']:.0f}" for x in st)
+            line += "  hit " + "/".join("Y" if x["hit"] else "n" for x in st[1:])
+            line += "  ESS " + "/".join(f"{x['ess']:.0f}" for x in st[1:])
+            line += "  sigma " + "/".join(f"{x['sigma']:g}" for x in st[1:])
+            print(line)
+    steps1 = [c["steps"][1] for c in cases]
+    steps2 = [c["steps"][2] for c in cases if len(c["steps"]) > 2]
+    all_steps = [x for c in cases for x in c["steps"][1:]]
+    a0 = float(np.median([c["steps"][0]["area80"] for c in cases]))
+    summary = {
+        "n": n, "partial": bool(extra0["partial"]),
+        "wind_load_s": round(wind_s, 2), "simulate_cold_s": round(sim_s, 2),
+        "tracks_mb": round(prior_sim.tracks.nbytes / 1e6, 1),
+        "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 0),  # macos: bytes
+        "viability": round(float(prior_sim.meta["viability"]), 4),
+        "n_cases": len(cases), "n_cases_2_marks": len(steps2), "n_steps": len(all_steps),
+        "pct_steps_sigma_widened": round(100 * np.mean([bool(x["warning"]) for x in all_steps]), 1),
+        "pct_mark1_widened": round(100 * np.mean([bool(x["warning"]) for x in steps1]), 1),
+        "hit_rate_prior": round(float(np.mean([c["steps"][0]["hit"] for c in cases])), 3),
+        "hit_rate_after_1": round(float(np.mean([x["hit"] for x in steps1])), 3),
+        "hit_rate_after_2": round(float(np.mean([x["hit"] for x in steps2])), 3) if steps2 else None,
+        "median_area80_prior_km2": round(a0, 1),
+        "median_area80_after_1_km2": round(float(np.median([x["area80"] for x in steps1])), 1),
+        "median_area80_after_2_km2": round(float(np.median([x["area80"] for x in steps2])), 1) if steps2 else None,
+        "median_reduction_after_1": round(float(np.median([c["steps"][0]["area80"] / c["steps"][1]["area80"] for c in cases])), 2),
+        "median_reduction_after_2": round(float(np.median([c["steps"][0]["area80"] / c["steps"][2]["area80"]
+                                                           for c in cases if len(c["steps"]) > 2])), 2) if steps2 else None,
+        "median_miss_km_after_1": round(float(np.median([x["dist_km"] for x in steps1 if not x["hit"]] or [0])), 2),
+        "median_miss_km_after_2": round(float(np.median([x["dist_km"] for x in steps2 if not x["hit"]] or [0])), 2),
+        "assimilate_s_median": round(float(np.median([x["sec"] for x in all_steps])), 2),
+        "assimilate_s_max": round(float(max(x["sec"] for x in all_steps)), 2),
+        "median_ess_mark1": round(float(np.median([x["ess"] for x in steps1])), 1),
+    }
+    return summary, cases, st0, prior_sim
 
-    suffix = "" if demo_seed == DEMO_SEED else f"_seed{demo_seed}"
-    png = cfg.PLOTS_DIR / f"filter_demo_20251004{suffix}.png"
-    plot_demo(demo, extra0["partial"], png)
-    print(f"\nplot: {png}")
+
+def _case_json(c: dict) -> dict:
+    from model.synthetic_radar import obs_to_dict
+
+    return {
+        "radar_seed": c["seed"],
+        "truth_landing": [round(c["truth"]["landing_lon"], 5), round(c["truth"]["landing_lat"], 5)],
+        "truth_landing_time": c["truth"]["landing_time"],
+        "marks": [obs_to_dict(m) for m in c["marks"]],
+        "area80_km2": [round(x["area80"], 1) for x in c["steps"]],
+        "truth_inside_80": [x["hit"] for x in c["steps"]],
+        "truth_dist_km": [round(x["dist_km"], 2) for x in c["steps"]],
+        "ess": [x["ess"] for x in c["steps"][1:]],
+        "sigma_used_km": [x["sigma"] for x in c["steps"][1:]],
+        "assimilate_s": [round(x["sec"], 2) for x in c["steps"][1:]],
+    }
+
+
+def pick_typical(cases: list[dict]) -> dict | None:
+    """2-mark case with truth inside the 80% zone after each mark, area80 after 2 closest to median."""
+    two = [c for c in cases if len(c["steps"]) > 2]
+    med = float(np.median([c["steps"][2]["area80"] for c in two]))
+    ok = [c for c in two if c["steps"][1]["hit"] and c["steps"][2]["hit"]]
+    return min(ok, key=lambda c: abs(c["steps"][2]["area80"] - med)) if ok else None
+
+
+def main_model() -> int:
+    n = _arg("--n", 0)
+    from model import config as mcfg
+
+    n = n or mcfg.N_DEFAULT
+    print(f"== validation n={n} (prior seed {PRIOR_SEED}, truths from independent run seed {TRUTH_SEED}) ==")
+    summary, cases, st0, prior_sim = validate(n)
+    if summary["partial"]:
+        print("*** PARTIAL: 10-04 only, launch window truncated ***")
+    for k, v in summary.items():
+        print(f"  {k}: {v}")
+
+    if "--summary-json" in sys.argv:  # comparison mode: summary only
+        Path(sys.argv[sys.argv.index("--summary-json") + 1]).write_text(json.dumps(summary))
+        return 0
+
+    typ = pick_typical(cases)
+    out = {"night": NIGHT, "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "method": "synthetic radar: hidden truth tracks from an independent ensemble (same model and "
+                     "wind), 2 contacts (first >= 5 km inside LT at float altitude, +20 min), noise "
+                     "500 m / 200 m; hit = truth landing inside the posterior 80% zone",
+           "summary": summary, "typical_case": _case_json(typ) if typ else None,
+           "cases": [_case_json(c) for c in cases]}
+    cmp_path = cfg.DATA_DIR / "out" / "filter_n_comparison_20251004.json"
+    if cmp_path.exists():
+        out["n_comparison"] = json.loads(cmp_path.read_text())
+    path = cfg.DATA_DIR / "out" / "filter_validation_20251004.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=1))
+    print(f"\nwrote {path}")
+
+    if typ:
+        a = [x["area80"] for x in typ["steps"]]
+        d = [x["dist_km"] for x in typ["steps"]]
+        print(f"typical demo case: radar seed {typ['seed']}: area80 {a[0]:.0f} -> {a[1]:.0f} -> {a[2]:.0f} km², "
+              f"truth distance to zone80 {d[0]:.1f} / {d[1]:.1f} / {d[2]:.1f} km (0 = inside)")
+        png = cfg.PLOTS_DIR / "filter_demo_typical_20251004.png"
+        plot_demo(typ, summary["partial"], png)
+        print(f"plot: {png}")
+    else:
+        print("no 2-mark case with truth inside after each mark")
     return 0
 
 
@@ -203,7 +265,7 @@ def main_api() -> int:
     from model.synthetic_radar import make_synthetic_radar, obs_to_dict
 
     client = TestClient(app)
-    r = client.post("/api/v1/simulate", json={"night": NIGHT, "n_particles": N, "seed": PRIOR_SEED})
+    r = client.post("/api/v1/simulate", json={"night": NIGHT, "n_particles": 2000, "seed": PRIOR_SEED})
     assert r.status_code == 200, r.text
     sim_id = r.json()["simulation_id"]
     res = store.get(sim_id).result

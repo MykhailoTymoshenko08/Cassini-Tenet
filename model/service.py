@@ -16,7 +16,7 @@ from model.simulate import (
 )
 from model.wind import from_epoch, get_wind_field
 
-CACHE_SIZE = 8  # full runs kept in memory (~10-30 MB each with tracks)
+CACHE_SIZE = 4  # full runs kept in memory (tracks dominate)
 TRACKS_SAMPLE_K = 40
 TRACKS_SAMPLE_STEP_S = 300
 
@@ -119,11 +119,18 @@ def make_key(night: _date | str, n: int, seed: int, params: dict[str, Any] | Non
     )
 
 
+_OUT: OrderedDict[RunKey, tuple] = OrderedDict()  # contours/extra/state per run (small)
+
+
 def simulate(night: _date | str, n: int, seed: int, params: dict[str, Any] | None = None):
     """run (or reuse) a wind-conditioned simulation.
     returns (sim, contours_lonlat {0.5, 0.8, 0.95}, extra params dict, ModelState)."""
     key = make_key(night, n, seed, params)
     sim = run(key)
+    with _LOCK:
+        hit = _OUT.get(key)
+    if hit is not None:
+        return (sim, *hit)
     contours = pp.contours_lonlat(sim)
     extra = {
         **pp.launch_shares(sim),
@@ -140,6 +147,10 @@ def simulate(night: _date | str, n: int, seed: int, params: dict[str, Any] | Non
     state = ModelState(key=key, partial=extra["partial"],
                        tracks_sample=pp.tracks_sample(sim, TRACKS_SAMPLE_K, TRACKS_SAMPLE_STEP_S),
                        extra=extra)
+    with _LOCK:
+        _OUT[key] = (contours, extra, state)
+        while len(_OUT) > 16:
+            _OUT.popitem(last=False)
     return sim, contours, extra, state
 
 
