@@ -1,0 +1,152 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-border);
+  padding-top: 20px;
+}
+
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.title {
+  font-size: var(--text-h4);
+  font-weight: 700;
+}
+
+/* Big number and its caption, centred on each other. */
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.statValue {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: var(--text-h1);
+}
+
+.statCaption {
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.hostile {
+  color: var(--color-hostile);
+}
+
+.friendly {
+  color: var(--color-friendly);
+}
+
+.bar {
+  display: flex;
+  height: 10px;
+  gap: 2px;
+}
+
+.legend {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.legend b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Colour key for a bar segment. */
+.swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.alert {
+  border: 1px solid var(--color-hostile);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--text-body-small);
+}
+
+.alert b {
+  font-size: var(--text-h4);
+  font-weight: 700;
+}
+
+.alertMessage {
+  font-size: var(--text-body-small);
+  color: var(--color-text);
+}
+
+.alertAction {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-text);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.alertAction:hover:not(:disabled) {
+  background: var(--color-hover);
+  border-color: var(--color-hover);
+  color: var(--color-on-hover);
+}
+
+.alertAction:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.alertDetails {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.alertDetails summary {
+  cursor: pointer;
+}
+
+.alertDetails pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+}
+
+.loading {
+  margin: 0;
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}

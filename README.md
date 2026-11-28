@@ -55,6 +55,8 @@ Port 8000 taken? Add `--port 8010`. Every endpoint is under `/api/v1`. Try `curl
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated allowed origins; `*` allows any |
 | `CASINNI_PARAMS` | `config/params.yaml` | Alternative parameter file |
 | `FINDS_CSV` | `data/history/finds.csv` | Alternative finds dataset (tests and examples use `tests/fixtures/finds_sample.csv`) |
+| `FINDS_DB` | `data/reports/finds.db` | SQLite file for field reports (`POST /finds`); git-ignored, WAL mode, created on startup. `:memory:` for throw-away runs |
+| `DEMO_MODE` | unset | `1` enables `DELETE /api/v1/finds?origin=field_report` (demo reset); otherwise it returns 403 |
 
 Regenerate the frontend contract files after any schema or mock change:
 
@@ -64,6 +66,21 @@ uv run python scripts/export_contracts.py --no-types  # skip TypeScript generati
 ```
 
 Tests fail when `contracts/openapi.json` or the examples are stale.
+
+## Report find
+
+A border guard taps "Report find" on the phone; the browser sends the GNSS fix (`coords.accuracy` as `accuracy_m`). In the laptop demo the position is a map click (`position_source: "map_click"`, labelled synthetic). The backend stores the find in SQLite, backtracks it through the `ModelAdapter` and returns the launch zone in Belarus:
+
+```bash
+curl -s localhost:8000/api/v1/finds -H 'content-type: application/json' -d '{
+  "lat": 54.376, "lon": 25.169, "time": "2025-10-05T00:20:00+03:00", "accuracy_m": 15,
+  "position_source": "map_click", "client_request_id": "demo-1"}'
+curl -s 'localhost:8000/api/v1/finds?origin=field_report'
+curl -s localhost:8000/api/v1/launch-stats
+DEMO_MODE=1 uv run uvicorn api.main:app   # then: curl -X DELETE 'localhost:8000/api/v1/finds?origin=field_report'
+```
+
+Every report appears in `GET /finds`, counts in `/validate` for its night and updates `GET /launch-stats`. That is aggregated launch-area evidence, not model training. The UI shows "Position: GNSS (Galileo-enabled)", never "Galileo verified": the browser does not say which constellation produced the fix. Contract: [docs/CONTRACTS.md](docs/CONTRACTS.md#report-find-post-finds).
 
 ## Run with real routing
 
@@ -80,7 +97,7 @@ ROUTING_BACKEND=osm uv run uvicorn api.main:app --reload
 - A full rebuild from the Overpass cache took about 38 min here (7.6 min parsing roads, about 19 min downloading built-up polygons the first time, the rest geometry). `uv run python scripts/build_road_graph.py --urban-only` recomputes only the `urban` flags in about 30 s.
 - The cache key includes the Overpass timeout: keep `--timeout` at its default (300) or the cache is missed and everything is downloaded again.
 - If Overpass times out, the builder retries without tracks and prints a warning.
-- The server loads the graph in the background at startup (about 9 s). Until it is loaded, or if the file is missing, `/plan` uses the mock and says so in `meta.source`.
+- The server loads and warms routing/staging/cuts in the background. `/health.routing_status` reports loading/ready/unavailable. Requests never wait for loading; `/plan` uses the mock with a `meta.warnings` notice until ready. Missing files also use the mock. All crew/origin inputs and full route geometry are constrained to LT (+100 m), including fallback routes.
 - Speeds, walking and checkpoint parameters: `routing` in `config/params.yaml`.
 
 ## Build land cover
@@ -156,7 +173,7 @@ contours. Boundary pixels contribute their intersection area in EPSG:3035;
 nodata does not enter the denominator. A polygon with no valid raster coverage
 falls back to the mock. Missing, unreadable or invalid raster data also falls
 back to the mock with `meta.source: "mock"` and a placeholder layer. Restart the
-server after building/replacing a raster or after a read failure selected the mock.
+server after building/replacing a raster. Read/coverage failures affect only their request.
 Mock remains the default. Contract examples always use mock backends.
 
 ML code can use the raster without importing or starting the API:
@@ -181,3 +198,18 @@ instead returns `class: null, data_available: false` outside real coverage.
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
+
+## Reproduce the review follow-up
+
+With existing offline graph and CORINE raster files (no download or graph rebuild):
+
+```bash
+CASINNI_PARAMS=/path/to/local-params.yaml uv run pytest -q -rs
+CASINNI_PARAMS=/path/to/local-params.yaml uv run python scripts/review_demo_e2e.py --out out/review_fixes
+```
+
+The params override can point `routing.graph_path` and `landcover.path` to existing files.
+The demo runs station and pre-night forecast staging, records cold/warm/cached ASGI API
+timings, all seven cut-radius sizes, staffed closure/leakage, margins, and GeoJSON.
+Use a fresh output directory. The trajectory model and all demo inputs remain synthetic;
+forecast staging uses the original prior and does not guarantee a win after a distant contact.

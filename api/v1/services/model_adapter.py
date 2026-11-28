@@ -202,7 +202,9 @@ class RealModelAdapter:
 
         state = getattr(prior, "model_state", None)
         if state is None:
-            raise ModelNotAvailable("prior was not produced by the real model; call /simulate first")
+            raise ModelNotAvailable(
+                "prior was not produced by the real model; call /simulate first"
+            )
         obs = Obs(
             lon=float(observation.lon), lat=float(observation.lat),
             t=float(observation.time.timestamp()),
@@ -238,8 +240,12 @@ class RealModelAdapter:
         except FindOutsideWind as e:
             raise NightNotAvailable(str(e)) from e
         if bt.launch_lon.size == 0:
-            raise ApiError(422, "no_launch_area", "no back-trajectory reaches the ground in Belarus",
-                           {"params": bt.params})
+            raise ApiError(
+                422,
+                "no_launch_area",
+                "no back-trajectory reaches the ground in Belarus",
+                {"params": bt.params},
+            )
         ps = ParticleSet(
             lon=bt.launch_lon, lat=bt.launch_lat, weight=bt.weight,
             landed_at=bt.landing_time.astype("int64").astype("datetime64[s]"),
@@ -253,7 +259,9 @@ class RealModelAdapter:
         )  # fmt: skip
 
 
-DEMO_CACHE_DIR = Path(os.environ.get("DEMO_CACHE_DIR", Path(__file__).resolve().parents[3] / "demo_cache"))
+DEMO_CACHE_DIR = Path(
+    os.environ.get("DEMO_CACHE_DIR", Path(__file__).resolve().parents[3] / "demo_cache")
+)
 CACHE_OBS_TOL_KM = 1.0  # a cached contact matches if within 1 km and 5 min of the request
 CACHE_OBS_TOL_S = 300
 CACHE_FIND_TOL_KM = 1.0
@@ -277,8 +285,10 @@ class CachedModelAdapter:
     def simulate(self, night, n_particles, seed, params):
         sc = _scenario(night)
         if sc is None:
-            raise NightNotAvailable(f"cached backend has no demo scenario for {night} "
-                                    f"(available: {', '.join(_cached_nights()) or 'none'})")
+            raise NightNotAvailable(
+                f"cached backend has no demo scenario for {night} "
+                f"(available: {', '.join(_cached_nights()) or 'none'})"
+            )
         res = _cached_result(sc, "simulate")
         res.params.update(n_requested=int(n_particles), requested_seed=int(seed))
         return res
@@ -287,20 +297,31 @@ class CachedModelAdapter:
         sc = _scenario(prior.night)
         step = (prior.params or {}).get("cache_step")
         if sc is None or step is None or not prior.params.get("cached"):
-            raise ModelNotAvailable("cached backend: prior is not a cached demo result; call /simulate first")
+            raise ModelNotAvailable(
+                "cached backend: prior is not a cached demo result; call /simulate first"
+            )
         name = f"assimilate_{int(step) + 1}"
         st = next((s for s in sc["steps"] if s["name"] == name), None)
         if st is None:
-            raise ModelNotAvailable(f"cached backend: no radar contact after step {step} in the demo scenario")
+            raise ModelNotAvailable(
+                f"cached backend: no radar contact after step {step} in the demo scenario"
+            )
         o = st["request"]["observation"]
         dt = abs(observation.time.timestamp() - datetime.fromisoformat(o["time"]).timestamp())
-        if _km(observation.lon, observation.lat, o["lon"], o["lat"]) > CACHE_OBS_TOL_KM or dt > CACHE_OBS_TOL_S:
-            raise ModelNotAvailable(f"cached backend: only the demo contact {name} is available: {o}")
+        if (
+            _km(observation.lon, observation.lat, o["lon"], o["lat"]) > CACHE_OBS_TOL_KM
+            or dt > CACHE_OBS_TOL_S
+        ):
+            raise ModelNotAvailable(
+                f"cached backend: only the demo contact {name} is available: {o}"
+            )
         return _cached_result(sc, name)
 
     def backtrack(self, find, n_particles, seed):
         sc = _scenario(_night_of(find.time))
-        st = None if sc is None else next((s for s in sc["steps"] if s["name"] == "backtrack"), None)
+        st = (
+            None if sc is None else next((s for s in sc["steps"] if s["name"] == "backtrack"), None)
+        )
         if st is None:
             raise ModelNotAvailable("cached backend: no demo backtrack for this night")
         f = st["request"]["find"]
@@ -349,7 +370,13 @@ def _load_result_json(path: str) -> dict:
 def _cached_result(sc: dict, name: str) -> SimulationResult:
     st = next(s for s in sc["steps"] if s["name"] == name)
     res = result_from_json(_load_result_json(str(Path(sc["_dir"]) / st["result"])))
-    step = 0 if name == "simulate" else int(name.split("_")[1]) if name.startswith("assimilate_") else None
+    step = (
+        0
+        if name == "simulate"
+        else int(name.split("_")[1])
+        if name.startswith("assimilate_")
+        else None
+    )
     res.params.update(cached=True, cache_step=step)
     return res
 
@@ -393,6 +420,7 @@ def result_from_json(d: dict) -> SimulationResult:
     p = d.get("particles")
     ps = None
     if p is not None:
+
         def ts(a):
             return None if a is None else np.asarray(a, "int64").astype("datetime64[s]")
 
@@ -405,7 +433,9 @@ def result_from_json(d: dict) -> SimulationResult:
             launch_lon=fl(p["launch_lon"]), launch_lat=fl(p["launch_lat"]),
             crossed_airport=None if p["crossed_airport"] is None else np.asarray(p["crossed_airport"], bool),
         )  # fmt: skip
-    contours = None if not d.get("contours") else {float(k): shape(g) for k, g in d["contours"].items()}
+    contours = (
+        None if not d.get("contours") else {float(k): shape(g) for k, g in d["contours"].items()}
+    )
     return SimulationResult(
         kind=d["kind"], night=date.fromisoformat(d["night"]), seed=d["seed"], n_particles=d["n_particles"],
         source=d["source"], synthetic=d["synthetic"], particles=ps, contours=contours,
@@ -442,7 +472,7 @@ def warm_up_real_model() -> None:
             ad = RealModelAdapter()
             ad.simulate(night, 0, ad.default_seed("simulate", night.isoformat()), {})
             log.info("real model warm-up done for %s", night)
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("real model warm-up failed")
 
     threading.Thread(target=work, name="model-warm-up", daemon=True).start()

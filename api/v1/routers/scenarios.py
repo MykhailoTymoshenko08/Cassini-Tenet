@@ -15,7 +15,11 @@ def scenarios(request: Request) -> dict:
     ap = p["airport"]
     return {
         "nights": [
-            {**n, "demo_observation": sc.get("demo_observations", {}).get(n["night"])}
+            {
+                **n,
+                "demo_observation": sc.get("demo_observations", {}).get(n["night"]),
+                "demo_find": sc.get("demo_finds", {}).get(n["night"]),
+            }
             for n in p["demo_nights"]
         ],
         "crews": [{**c, "synthetic": True} for c in sc["crews"]],

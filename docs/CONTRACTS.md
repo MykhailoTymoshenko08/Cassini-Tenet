@@ -12,10 +12,11 @@ The example files come from the actual mocks, not from hand-written JSON. They f
 
 - The examples use `n_particles: 200` to keep the files small. The server default stays 2000.
 - `finds` and `validate` read [`tests/fixtures/finds_sample.csv`](../tests/fixtures/finds_sample.csv), which is **sample data** (ids `SAMPLE-…`), not real finds.
+- `finds_report_gnss`, `finds_report_map_click`, `finds_field_report`, `find_detail` and `launch_stats` run after them on a throw-away SQLite file, with the server clock frozen at `2025-10-05T00:30+03:00`. The GNSS report is made up; the map-click report is the `/scenarios` `demo_find`.
 
-## Status: mock data
+## Status: mock by default; real roads and land cover available
 
-The trajectory model, road routing and land-cover raster do not exist yet. Every endpoint returns **deterministic synthetic data in the final format**: the same request always gives the same response, apart from `meta`. When the real logic arrives, the values change and the shapes stay the same.
+The trajectory model defaults to deterministic synthetic data. OSM routing and offline CORINE raster backends are available when their local assets exist; the default backends remain mocks. Identical requests are deterministic within the same backend/readiness state, apart from `meta`. A loading fallback is explicitly marked mock and may differ from a later ready-road response.
 
 | Part | Now | Later (`TODO(real)`) |
 |---|---|---|
@@ -25,10 +26,11 @@ The trajectory model, road routing and land-cover raster do not exist yet. Every
 | Routes | Wiggly polyline, speed depends on trip length. **`ROUTING_BACKEND=osm`: real OSM shortest paths and ETAs** (see below). | — |
 | Checkpoints | Angular sectors on a ring 1.5 km outside the zone, greedy max coverage. `road_name` ends with `(mock)`. **`ROUTING_BACKEND=osm`: route-hitting on the OSM graph, min-cut for small zones.** | — |
 | Finds positions (`/finds`, `/validate`) | Municipality centroid plus deterministic jitter; for `district-set`, the centroid of the union of the municipalities (`geocoded: false`). The CSV rows themselves are real data. | Geocode `place` (OSM), real municipality polygons |
-| Land cover (summary, target access) | Hashed 2 km patches, urban around Vilnius | CORINE CLC2018 raster |
-| Land-cover map layer | Placeholder URL, `placeholder: true` | CORINE WMS or XYZ tiles |
+| Land cover (summary, target access) | Mock: hashed 2 km patches. `LANDCOVER_BACKEND=corine`: real clipped/reclassified CLC2018 raster | — |
+| Land-cover map layer | Mock placeholder; real offline XYZ tiles with CORINE | — |
 | LT/BY borders (used in stats) | Coarse polygons, accurate to about 5 km | GISCO boundaries |
 | Contour and heatmap computation | **Real code** (KDE, HPD contours) | Same code |
+| Field reports (`POST /finds`) | **Real storage** (SQLite). The position is the reported point. Backtrack through the configured `ModelAdapter` (mock by default) | Real backtrack with `MODEL_BACKEND=real` |
 
 `meta.source` is `"mock"` whenever any part of a response is mock. Never present such data as a forecast.
 
@@ -44,7 +46,7 @@ The trajectory model, road routing and land-cover raster do not exist yet. Every
 | Compression | Responses over 1 KB are gzipped when the client sends `Accept-Encoding: gzip` (browsers do). `/simulate` is about 430 KB raw and about 50 KB gzipped. |
 | CORS | Allowed origins default to `http://localhost:3000` and `http://localhost:5173`. The backend changes this with the `CORS_ORIGINS` env var. |
 | Request id | Optionally send an `X-Request-ID` header (1–64 chars, `[A-Za-z0-9._-]`). It is echoed in `meta.request_id` and in the response header. Without it, the server generates one. Quote it in bug reports. |
-| State | Simulations are kept **in memory** (last 256). After a server restart, `/assimilate` and `/plan` return 404 `simulation_not_found`. Call `/simulate` again. |
+| State | Simulations are kept **in memory** (last 256). After a server restart, `/assimilate` and `/plan` return 404 `simulation_not_found`. Call `/simulate` again. Field reports (`POST /finds`) and their backtracks are stored in **SQLite** and survive restarts. |
 | Determinism | The same input gives the same output, including `simulation_id`. Only `meta.request_id` and `meta.generated_at` change. |
 
 ### `meta` (on every successful response)
@@ -60,6 +62,7 @@ The trajectory model, road routing and land-cover raster do not exist yet. Every
 | `source` | `"mock"` \| `"model"` | `"mock"` = placeholder data |
 | `api_version` | `"1.0"` | Contract version |
 | `synthetic` | bool | **The UI must show a "synthetic" label when this is true.** It means the result is built on made-up inputs: a synthetic radar observation, synthetic crews, or a simulation derived from one. It is true on `/scenarios` (synthetic crews), on `/assimilate` with `observation.synthetic: true` and anything planned from it, and on `/plan` with any `crew.synthetic: true` (the default). |
+| `warnings` | string[] \| null | Optional request-local loading, fallback or staging notices. Show when present. |
 
 ### Errors
 
@@ -77,7 +80,13 @@ Every error uses one shape, with the matching HTTP status:
 | 503 | `finds_dataset_invalid` | `data/history/finds.csv` is missing required columns or has an invalid `type`, `precision`, `country` or date |
 | 405 | `method_not_allowed` | Wrong HTTP method |
 | 422 | `validation_error` | Schema error. `details` is a list of `{loc, msg, type}` |
+| 422 | `outside_lithuania` | A crew, collector origin or reported find (`POST /finds`) is outside LT (+100 m) |
+| 422 | `route_unreachable`, `route_outside_lithuania`, `checkpoints_unavailable`, `staging_unavailable` | No admissible route, roadblock or staging configuration; no unsafe mock substitution |
 | 422 | `outside_aoi` | A point is outside the area of interest (lon 23.0–27.5, lat 53.5–56.5) |
+| 422 | `find_time_in_future`, `find_time_too_old` | `POST /finds`: `time` is more than 10 min in the future, or (for `gnss`) more than 14 days old |
+| 409 | `client_request_id_conflict` | `POST /finds`: the `client_request_id` was already used for a report with different fields |
+| 404 | `find_not_found` | `GET /finds/{event_id}`: unknown `event_id` |
+| 403 | `demo_mode_disabled` | `DELETE /finds` without `DEMO_MODE=1` on the server |
 | 422 | `outside_night` | Observation time is not between 12:00 local on the night's date and 12:00 the next day |
 | 422 | `duplicate_crew_id`, `no_collector_origins`, `unknown_level`, `not_a_forward_simulation` | Invalid `/plan` or `/assimilate` input |
 | 501 | `backend_not_available` | `MODEL_BACKEND=real` (or the routing/land-cover equivalent) is set but not implemented yet |
@@ -93,6 +102,7 @@ Switch on `code`, not on `message`. New codes may be added later.
 4. For "Plan interception", call `POST /plan {simulation_id, crews}`. Use the id from step 3 to plan on the shrunk zone, or the id from step 2 to plan on the full zone. Draw the routes, checkpoints, target and KPIs.
 5. For "Cargo found", call `POST /backtrack {find}`. Draw the launch contours and hotspots, which are mostly in Belarus.
 6. History overlay: `GET /finds?night=…`. Validation panel: `POST /validate {simulation_id}`, showing `scored` and `district_lift`.
+7. "Report find" (phone GNSS, or a map click in the laptop demo): `POST /finds`. Draw the returned find, the launch zone (`backtrack`), and refresh the history overlay and `GET /launch-stats`. See [Report find](#report-find-post-finds).
 
 ---
 
@@ -106,6 +116,7 @@ Liveness check and the active backends.
 | `model_backend` | `"mock"` \| `"real"` | `MODEL_BACKEND` env var |
 | `routing_backend` | `"mock"` \| `"real"` \| `"osm"` | `ROUTING_BACKEND` env var. With `osm` but no road graph on disk, `/plan` falls back to the mock and its `meta.source` is `"mock"`. |
 | `landcover_backend` | `"mock"` \| `"real"` \| `"corine"` | `LANDCOVER_BACKEND` env var; `corine` reports `mock` if its raster is unavailable |
+| `routing_status` | `"loading"` \| `"ready"` \| `"unavailable"` \| null | Optional OSM readiness, including background warm-up. Mock routing reports unavailable. |
 | `version` | string | Backend package version |
 | `meta` | Meta | |
 
@@ -115,7 +126,7 @@ Preset demo data. Load it once at startup. `meta.synthetic` is `true` because th
 
 | Field | Type | Meaning |
 |---|---|---|
-| `nights[]` | `{night: date, label: string, balloons_reported: int \| null, demo_observation: Observation \| null}` | Demo nights. The first is `2025-10-04` ("First Vilnius Airport closure, 25 balloons"). `demo_observation` is the **synthetic** radar contact to send to `/assimilate` in the demo (same shape as the `/assimilate` `observation`). For 2025-10-04 it is in Rūdninkai forest, Šalčininkai district. |
+| `nights[]` | `{night: date, label: string, balloons_reported: int \| null, demo_observation: Observation \| null, demo_find?: FieldFindRequest \| null}` | Demo nights. The first is `2025-10-04` ("First Vilnius Airport closure, 25 balloons"). `demo_observation` is the **synthetic** radar contact to send to `/assimilate` in the demo (same shape as the `/assimilate` `observation`). For 2025-10-04 it is in Rūdninkai forest, Šalčininkai district. `demo_find` (optional, rev 11) is a **synthetic** field report (`position_source: "map_click"`, same shape as the `POST /finds` body) to prefill the "Report find" form: for 2025-10-04, Rūdninkai forest about 1.4 km NW (downwind) of the demo contact, 40 min after it. It has no `client_request_id`; mint one per tap. |
 | `crews[]` | `{id, name, lat, lon, synthetic: true}` | Synthetic patrol crews near Šalčininkai, Varėna, the Vilnius district and Eišiškės. Pass them to `/plan`. |
 | `collector_origins[]` | `{name, lat, lon}` | Likely places the cargo collectors drive from: Vilnius, Šalčininkai, Eišiškės |
 | `airport` | `{name, lat, lon, buffer_km}` | Vilnius Airport, 54.6341 N 25.2858 E, 10 km risk buffer. Draw the buffer as a circle. |
@@ -221,8 +232,9 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | `simulation_id` | string | required | From `/simulate` or `/assimilate` |
 | `crews[]` | `{id, lat, lon, synthetic?: bool = true}` | required, 1–50 | Crew positions. Ids must be unique. |
 | `collector_origins[]` | `{name, lat, lon}` \| null | scenario origins | Where collectors drive from |
-| `n_checkpoints` | int, 1–10 | 3 | Number of checkpoints |
+| `n_checkpoints` | int, 1–10 | 3 | Maximum requested checkpoints; also limited by crews left after cargo assignment. |
 | `target_level` | 0.5 \| 0.8 \| 0.95 | 0.8 | Contour to plan on |
+| `staging` | `"stations"` \| `"forecast"` | `"stations"` | Forecast mode stages at unique road nodes before the night, using only the original `/simulate` particles. |
 
 **Response**
 
@@ -236,6 +248,7 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | `route_segments` | FeatureCollection of LineString | The same routes split by travel mode: per crew, one `drive` leg, then a `walk` leg if there is one. Properties below. |
 | `checkpoints` | FeatureCollection of Point | **Up to** `n_checkpoints` points, in rank order. Fewer when the road network needs fewer (a min-cut of 2 nodes, or no path left to cover). |
 | `collector_eta_min` | number | Fastest collector ETA to the target, minutes from now |
+| `staging_positions` | Point FeatureCollection \| null | Optional; populated with one position per crew. Properties: `crew_id`, `synthetic`, `mode` (`stations`/`forecast`). Forecast positions are hypothetical. |
 | `kpi` | object | See below |
 | `meta` | Meta | `synthetic` is true if any crew is synthetic or the simulation came from a synthetic observation |
 
@@ -272,10 +285,10 @@ The legs join end to end: the walk leg starts at the last point of the drive leg
 | `rank` | int | Greedy pick order. 1 adds the most coverage. |
 | `covers_share` | 0–1 | Share of likely collector routes that pass this point |
 | `road_name` | string | Road name. Mock names look like "Road towards Vilnius (mock)". |
-| `road_class` | `motorway` \| `trunk` \| `primary` \| `secondary` \| `tertiary` \| `unclassified` \| `track` | OSM road class. `*_link` maps to its parent; `residential`, `living_street` and `service` map to `unclassified`. |
+| `road_class` | `motorway` \| `trunk` \| `primary` \| `secondary` \| `tertiary` \| `unclassified` \| `track` | OSM road class. Nodes incident to any `*_link` edge are excluded; `residential`, `living_street` and `service` map to `unclassified`. |
 | `method` | `"route_hitting"` \| `"min_cut"` \| null | How the point was found. `null` for the mock. See "Real routing" below. |
-| `ring_km` | number \| null | `min_cut` only: radius (km) of the ring the cut separates the zone from (the narrowest of 2, 4, 6, 8, 10, 12, 15 km). `null` otherwise. |
-| `feasible` | bool \| null | A crew is assigned to this checkpoint **and** gets there before the fastest collector could pass it (crew ETA < collector ETA to this point). `false` = no crew left for it, or the crew is too late. Show infeasible checkpoints greyed out. |
+| `ring_km` | number \| null | `min_cut` only: radius (km) of the ring the cut separates the zone from, measured from the original contour (the smallest cut of 2, 4, 6, 8, 10, 12, 15 km). `null` for route hitting and the mock. |
+| `feasible` | bool \| null | A crew is assigned to this checkpoint **and** gets there before the fastest collector could pass it (crew ETA < collector ETA to this point). `false` = the crew is too late. Show infeasible checkpoints greyed out. |
 
 `kpi`:
 
@@ -286,27 +299,34 @@ The legs join end to end: the walk leg starts at the last point of the drive leg
 | `margin_min` | number | `collector_eta_min − crew_eta_min`. **A value above 0 means the crew arrives first.** |
 | `checkpoints_coverage` | 0–1 | Share of collector routes that pass at least one checkpoint (union, not a sum) |
 | `feasible_checkpoints` | int \| null | Number of checkpoints with `feasible: true` |
-| `checkpoints_leak_share` | 0–1 \| null | **Leak test, strict.** The checkpoint nodes are removed from the road graph and collectors re-route: the share of route weight that still reaches the zone. 0 = complete cut; 1 = every collector has a way around. `null` for the mock. Show it next to the coverage. |
-| `leak_share_fast` | 0–1 \| null | Leak test, **fast detours only**: the share of route weight whose re-route adds less than `routing.leak_detour_min` (10) minutes. These are the collectors who get around the checkpoints without losing time. `null` for the mock. |
+| `checkpoints_leak_share` | 0–1 \| null | **Leak test, strict.** The checkpoint nodes are removed from the road graph and collectors re-route: the share of route weight that still reaches the zone. 0 = no sampled collector path survives; 1 = all sampled collector weight can reach. `sealed` additionally requires a complete staffed exact cut. `null` for the mock. Show it next to the coverage. |
+| `leak_share_fast` | 0–1 \| null | Leak test, **fast detours only**: the share of route weight whose re-route adds less than `routing.leak_detour_min` (10) minutes. These are sampled collectors whose detour adds under 10 minutes. `null` for the mock. |
 | `median_detour_added_min` | number \| null | Weighted median of the minutes a leaking collector's re-route adds. `null` for the mock or when nothing leaks. |
+| `leak_share_strict` | 0–1 \| null | Optional alias of `checkpoints_leak_share`; staffed checkpoints only. |
+| `sealed` | bool \| null | Optional; true only when every node of an admissible exact cut is staffed and strict leakage is zero. Null for mock/unknown. |
+| `checkpoints_needed_to_seal` | int \| null | Optional size of the selected complete cut; null if no admissible exact cut is known. |
+| `staffed_checkpoints` | int \| null | Optional number of distinct checkpoint nodes occupied by assigned crews. |
 
-> **Two presentations (UI and pitch).** Before any radar contact, the zone is hundreds of km² and no handful of checkpoints closes it: present those checkpoints as **"likely approaches"** (where collectors most likely drive in), with `covers_share`, and **do not show any leak number**. After `/assimilate` the zone is a few km²: present the checkpoints as a **"seal"** and show the leak and feasibility KPIs below.
+> **Two presentations (UI and pitch).** Before any radar contact, the zone is hundreds of km² and no handful of checkpoints closes it: present those checkpoints as **"likely approaches"** (where collectors most likely drive in), with `covers_share`, and **do not show any leak number**. After `/assimilate` the zone is a few km²: show the leak and feasibility KPIs below. Call the checkpoints a **"seal"** only when `kpi.sealed` is true; otherwise say "N of `checkpoints_needed_to_seal` entries staffed".
 >
-> **How to show the leak (post-radar zone only):** lead with `leak_share_fast` ("X % of collectors can get around the checkpoints without losing time") and `median_detour_added_min` ("the others lose N min"). Show the strict `checkpoints_leak_share` as a small print ("any detour: Y %"). A detour of more than 10 minutes gives the crew at the cargo that much more time.
+> **How to show the leak (post-radar zone only):** lead with `leak_share_fast` ("X % of collectors can get around the checkpoints without losing time") and `median_detour_added_min` ("median added time among leaking routes: N min"). Show the strict `checkpoints_leak_share` as a small print ("any detour: Y %"). A detour of more than 10 minutes gives the crew at the cargo that much more time.
 
 ### Real routing (`ROUTING_BACKEND=osm`)
 
 Same response shape; the values come from the OSM road graph (`scripts/build_road_graph.py`; forest and farm tracks included).
 
-- **Snapping.** The target snaps to the nearest road node. The walk leg is the straight line from that node, at 4 km/h. `access_type` is `offroad` when the walk is over 500 m, or over 300 m when the target is in CORINE forest or wetland; `track` when the nearest road is a track, service or unclassified road; otherwise `road`.
-- **ETAs.** One Dijkstra on the reversed graph from the target gives every crew's and collector's drive time. `eta_min = dispatch_min + drive_min + walk_min`. Collectors have no dispatch delay. A crew that starts off the graph drives the straight gap to the nearest node at 20 km/h.
-- **Road graph.** Clipped to Lithuania (+100 m). Roads in Belarus are not in it, and edges crossing the border are dropped.
-- **Checkpoints, `method: "route_hitting"`.** Up to 30 nodes inside the zone (target contour + 300 m) are sampled by forecast probability. Shortest paths come from the collector origins (weight 3) and from ring nodes on tertiary-or-bigger roads 15–30 km out (weight 1). Origins must be at least `origin_min_km` (10) from the zone; a closer town is replaced by the tertiary-or-bigger road node 10–13 km out in its direction. Path nodes outside the zone, within 3 km of it and **not in a built-up area**: by default within `routing.urban_buffer_m` (200 m) of a CORINE urban cell (`routing.urban_source: corine`, the land-cover raster of `LANDCOVER_BACKEND=corine`). Fallback `urban_source: osm`, or no raster: within 50 m of OSM `landuse=commercial/industrial`, `landuse=residential` of at least 0.2 km², or `place=city/town` polygons are candidates. Greedy max coverage picks them, **preferring** nodes on tertiary-or-bigger roads or where a road meets a track (other nodes score × 0.5). Ties go to the bigger road, then the point nearer the zone. `covers_share` is the true marginal share.
-- **Checkpoints, `method: "min_cut"`.** When the zone is at most 40 km², the exact minimum node cut between the zone and a ring around it is computed for each ring radius 2, 4, 6, 8, 10, 12 and 15 km (drivable roads in Lithuania, no slip roads). The smallest cut wins, ties going to the smaller radius (`ring_km`). If it needs at most `n_checkpoints` nodes, those are returned instead of route-hitting, with `covers_share` summing to 1. A cut node can have `covers_share` 0: no sampled collector route used it, but the cut needs it.
-- **Slip roads.** `*_link` roads and motorway segments with neither name nor road number are never checkpoints; a checkpoint snaps to the main road at the junction, and `road_name`/`road_class` come from the main road.
-- **Feasibility.** Crews are assigned as before (fastest to the cargo, the others to checkpoints in rank order). A checkpoint is `feasible` when its crew's ETA beats the fastest collector's ETA to that point (collectors: no dispatch delay). If not, the checkpoint moves to the first point further along the collector routes through it (toward the zone, so collectors arrive later) that the same crew reaches in time; coverage and leak are then recomputed for the final set.
-- **Demo tip.** For the 2025-10-04 Rūdninkai contact, the 0.8 zone (9 km²) needs a 6-node cut at every ring radius (the zone's own six road entries; `ring_km: 2`). Send `n_checkpoints: 6` to get a sealed zone (leak 0). With the default 3, route-hitting covers ~95 % of routes but almost every collector has a detour of under a minute through the forest tracks (leak ≈ 1.0). With the four synthetic crews, no checkpoint is `feasible`: the crews are 30–60 min away and the collectors 15–35 min.
-- **Fallback.** Without a graph, or if a computation fails, the mock answers and `meta.source` is `"mock"`.
+- **Inputs and borders.** Crews and collector origins must be inside the exact bundled LT boundary (+100 m), otherwise `422 outside_lithuania`. The same offline OSM/Nominatim geometry was used to clip the graph. No boundary download is needed at runtime.
+- **Snapping.** Select the nearest reachable road node whose full off-graph connector stays inside LT. Validate the complete rounded route geometry too. Unsafe/no-route cases return `422 route_outside_lithuania` or `422 route_unreachable`; mock/loading routes also cannot cross the border. Walking is straight to the target at 4 km/h. Access is offroad above 500 m, or above 300 m for CORINE forest/wetland.
+- **ETAs.** Reversed-graph Dijkstra gives drive times. `eta_min = dispatch_min + drive_min + walk_min`; collectors have no dispatch delay. The start connector uses assumed 20 km/h. Roads, walking/dispatch speeds and lack of traffic remain assumptions, not measured travel times.
+- **Shared placement.** Both methods use exact distance from the original contour, stay in LT, avoid CORINE urban cell rectangles plus 200 m (OSM built-up flags if raster unavailable), and exclude nodes incident to any link edge, including mixed highway lists/parallel roads. Route hitting uses `routing.checkpoint_max_dist_km` (default 3); min-cut uses the chosen ring radius. Protected nodes remain traversable.
+- **Route hitting.** Sample up to 30 inside nodes by forecast mass. Origins are collector towns (weight 3) and tertiary+ ring nodes 15–30 km out (weight 1); nearby towns move at least 10 km from the zone. Greedy selection prefers tertiary+ roads and road-to-track junctions. Only paths through the returned node contribute coverage; merged neighboring candidates do not.
+- **Exact cuts.** For zones ≤40 km², test bands `[2,4,6,8,10,12,15]` km from the original contour, including all outside approach edges and any collector origins inside a band. Pick the smallest admissible node cut, breaking ties by smaller radius. Available staff are `min(n_checkpoints, len(crews)-1)`. If fewer than the cut size, return its most-used approaches as a staffed subset and recompute both leakage metrics. Do not call a subset sealed. No admissible checkpoint for a multi-crew plan returns `422 checkpoints_unavailable`.
+- **Forecast staging.** `staging: "stations"` uses supplied crew positions. `"forecast"` runs deterministic greedy discrete p-median on the original `/simulate` particles, even when planning after assimilation. All routable LT forecast mass retains its weights; non-routable/foreign mass is disclosed in `meta.warnings`. Candidates are particle road snaps/adjacent junctions, reduced by forecast mass to 256 [A] plus station snaps. Unreachable mass is minimised first, then weighted finite ETA. One crew per distinct point; positions are hypothetical and synthetic. Repositioning occurs before the night and is not added to dispatch ETA. This approximation does not guarantee the global facility-location optimum or a win against collectors.
+- **Readiness/fallback.** Graph loading and demo warm-up run in the background. `/health.routing_status` reports loading/ready/unavailable. During loading, `/plan` promptly uses a fixed mock service and includes `meta.warnings`; per-call fallback provenance remains explicit after readiness. If forecast staging is unavailable, supplied station positions are returned with a warning.
+- **Slip roads.** `*_link` roads and motorway segments with neither name nor road number are never checkpoints (part of the shared placement mask); `road_name`/`road_class` come from the main road at the node.
+- **Feasibility.** Crews are assigned as before (fastest to the cargo, the others to checkpoints in rank order). A checkpoint is `feasible` when its crew's ETA beats the fastest collector's ETA to that point (collectors: no dispatch delay). If not, the checkpoint moves to the first point further along the collector routes through it (toward the zone, so collectors arrive later) that passes the shared placement filter and that the same crew reaches in time; `covers_share` (only paths through the returned node), coverage, both leaks and `sealed` are then recomputed for the final staffed set.
+- **Demo tip.** For the 2025-10-04 Rūdninkai contact (mock model, 0.8 zone 9.11 km²) the narrowest admissible cut needs 5 nodes at every ring radius (`ring_km: 2`); the 0.5 zone needs 3. The four synthetic crews leave 3 for checkpoints (one goes to the cargo). At the default `target_level: 0.8` the plan returns the 3 most-used cut nodes: `sealed: false`, 5 needed / 3 staffed, strict leak 1.0, fast leak 0.21, median added detour 18.2 min. `target_level: 0.5` gives `sealed: true` (3 / 3, leak 0). Cargo-vs-collector margin: −9.6 min with `staging: "stations"`, −31.2 min with `"forecast"`. No checkpoint is `feasible` with these crews (they are 30–70 min away, collectors 15–40 min).
+- **Demo honesty.** The Rūdninkai radar contact is synthetic and far from the mock prior. A pre-night policy based on that prior can perform worse on this contact. Report both measured margins and staffed leakage; do not assume a win or a seal. Reproduce with `uv run python scripts/review_demo_e2e.py` and existing offline assets.
 
 ## `POST /backtrack`
 
@@ -334,14 +354,15 @@ Finds likely launch areas for a cargo find.
 
 ## `GET /finds`
 
-Historical finds in Lithuania and Latvia as a map overlay, read from `data/history/finds.csv`.
+Historical finds in Lithuania and Latvia as a map overlay, read from `data/history/finds.csv`, **plus** the field reports from `POST /finds` (rev 11), in the same Feature schema. Field reports come first, newest report first, then the historical rows in dataset order.
 
-**Query parameters** (both optional)
+**Query parameters** (all optional)
 
 | Param | Type | Meaning |
 |---|---|---|
-| `night` | date | Only finds with this `night_of` |
-| `type` | string | Only finds of this type, case-insensitive: `balloon`, `drone`, `cache`, `pickup` or `unknown` |
+| `night` | date | Only finds with this `night_of` (both origins) |
+| `type` | string | Only finds of this type, case-insensitive: `balloon`, `drone`, `cache`, `pickup` or `unknown` (both origins) |
+| `origin` | `historical` \| `field_report` \| `all` | Default `all`. Added in rev 11. |
 
 **Response:** a GeoJSON FeatureCollection with an extra `meta` member, so it can be used as a map source directly. Feature `id` is `event_id`.
 
@@ -372,8 +393,105 @@ Filter those out before adding the source, and list them separately (for example
 | `terrain` | string \| null | |
 | `source_url` | string \| null | News or official source |
 | `notes` | string \| null | Free-text notes from the dataset |
-| `geocoded` | bool | **`false` = the point is a mock**, not the real place: the municipality centroid plus a jitter of up to 7 km, or for `district-set` the centroid of the union of the municipalities. Draw it as approximate, for example as a hollow marker. |
+| `geocoded` | bool | **`false` = the point is a mock**, not the real place: the municipality centroid plus a jitter of up to 7 km, or for `district-set` the centroid of the union of the municipalities. Draw it as approximate, for example as a hollow marker. Meaning unchanged: field reports are `true`, because their point is the reported position, not a mock. |
 | `in_aoi` | bool | The position is inside the area of interest. `false` when `geometry` is null. Example: E39 (Klaipėda district) is located but `in_aoi: false`. |
+| `origin` | `"historical"` \| `"field_report"` | Optional in the schema (rev 11), always sent. `historical` = CSV row; `field_report` = `POST /finds` |
+| `position_source` | `"gnss"` \| `"map_click"` \| null | Optional (rev 11). Field reports only; `null` for historical |
+| `accuracy_m` | number \| null | Optional (rev 11). Field reports only: reported GNSS horizontal accuracy in metres |
+| `backtrack_id` | string \| null | Optional (rev 11). Stored backtrack (`GET /finds/{event_id}`); `null` when none, or when the backtrack failed |
+| `position_note` | string \| null | Optional (rev 11). Field reports only: show as **"Position: " + `position_note`**. `"GNSS (Galileo-enabled)"` or `"Map click (demo)"` |
+| `synthetic` | bool | Optional (rev 11). `true` for a `map_click` report; show the "synthetic" label on that marker. `false` for historical rows and `gnss` reports |
+
+For field reports the other properties are: `country: "LT"`, `precision: "point"`, `found_by: "field report"`, `night_of` derived from `time` (see below), `report_date` = Europe/Vilnius date the server received the report, `time_local` = `"HH:MM"` (Europe/Vilnius) of `time`, `municipality: null`, `municipalities: []` (no municipality polygon lookup yet), `place`, `count`, `terrain`: `null`, `source_url: "/api/v1/finds/{event_id}"`, `in_aoi: true`.
+
+`meta.synthetic` is `true` when any returned feature has `synthetic: true`.
+
+## Report find (`POST /finds`)
+
+A border guard finds the cargo and taps **"Report find"** on the phone. The position comes from the phone's GNSS fix (browser Geolocation API); in the laptop demo it comes from a click on the map. The server:
+
+1. validates and **stores** the find (SQLite, survives restarts);
+2. runs a **backtrack** for it through the configured `ModelAdapter` (same as `POST /backtrack`);
+3. returns the find, the launch zone (mostly in Belarus) and the updated launch statistics.
+
+The stored find shows up in `GET /finds` (with `origin: "field_report"`), in `GET /finds/{event_id}`, in `POST /validate` for its night, and in `GET /launch-stats`.
+
+**Request**
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `lat`, `lon` | number | required | EPSG:4326. Must be inside Lithuania (+100 m) **and** inside the AOI |
+| `time` | datetime with offset | required | When the find was made. At most 10 min in the future. For `gnss`, at most 14 days old. `map_click` (demo) may be older so a past demo night can be replayed |
+| `accuracy_m` | number, `0 < x ≤ 5000` | required | GNSS horizontal accuracy in metres: the browser's `coords.accuracy`. For `map_click`, send a nominal value (the demo find uses 15) |
+| `position_source` | `"gnss"` \| `"map_click"` | `"gnss"` | `map_click` marks the report as **synthetic** |
+| `type` | `balloon` \| `drone` \| `cache` \| `pickup` \| `unknown` | `"balloon"` | Same enum as `/finds` |
+| `packs` | int ≥ 0 | null | Cigarette packs |
+| `notes` | string, ≤ 500 chars | null | Free text |
+| `client_request_id` | string, 1–128 chars | null | **Idempotency key.** Generate one per tap (e.g. `crypto.randomUUID()`) and reuse it on retries |
+
+**Validation errors** (shared error shape)
+
+| HTTP | `code` | When |
+|---|---|---|
+| 422 | `outside_lithuania` | Point outside Lithuania (+100 m), for example in Belarus. Checked first |
+| 422 | `outside_aoi` | Point in Lithuania but outside the AOI (lon 23.0–27.5, lat 53.5–56.5), for example Klaipėda |
+| 422 | `validation_error` | Schema errors: `time` without a timezone, `accuracy_m` ≤ 0 or > 5000, `notes` over 500 chars, unknown `type` or `position_source` |
+| 422 | `find_time_in_future` | `time` more than 10 min ahead of the server clock |
+| 422 | `find_time_too_old` | `gnss` report with `time` more than 14 days old |
+| 409 | `client_request_id_conflict` | Same `client_request_id` as a stored report, but different fields |
+
+A rejected request stores nothing. If `accuracy_m > 100`, the report is accepted and `meta.warnings` gets an entry (`"accuracy_m 250 > 100 m: position is approximate; …"`).
+
+**Response `201`** (new report)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `find` | Feature | **The same Feature schema as `GET /finds`**, `id` = `event_id` = `"FR-<10 hex>"` |
+| `backtrack` | object \| null | **The same body as the `POST /backtrack` response** (`find`, `launch_contours`, `launch_points`, `top_hotspots`, `share_in_belarus`, `meta`), or `null` when the backtrack failed |
+| `launch_stats` | `{n_finds_used, top_hotspots[], updated_at}` | The aggregate after this find, see `GET /launch-stats`. `top_hotspots[]` = `{rank, lat, lon, share, radius_km}` |
+| `meta` | Meta | `synthetic` = `position_source == "map_click"`. `source` = the backtrack's source. `warnings` as below |
+
+**Idempotency.** A repeat with the same `client_request_id` and the same fields returns **`200`** with the stored result (same `event_id`, same backtrack, current `launch_stats`) and a `meta.warnings` entry `"repeat of client_request_id: stored report returned"`. It never creates a second record, even for concurrent double taps (reports are processed one at a time). Without `client_request_id`, every request creates a new find.
+
+**Backtrack.** The server calls `ModelAdapter.backtrack(find={lat, lon, time}, n_particles=1000, seed=<derived from event_id>)`. `time` is the **find time, an upper bound on the landing time**: the cargo landed at or before it. If the backtrack fails (for example `501` from the real or cached adapter, or a night without wind data), the find is **still stored** and returned with `backtrack: null`, `find.properties.backtrack_id: null` and a `meta.warnings` entry `"backtrack failed (<code>: …); the find is stored, launch zone unavailable"`. A report is never lost. With `MODEL_BACKEND=cached`, only the cached demo backtrack find (near Varėna) can be served, so the Rūdninkai demo find comes back with `backtrack: null` there.
+
+**`night_of`.** Evening date of the night in Europe/Vilnius: if the local time of `time` is before 12:00, it is the previous date. `2025-10-05T02:00+03:00` → `2025-10-04`.
+
+**Synthetic rules**
+
+| `position_source` | `meta.synthetic` | `find.properties.synthetic` | `position_note` |
+|---|---|---|---|
+| `gnss` | `false` (unless the backtrack itself is synthetic) | `false` | `"GNSS (Galileo-enabled)"` |
+| `map_click` | `true` | `true` | `"Map click (demo)"` |
+
+The backtrack body of a `map_click` report also carries `meta.synthetic: true`.
+
+> **UI wording rule.** Show the position line exactly as **"Position: GNSS (Galileo-enabled)"** (or "Position: Map click (demo)"): `"Position: " + position_note`. **Never write "Galileo verified"** or similar. Modern phones combine Galileo with GPS and other constellations, but the browser Geolocation API does not say which constellation produced a fix, so the server cannot verify it. "Galileo-enabled" describes the receiver, not the fix.
+
+### `GET /finds/{event_id}`
+
+`{ meta, find, backtrack }`. `find` is the same Feature as in `GET /finds`. `backtrack` is the stored `POST /backtrack` body (with the `meta` of the original report) or `null`. For historical rows `backtrack` is `null` (no backtrack is run for them). Unknown id: `404 find_not_found`. For a field report, `meta.warnings` repeats the accuracy and backtrack-failure warnings.
+
+### `DELETE /finds?origin=field_report` (demo reset)
+
+Deletes **all** field reports and their backtracks; historical rows are never touched. Response `{ deleted: int, meta }`. Only enabled when the server runs with `DEMO_MODE=1`; otherwise `403 demo_mode_disabled`. `origin` is required and must be `field_report` (anything else is `422`).
+
+### `GET /launch-stats`
+
+"Every find makes the system better", stated honestly: this is **aggregated launch-area evidence, not model training**. No model parameter is changed by a report.
+
+The server combines the stored backtrack launch-point samples of **every field report with a backtrack**, each find weighted equally (its launch-point weights sum to `1 / n_finds_used`), and runs the same KDE / HPD contour and hotspot code as `/backtrack`. It is recomputed on every new report (and after a demo reset). Historical CSV finds are **not** included: their positions are mock-geocoded and their times are free text, so a backtrack from them would be noise.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n_finds_used` | int | Field reports in the aggregate (reports with `backtrack: null` are not) |
+| `n_synthetic_finds` | int | Of those, `map_click` reports |
+| `launch_density` | FeatureCollection | Same contour schema as `/backtrack` `launch_contours` (`level` 0.5/0.8/0.95, `area_km2`). Empty `features` when `n_finds_used` is 0 |
+| `top_hotspots[]` | `{rank, lat, lon, share, radius_km}` | Top 3 launch areas of the combined evidence. `share` = share of the combined launch weight within `radius_km` (8) |
+| `updated_at` | datetime (UTC) \| null | When the newest backtrack in the aggregate was stored; `null` when empty |
+| `meta` | Meta | `synthetic: true` when `n_synthetic_finds > 0`. `source: "model"` only when every used backtrack came from the model |
+
+**Launch prior for the model (optional).** With `model.use_launch_prior: true` in `config/params.yaml` (default `false`), `/simulate` passes `params.launch_prior = top_hotspots` to `ModelAdapter.simulate()`. It is **available to the model**, not used: the mock ignores it, and the real model ignores unknown params today. A request that already sets `params.launch_prior` keeps its own value.
 
 ## `POST /validate`
 
@@ -396,6 +514,8 @@ Hit rates on finds that are real landing points with usable precision. A find is
 - `country` is `LT`
 - `precision` is `point`, `village` or `district`
 - it has a geometry, and `in_aoi` is true
+
+Field reports (`POST /finds`) of the simulation's night are included automatically (rev 11), with their reported position: a field-reported `balloon` is `LT`, `point` and in the AOI, so it is always in `scored`. They also appear in the legacy `finds[]` with `geocoded: true`. `meta.synthetic` is `true` when any `map_click` report of that night is included.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -452,7 +572,7 @@ Configuration for the land-cover map layer.
 | `type` | `"wms"` \| `"xyz"` \| `"geojson"` | Layer kind. A MapLibre raster source handles both `wms` (with `{bbox-epsg-3857}`) and `xyz`. |
 | `url` | string | Mock: placeholder (`https://example.invalid/TODO-real-corine-wms`). Real: absolute XYZ template based on the request host. |
 | `layers` | string \| null | WMS layer name(s) |
-| `attribution` | string | Always show it. Real CLC: "© European Union, Copernicus Land Monitoring Service, CORINE Land Cover 2018". WorldCover derivatives identify ESA WorldCover instead. |
+| `attribution` | string | Always show it. Real CLC: "© European Union, Copernicus Land Monitoring Service, CORINE Land Cover 2018". Zenodo-derived data also say "data via Zenodo mirror, doi:10.5281/zenodo.13933243". WorldCover derivatives identify ESA WorldCover instead. |
 | `legend[]` | `{class, label, color, clc_codes}` | One entry per class. `class` values are the same keys as `landcover_summary`. |
 | `opacity` | 0–1 | Suggested layer opacity |
 | `placeholder` | bool | **When true, do not add the raster source.** Show only the legend and the "land cover" toggle. |
@@ -468,7 +588,7 @@ With `LANDCOVER_BACKEND=corine`, the layer is `xyz`, `placeholder: false`, and
 data selects the mock, reports `meta.source: "mock"`, and serves a placeholder.
 Both `/simulate` and `/assimilate` use raster area shares inside the 0.8 contour;
 nodata is excluded and boundary cells are weighted by intersection area.
-No-valid-data polygons fall back to the mock and report `meta.source: "mock"`.
+No-valid-data polygons fall back to the mock only for that request and report `meta.source: "mock"`. The loaded raster remains available to other requests.
 The simulation model's existing provenance still applies when its output is mocked.
 
 ## `GET /tiles/landcover/{z}/{x}/{y}.png`
@@ -489,9 +609,9 @@ Debug lookup with validated EPSG:4326 coordinates.
 | `clc_code` | integer \| null | Optional native CLC code when available; the six-class raster does not retain it |
 | `source_dataset` | dataset ID above \| null | null for the mock |
 | `data_available` | bool | True only for a valid real-raster pixel; false for mock or nodata |
+| `meta` | Meta \| null | Optional shared metadata, always populated by this server. |
 
-This debug response does not carry `meta`; `source_dataset` and `data_available`
-identify its provenance.
+The optional shared `meta` is always populated; `source_dataset` and `data_available` also identify provenance. Only binary PNG tiles omit JSON metadata.
 
 ---
 
@@ -530,7 +650,7 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 2 | Added `/plan` `route_segments`: routes split into `drive` and `walk` legs (`crew_id`, `mode`, `minutes`). `routes` is unchanged apart from the row above. |
 | 2026-11-28 | 1.0 rev 2 | Added `GET /finds` (`night`, `type` filters; mock geocoding, `geocoded: false`) and `POST /validate` (`hit_rate_top20`, `hit_rate_top50`, `baseline_single_trajectory`). New error `503 finds_dataset_invalid`. |
 | 2026-11-28 | 1.0 rev 2 | Examples regenerated with `n_particles: 200` (server default unchanged) and demo night labels in `/scenarios` filled in. **Contract frozen from here: additive changes only.** |
-| 2026-11-28 | 1.0 rev 3 | Additive, `/finds` properties for the final finds dataset: added `country` (`LT` \| `LV`), `report_date`, `time_local`, `found_by`, `notes` and `municipalities` (array). `type` and `precision` are now enums (`balloon` \| `drone` \| `cache` \| `pickup` \| `unknown`; `point` \| `village` \| `district` \| `district-set` \| `none`), a narrowing of the earlier free strings, and `type` is no longer null. Geometry is `null` for an empty municipality or `precision: "none"`. `district-set` finds sit at the centroid of the union of their municipalities. The mock geocoder now knows the Latvian municipalities Augšdaugava, Krāslava, Daugavpils and Ludza. Invalid enum values in the CSV return `503 finds_dataset_invalid`. |
+| 2026-11-28 | 1.0 rev 3 | Narrowing of response values (null removed, strings → enums); compatible for readers. `/finds` properties for the final finds dataset: added `country` (`LT` \| `LV`), `report_date`, `time_local`, `found_by`, `notes` and `municipalities` (array). `type` and `precision` are now enums (`balloon` \| `drone` \| `cache` \| `pickup` \| `unknown`; `point` \| `village` \| `district` \| `district-set` \| `none`), a narrowing of the earlier free strings, and neither `type` nor `precision` is null. Geometry is `null` for an empty municipality or `precision: "none"`. `district-set` finds sit at the centroid of the union of their municipalities. The mock geocoder now knows the Latvian municipalities Augšdaugava, Krāslava, Daugavpils and Ludza. Invalid enum values in the CSV return `503 finds_dataset_invalid`. |
 | 2026-11-28 | 1.0 rev 4 | Additive. `/validate`: new `scored` block (balloon, LT, precision point/village/district, located, in the AOI) and new `district_lift` block (`p_mass`, `area_share`, `lift` per district or district-set balloon find, plus `mean_lift`). New optional request field `types`, which filters only the legacy fields; leaving it out keeps the old behaviour. The existing top-level fields are unchanged and now documented as legacy: **the UI and the pitch should show `scored` and `district_lift`**. `/finds`: new property `in_aoi`. |
 | 2026-11-28 | 1.0 rev 5 | Additive. `/validate` `district_lift`: new `n_entries`, `share_lift_gt1` and `median_lift`. `mean_lift` is unchanged. The UI and the pitch should show "lift > 1 in X of N municipalities" and the median, not the mean. |
 | 2026-11-28 | 1.0 rev 6 | Additive. `ROUTING_BACKEND=osm` (real road routing). New optional `checkpoints[].properties.method` (`route_hitting` \| `min_cut`; null for the mock) and `kpi.checkpoints_leak_share` (null for the mock). `/health` `routing_backend` can be `"osm"`. `checkpoints` is documented as **up to** `n_checkpoints` (the real backend can return fewer). Mock responses unchanged apart from the two new null fields. |
@@ -539,3 +659,24 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 8 | Additive. `LANDCOVER_BACKEND=corine`: offline CLC2018 raster, area-weighted summaries, and mock fallback. `/health` accepts `corine`. `/layers/landcover` adds optional `source_dataset`, `resolution_m`, `alternatives`; real data uses an absolute XYZ template. Dataset IDs identify the mirror: `CLC2018_Zenodo` (checksum-verified status layer) or `CLC2018_AquaINFRA` (accounting layer read by AOI window); generic `CLC2018` and `ESA_WorldCover_2021` are also supported. New PNG tile and point-lookup endpoints. Shared six-class palette updated as requested; CLC 324 belongs to forest. Mock remains default, and new optional layer fields are null in mock examples. No routing behavior changes. |
 | 2026-11-28 | 1.0 rev 8.1 | No schema change. `ROUTING_BACKEND=osm`: the checkpoint built-up filter uses the CORINE raster (urban class within 200 m; `routing.urban_source: corine`, default), with the OSM polygons as fallback (`urban_source: osm`). Target `access_type` is `offroad` for a CORINE forest/wetland target with a walk over 300 m. |
 | 2026-11-28 | 1.0 rev 9 | Additive. `/plan` checkpoints: new optional `ring_km` (min-cut ring radius) and `feasible` (crew beats the fastest collector); `kpi.feasible_checkpoints`. Behaviour, `ROUTING_BACKEND=osm`: min-cut searches the narrowest ring (2–15 km); slip roads (`*_link`, unnamed motorway) are never checkpoints; infeasible checkpoints move further along the collector routes when the crew can make it there. UI guidance: pre-radar checkpoints are "likely approaches" (no leak shown), post-radar checkpoints are a "seal" (show `leak_share_fast`). The mock sets `feasible` from its own routes and leaves `ring_km` null. |
+| 2026-11-28 | 1.0 rev 9.1 | Contract correction: `LandcoverLayer.source_dataset`, `resolution_m`, and `alternatives` have default null and are optional in OpenAPI/TypeScript. Existing fields, including required nullable `layers`, retain their contract. |
+| 2026-11-28 | 1.0 rev 9.2 | Documentation correction only: rev 3 describes narrowing of response values (null removed, strings → enums); compatible for readers. No schema or runtime change. |
+| 2026-11-28 | 1.0 rev 9.3 | Coverage correction: a sampled route is covered only when it traverses the returned checkpoint node itself. Nearby merged candidates no longer contribute their paths to that node's `covers_share` or total coverage. |
+| 2026-11-28 | 1.0 rev 9.4 | Additive optional `/plan` KPI fields: `sealed`, `checkpoints_needed_to_seal`, `staffed_checkpoints`, and `leak_share_strict` (alias of unchanged `checkpoints_leak_share`). Only checkpoints with an available crew count; one crew remains assigned to cargo. An exact cut larger than the staffed budget returns its most-used approaches as a subset, with leakage recomputed after removing only those nodes. Strict leakage includes long reachable detours; fast leakage retains the 10-minute threshold. `sealed` requires the complete exact cut to be staffed. |
+| 2026-11-28 | 1.0 rev 9.5 | Placement correction: both checkpoint methods share a Lithuania (+100 m), non-urban (CORINE +200 m, OSM fallback), no-link eligibility mask. Distances use the original contour, not a buffered/simplified one. `routing.checkpoint_max_dist_km` defaults to 3 for route hitting; min-cut uses its ring radius. Non-candidate nodes stay traversable but cannot be cut. The exact builder boundary is bundled offline under `core/resources/`, with OSM attribution. |
+| 2026-11-28 | 1.0 rev 9.6 | Additive optional `checkpoints[].properties.ring_km`. Zones ≤40 km² search exact admissible node cuts at contour-distance radii `[2,4,6,8,10,12,15]` km. Select the smallest cut, breaking ties by smaller radius; protect inside, urban, link and foreign nodes. Sparse node-split max-flow keeps the graph traversable and searches all radii without Overpass. Larger zones retain route hitting. |
+| 2026-11-28 | 1.0 rev 9.7 | Input/route safety: `/plan` rejects crews or collector origins outside the exact offline LT boundary (+100 m), including default origins, with `422 outside_lithuania`. OSM snapping selects the nearest reachable node whose entire connector stays in LT; complete returned route geometry is checked too. New shared errors `422 route_unreachable` and `422 route_outside_lithuania` never silently substitute a mock cross-border route. Coincident endpoints retain valid two-position LineStrings. |
+| 2026-11-28 | 1.0 rev 9.8 | Additive optional `/health.routing_status` (`loading`/`ready`/`unavailable`) and `meta.warnings`. Requests never wait for graph loading/warm-up; `/plan` uses a fixed request-local mock service with a warning until ready. Background loading warms reverse Dijkstra targets. Route/checkpoint provenance is carried per result, so a partial runtime fallback cannot be labelled real merely because the graph is ready. Existing metadata fields remain required; new warnings are optional. |
+| 2026-11-28 | 1.0 rev 9.9 | Request-local land-cover fallback: nodata, uncovered polygons and read failures retain the loaded raster. Only the failing request uses mock values and `meta.source: mock`; later requests retry real data. Context-local provenance prevents concurrent requests from contaminating each other. Health/layer readiness is unchanged by a Belarus observation. Same-seed summaries remain unchanged after nodata requests. |
+| 2026-11-28 | 1.0 rev 9.10 | Additive optional shared `meta` on `/landcover/point`; always populated by the server, including request ID, source, synthetic flag, API version and generation time. PNG tiles remain the binary exception. |
+| 2026-11-28 | 1.0 rev 9.11 | Attribution correction: Zenodo-derived real layers and newly written raster metadata include `data via Zenodo mirror, doi:10.5281/zenodo.13933243`, preserving Copernicus CLMS/CORINE attribution. Other datasets do not acquire the Zenodo claim. Existing rasters receive the same layer attribution without needing a download; the demo copy's file metadata is updated without changing pixel values. |
+| 2026-11-28 | 1.0 rev 9.12 | Additive optional `/plan.staging` request (`stations`, default; or `forecast`) and optional response `staging_positions` Point collection (`crew_id`, `synthetic`, `mode`). Forecast mode greedily minimises probability-weighted road ETA over original `/simulate` particles, never the radar-conditioned posterior, using unique road points. Candidate facilities are particle snaps/junctions, reduced by forecast mass to `routing.staging_max_candidates` (256 [A]), plus station snaps. All routable LT particles retain their weights; omitted mass is disclosed in `meta.warnings`. Unreachable mass is minimised first, then expected finite ETA. Positions are hypothetical/synthetic. No real graph/loading means station fallback with warning. The original forecast remains attached to child simulations even if its store entry expires. |
+| 2026-11-28 | 1.0 rev 9.13 | Regression hardening: link exclusion covers every OSM highway-list member and every incident parallel edge, including slower edges. Mock/loading routes obey the same complete-geometry LT check as OSM. Long edges entering the zone directly across a ring boundary remain cut terminals; collector origins inside a wider ring are included as sources. Multi-crew plans with no admissible roadblock return shared `422 checkpoints_unavailable` rather than silently dropping crews. Demo warm-up prepares staging, cuts and route targets in the background. |
+| 2026-11-28 | 1.0 rev 9.14 | Urban-buffer regression correction: distance is measured to CORINE cell rectangles, including corners and edges, not to cell centers. A point 110.454 m from an urban cell is excluded under the configured 200 m rule. No schema change. |
+| 2026-11-28 | 1.0 rev 10 | Merge of `fix/review-findings` (rev 9.1–9.14) into main (rev 9). No new fields; all rev 9 and rev 9.1–9.14 fields are present. Combined behaviour, `ROUTING_BACKEND=osm`: rev 9 crew feasibility is kept, and a moved checkpoint must pass the shared placement filter; `covers_share` (paths through the returned node only), coverage, both leaks and `sealed` are recomputed on the final staffed set. Slip rule is the union of both: nodes touching any `*_link` edge or a motorway with neither name nor ref are never checkpoints. Min-cut is used whenever an admissible cut exists, returning a staffed subset when it is larger than the crews allow (rev 9.4); this replaces rev 9's "only if it fits in `n_checkpoints`". Ring radii stay in `routing.checkpoints.ring_radii_km` (the rev 9 key; `cut_ring_radii_km` is dropped). Route-hitting path search keeps rev 9's per-origin limits; strict leak keeps rev 9.4's unlimited detours. Warm-up runs in the routing loader before `routing_status: ready` (rev 9.8) and also primes collector times for feasibility. Demo tip updated with the merged Rūdninkai numbers. |
+| 2026-11-28 | 1.0 rev 11 | **Report find.** New endpoints: `POST /finds` (store a field report, backtrack it, return the launch zone; `201`, idempotent `200` on a repeated `client_request_id`), `GET /finds/{event_id}` (`{meta, find, backtrack}`), `DELETE /finds?origin=field_report` (demo reset, needs `DEMO_MODE=1`, else `403`), `GET /launch-stats` (aggregated launch-area evidence over field reports; not model training). Field reports persist in SQLite (`FINDS_DB`, default `data/reports/finds.db`). |
+| 2026-11-28 | 1.0 rev 11 | `GET /finds`: also returns field reports (first, newest first), same Feature schema. New optional query param `origin` (`historical` \| `field_report` \| `all`, default `all`); `night` and `type` apply to both origins. `meta.synthetic` is `true` when any returned feature is synthetic (unchanged `false` without field reports). |
+| 2026-11-28 | 1.0 rev 11 | Additive optional find properties (schema-optional, always sent): `origin`, `position_source`, `accuracy_m`, `backtrack_id`, `position_note` (`"GNSS (Galileo-enabled)"` \| `"Map click (demo)"`, never "Galileo verified"), `synthetic`. Historical rows: `origin: "historical"`, `synthetic: false`, the others `null`. `geocoded` keeps its meaning (false = mock position); field reports are `true`. |
+| 2026-11-28 | 1.0 rev 11 | `POST /validate` includes the night's field reports with their reported position (a field-reported `balloon` is `LT`/`point`/in AOI, so it is in `scored`); `meta.synthetic` is `true` when a `map_click` report is included. No field change. |
+| 2026-11-28 | 1.0 rev 11 | `/scenarios`: additive optional `nights[].demo_find` (synthetic `map_click` report for 2025-10-04 in Rūdninkai forest, same shape as the `POST /finds` body). |
+| 2026-11-28 | 1.0 rev 11 | New error codes: `422 find_time_in_future`, `422 find_time_too_old`, `409 client_request_id_conflict`, `404 find_not_found`, `403 demo_mode_disabled`; `422 outside_lithuania` now also covers `POST /finds`. Optional config `model.use_launch_prior` (default `false`) passes `params.launch_prior` to `ModelAdapter.simulate()`. New examples: `finds_report_gnss`, `finds_report_map_click`, `finds_field_report`, `find_detail`, `launch_stats`; `/finds`, `/scenarios` examples gain the new optional fields. |

@@ -30,7 +30,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -60,7 +66,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -91,7 +103,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -121,7 +139,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -146,7 +170,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row: location not stated",
           "geocoded": false,
-          "in_aoi": false
+          "in_aoi": false,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -176,7 +206,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row: cache (not a landing)",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -206,7 +242,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row: drone",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -236,7 +278,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row: collectors caught",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -266,7 +314,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row: outside the AOI",
           "geocoded": false,
-          "in_aoi": false
+          "in_aoi": false,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -296,7 +350,13 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row: Latvia",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       },
       {
@@ -326,13 +386,20 @@
           "source_url": "https://example.invalid/sample-data",
           "notes": "sample row",
           "geocoded": false,
-          "in_aoi": true
+          "in_aoi": true,
+          "origin": "historical",
+          "position_source": null,
+          "accuracy_m": null,
+          "backtrack_id": null,
+          "position_note": null,
+          "synthetic": false
         }
       }
     ],
     "meta": {
+      "warnings": null,
       "request_id": "example-finds",
-      "generated_at": "2026-11-28T14:44:26.909102Z",
+      "generated_at": "2026-11-28T20:52:32.172584Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

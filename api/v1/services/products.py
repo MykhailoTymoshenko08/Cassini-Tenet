@@ -181,7 +181,16 @@ def heatmap_fc(pr: Products) -> dict:
     return {"type": "FeatureCollection", "features": feats}
 
 
-def stats(pr: Products) -> dict:
+# real/cached adapters put shares over ALL launched balloons in result.params (their particles
+# are LT-conditioned, so shares from particles would be ~1 / 0 / 0)
+_PARAM_SHARES = {
+    "share_in_lithuania": "share_in_lithuania_launched",
+    "share_back_to_belarus": "share_back_to_belarus",
+    "share_outside_lithuania": "share_outside_lithuania",
+}
+
+
+def stats(pr: Products, params: dict | None = None) -> dict:
     ps = pr.particles
     ap = load_params()["airport"]
     if ps.crossed_airport is not None:
@@ -189,11 +198,15 @@ def stats(pr: Products) -> dict:
     else:  # TODO(real): needs trajectories; landings inside the buffer as a lower bound
         d = geo.haversine_km(ps.lon, ps.lat, ap["lon"], ap["lat"])
         risk = float(ps.weight @ (d <= ap["buffer_km"]).astype(float))
-    lt_mask = in_lithuania(ps.lon, ps.lat)
-    by_mask = in_belarus(ps.lon, ps.lat) & ~lt_mask
-    lt = round(float(ps.weight @ lt_mask.astype(float)), 4)
-    by = round(float(ps.weight @ by_mask.astype(float)), 4)
-    other = round(max(0.0, 1.0 - lt - by), 4)  # LV, PL, RU, ...: the three shares sum to 1
+    params = params or {}
+    if all(k in params for k in _PARAM_SHARES.values()):
+        lt, by, other = (round(float(params[k]), 4) for k in _PARAM_SHARES.values())
+    else:
+        lt_mask = in_lithuania(ps.lon, ps.lat)
+        by_mask = in_belarus(ps.lon, ps.lat) & ~lt_mask
+        lt = round(float(ps.weight @ lt_mask.astype(float)), 4)
+        by = round(float(ps.weight @ by_mask.astype(float)), 4)
+        other = round(max(0.0, 1.0 - lt - by), 4)  # LV, PL, RU, ...: the three shares sum to 1
     return {
         "zone80_area_km2": round(pr.area_km2(0.8), 2),
         "airport_risk": {"probability": round(risk, 4), "buffer_km": float(ap["buffer_km"])},
@@ -218,6 +231,6 @@ def simulation_body(simulation_id: str, result: SimulationResult, pr: Products, 
         "particles": particles_fc(pr.particles, result.seed),
         "contours": contours_fc(pr),
         "heatmap": heatmap_fc(pr),
-        "stats": stats(pr),
+        "stats": stats(pr, result.params),
         "landcover_summary": lc.summary(pr.contours_ll[0.8]),
     }

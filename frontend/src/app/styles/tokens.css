@@ -1,0 +1,75 @@
+:root {
+  color-scheme: dark;
+
+  /* Night palette: the console. */
+  --color-bg: #0b1626;
+  --color-map: #111419;
+  --color-surface: #15181d;
+  --color-input: #1d2127;
+  --color-border: #2a2f37;
+  --color-text: #e6e8eb;
+  --color-text-muted: #8c939e;
+  --color-text-faint: #7f8792;
+  --color-overlay: rgba(11, 22, 38, 0.86);
+
+  /* NATO convention: red = the other side / landings, blue = our crews / back-track. */
+  --color-hostile: #c8102e;
+  --color-hostile-soft: #c8102e;
+  --color-friendly: #4c8dff;
+  --color-friendly-soft: #9cc0ff;
+
+  /* Hover for every button and button-like link. */
+  --color-hover: #245477;
+  --color-on-hover: #f7f9fc;
+
+  /* Land cover inside the zone. */
+  --color-lc-agricultural: #a69559;
+  --color-lc-forest: #418354;
+  --color-lc-urban: #a45a60;
+  --color-lc-wetland: #40848c;
+  --color-lc-water: #2e5585;
+  --color-lc-other: #70757e;
+
+  /* Paper palette: the landing page and print. */
+  --paper: #f7f9fc;
+  --paper-band: #d6dee5;
+  --paper-neighbour: #9ba8ab;
+  --paper-line: #0b1626;
+  --paper-ink: #172b3d;
+  --paper-heading: #14283f;
+  --paper-ink-muted: #3f4650;
+  --paper-red: #c8102e;
+  --paper-blue: #1d5fc2;
+  --paper-header: #0b1626;
+  --paper-on-dark: #f7f9fc;
+  --paper-on-dark-hover: #9ba8ab;
+
+  /* One typeface. Numbers, coordinates and times use tabular figures. */
+  --font-sans: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-sans);
+
+  /* Text styles (size / weight); line height is Auto everywhere. */
+  --text-h1: 28px;
+  --text-h2: 24px;
+  --text-h3: 20px;
+  --text-h4: 18px;
+  --text-body: 16px;
+  --text-body-small: 14px;
+  --text-caption: 12px;
+  --text-button: 18px;
+  --text-nav: 12px;
+  --text-number: 18px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+
+  --header-height: 56px;
+
+  /* Hatch for invented ("synthetic") inputs: no hue, only texture. */
+  --hatch-synthetic: repeating-linear-gradient(135deg, rgba(140, 147, 158, 0.28) 0 2px, transparent 2px 8px);
+}

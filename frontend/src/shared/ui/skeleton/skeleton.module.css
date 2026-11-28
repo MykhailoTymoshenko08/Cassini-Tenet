@@ -1,0 +1,61 @@
+/* Placeholders while a screen loads: the night palette's panel tone with a slow light sweep. */
+.block {
+  display: block;
+  flex-shrink: 0;
+  background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(230, 232, 235, 0.07) 40%,
+      rgba(230, 232, 235, 0.07) 50%,
+      transparent 70%
+    )
+    #1d2127;
+  background-size: 200% 100%;
+  animation: sweep 1.6s ease-in-out infinite;
+}
+
+.round {
+  border-radius: 50%;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 20px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}

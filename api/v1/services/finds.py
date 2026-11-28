@@ -9,11 +9,14 @@ Each find event counts once, whatever its balloon count.
 - `scored`: only finds that are real landing points with usable precision;
 - `district_lift`: district / district-set finds scored against the municipality area,
   without pretending they are points.
+
+Field reports (POST /finds) are `FieldFind`s: same fields as a CSV row plus the reported
+position, so they flow through the same feature, validation and filter code.
 """
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import shapely
@@ -33,9 +36,35 @@ SCORED_PRECISIONS = ("point", "village", "district")
 LIFT_PRECISIONS = ("district", "district-set")
 
 
+@dataclass
+class FieldFind(Find):
+    """A field report: a Find with the reported position and the field-report properties."""
+
+    lon: float = 0.0
+    lat: float = 0.0
+    extra: dict = field(default_factory=dict)  # origin, position_source, accuracy_m, ...
+
+
+HISTORICAL_EXTRA = {
+    "origin": "historical",
+    "position_source": None,
+    "accuracy_m": None,
+    "backtrack_id": None,
+    "position_note": None,
+    "synthetic": False,
+}
+
+
 def locate(f: Find) -> tuple[float, float] | None:
-    """(lon, lat). TODO(real): real geocoder; today always the mock."""
+    """(lon, lat). Field reports: the reported point. CSV rows: mock geocoder (TODO(real))."""
+    if isinstance(f, FieldFind):
+        return f.lon, f.lat
     return geocode(f.municipalities, f.event_id, f.country, f.precision)
+
+
+def is_geocoded(f: Find) -> bool:
+    """`geocoded` keeps its meaning: false = the position is a mock, not the place."""
+    return isinstance(f, FieldFind)
 
 
 def in_aoi(pos: tuple[float, float] | None) -> bool:
@@ -52,10 +81,14 @@ def finds_fc(finds: list[Find]) -> list[dict]:
         seen.add(fid)
         pos = locate(f)
         props = asdict(f)
+        extra = props.pop("extra", None) or HISTORICAL_EXTRA
+        props.pop("lon", None)
+        props.pop("lat", None)
         for k in ("night_of", "report_date"):
             props[k] = props[k].isoformat() if props[k] else None
-        props["geocoded"] = False
+        props["geocoded"] = is_geocoded(f)
         props["in_aoi"] = in_aoi(pos)
+        props.update(extra)
         geom = None if pos is None else {"type": "Point", "coordinates": geo.point_coords(*pos)}
         feats.append({"type": "Feature", "id": fid, "geometry": geom, "properties": props})
     return feats
@@ -113,7 +146,7 @@ def _legacy(sc: _Scorer, finds: list[Find]) -> dict:
                 base[n].append(b[n])
         row = {
             "event_id": f.event_id,
-            "geocoded": False,
+            "geocoded": is_geocoded(f),
             "sector_rank": rank,
             "in_top20": rank is not None and rank <= 20,
             "in_top50": rank is not None and rank <= 50,

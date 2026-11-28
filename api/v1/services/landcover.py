@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import os
+from contextvars import ContextVar
 from functools import lru_cache
 from typing import Literal, Protocol
 
@@ -15,7 +16,7 @@ from shapely.geometry.base import BaseGeometry
 
 from api.v1.services import BackendNotAvailable
 from core.config import ROOT, load_params
-from core.landcover import LandCoverRaster, legend, png
+from core.landcover import LandCoverRaster, dataset_attribution, legend, png
 
 CLASSES = ("forest", "agricultural", "wetland", "urban", "water", "other")
 ATTRIBUTION = "© European Union, Copernicus Land Monitoring Service (CORINE Land Cover 2018)"
@@ -50,6 +51,7 @@ class LandCoverService(Protocol):
 
 class MockLandCoverService:
     name: Literal["mock"] = "mock"
+    request_source = "mock"
 
     def layer_config(self) -> dict:
         # TODO(real): CORINE CLC2018 WMS (EEA discomap) or our own XYZ tiles in LKS-94 -> 3857
@@ -98,7 +100,7 @@ def transparent_tile() -> bytes:
 
 
 class CorineLandCoverService:
-    """Offline CLC/WorldCover adapter; failures permanently select the mock for this instance.
+    """Offline CLC/WorldCover adapter; read failures affect only the current request.
 
     ``classes_at(lons, lats)`` and ``is_urban(lons, lats)`` accept vector inputs.
     Routing can consume the latter later; this adapter does not change routing.
@@ -106,6 +108,7 @@ class CorineLandCoverService:
 
     def __init__(self, path=None):
         self._mock = MockLandCoverService()
+        self._request_fallback = ContextVar(f"landcover_fallback_{id(self)}", default=False)
         self._raster = None
         try:
             self._raster = LandCoverRaster(path or ROOT / load_params()["landcover"]["path"])
@@ -118,13 +121,20 @@ class CorineLandCoverService:
     def name(self):
         return "corine" if self._raster is not None else "mock"
 
+    def begin_request(self):
+        self._request_fallback.set(False)
+
+    @property
+    def request_source(self):
+        return "mock" if self._raster is None or self._request_fallback.get() else "corine"
+
     def _call(self, method, *args):
         if self._raster is not None:
             try:
                 return getattr(self._raster, method)(*args)
             except Exception:
                 logging.getLogger(__name__).exception("Land-cover read failed; using mock")
-                self._raster = None
+                self._request_fallback.set(True)
         return getattr(self._mock, method)(*args)
 
     def layer_config(self):
@@ -136,7 +146,7 @@ class CorineLandCoverService:
             "type": "xyz",
             "url": "/api/v1/tiles/landcover/{z}/{x}/{y}.png",
             "layers": None,
-            "attribution": raster.tags["attribution"],
+            "attribution": dataset_attribution(raster.source_dataset, raster.tags["attribution"]),
             "legend": legend(),
             "opacity": cfg["opacity"],
             "placeholder": False,
@@ -164,7 +174,7 @@ class CorineLandCoverService:
 
     def point(self, lon, lat):
         classes = self.classes_at([lon], [lat])
-        if self._raster is None:
+        if self._raster is None or self._request_fallback.get():
             return self._mock.point(lon, lat)
         code = int(self._raster.codes_at([lon], [lat])[0])
         return {
@@ -190,4 +200,7 @@ def landcover_backend() -> str:
 
 
 def get_landcover_service() -> LandCoverService:
-    return _service(landcover_backend())
+    service = _service(landcover_backend())
+    if isinstance(service, CorineLandCoverService):
+        service.begin_request()
+    return service

@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from api.v1.schemas.common import OUTPUT_CONFIG, Bounds, LatLon, Meta, NamedPlace
+from api.v1.schemas.finds import FieldFindRequest
 from api.v1.schemas.simulation import Observation
 
 LandcoverClass = Literal["forest", "agricultural", "wetland", "urban", "water", "other"]
@@ -15,6 +16,7 @@ LandcoverDataset = Literal["CLC2018", "CLC2018_Zenodo", "CLC2018_AquaINFRA", "ES
 
 
 class Health(BaseModel):
+    routing_status: Literal["loading", "ready", "unavailable"] | None = None
     status: Literal["ok"]
     model_backend: Literal["mock", "real", "cached"]
     routing_backend: Literal["mock", "real", "osm"]
@@ -33,6 +35,11 @@ class ScenarioNight(BaseModel):
     demo_observation: Observation | None = Field(
         None,
         description="SYNTHETIC radar contact to use for /assimilate in the demo; null if none",
+    )
+    demo_find: FieldFindRequest | None = Field(
+        None,
+        description="SYNTHETIC field report (position_source map_click) to prefill the "
+        "'Report find' form and send to POST /finds in the demo; null if none",
     )
 
 
@@ -86,6 +93,7 @@ class LandcoverAlternative(BaseModel):
 
 
 class LandcoverPoint(BaseModel):
+    meta: Meta | None = None
     lat: float
     lon: float
     class_: LandcoverClass | None = Field(alias="class")
@@ -95,11 +103,9 @@ class LandcoverPoint(BaseModel):
 
 
 class LandcoverLayer(BaseModel):
-    model_config = OUTPUT_CONFIG
-
     type: Literal["wms", "xyz", "geojson"]
     url: str
-    layers: str | None = Field(None, description="WMS layer name(s); null for xyz/geojson")
+    layers: str | None = Field(description="WMS layer name(s); null for xyz/geojson")
     attribution: str
     legend: list[LegendItem]
     opacity: float = Field(ge=0, le=1)

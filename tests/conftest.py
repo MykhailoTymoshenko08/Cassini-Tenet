@@ -10,7 +10,11 @@ import pytest
 
 
 def pytest_configure(config):
-    config.addinivalue_line("markers", "mock_only: asserts mock-backend behaviour; skipped unless MODEL_BACKEND=mock")
+    # never touch the developer's data/reports/finds.db; test_field_finds uses per-test files
+    os.environ.setdefault("FINDS_DB", ":memory:")
+    config.addinivalue_line(
+        "markers", "mock_only: asserts mock-backend behaviour; skipped unless MODEL_BACKEND=mock"
+    )
 
 
 def pytest_collection_modifyitems(config, items):

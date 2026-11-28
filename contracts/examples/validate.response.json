@@ -141,8 +141,9 @@
       ]
     },
     "meta": {
+      "warnings": null,
       "request_id": "example-validate",
-      "generated_at": "2026-11-28T14:47:22.319228Z",
+      "generated_at": "2026-11-28T19:32:26.072408Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

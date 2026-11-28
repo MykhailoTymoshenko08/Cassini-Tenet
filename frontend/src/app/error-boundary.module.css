@@ -1,0 +1,82 @@
+.root {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.card {
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-h1);
+  font-weight: 700;
+}
+
+.message {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.primary,
+.secondary {
+  min-height: 48px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-text);
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.primary:hover,
+.secondary:hover {
+  background: var(--color-hover);
+  border-color: var(--color-hover);
+  color: var(--color-on-hover);
+}
+
+.details {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.details summary {
+  cursor: pointer;
+}
+
+.details pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+}

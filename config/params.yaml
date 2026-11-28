@@ -150,6 +150,8 @@ routing:
   urban_source: corine                        # checkpoint urban filter: corine (raster, default) | osm (graph attr)
   urban_buffer_m: 200                         # corine: urban if a CLC urban cell is within this
   offroad_landcover_walk_km: 0.3              # forest/wetland target + walk over this -> offroad
+  staging_max_candidates: 256               # [A] deterministic discrete p-median candidate budget
+  checkpoint_max_dist_km: 3                 # route_hitting distance from original contour
   checkpoints:
     zone_buffer_m: 300
     max_targets: 30
@@ -196,10 +198,25 @@ scenario:                 # SYNTHETIC demo inputs served by GET /api/v1/scenario
   demo_observations:      # SYNTHETIC radar contact per demo night (GET /scenarios)
     "2025-10-04":         # Rūdninkai forest, Šalčininkai district: OSM forest, 11.9 km from BY
       {lat: 54.3695, lon: 25.1835, time: "2025-10-04T23:40:00+03:00", sigma_km: 1.5, synthetic: true}
+  demo_finds:             # SYNTHETIC field report per demo night (GET /scenarios -> POST /finds)
+    "2025-10-04":         # Rūdninkai forest, ~1.4 km NW (downwind) of the demo contact, 40 min later
+      {lat: 54.3760, lon: 25.1690, time: "2025-10-05T00:20:00+03:00", accuracy_m: 15,
+       position_source: map_click, type: balloon, packs: 1500, notes: "Demo find (map click)"}
   collector_origins:      # [A] where cargo collectors likely drive from
     - {name: Vilnius,     lat: 54.687, lon: 25.280}
     - {name: Šalčininkai, lat: 54.309, lon: 25.383}
     - {name: Eišiškės,    lat: 54.174, lon: 24.993}
+
+# --- Field reports: POST /api/v1/finds ---------------------------------------
+field_reports:
+  db_path: data/reports/finds.db   # SQLite (WAL); override with env FINDS_DB
+  n_particles: 1000                # backtrack ensemble per report
+  max_future_min: 10               # find time may be at most this far in the future
+  max_age_days: 14                 # gnss finds older than this are rejected (map_click exempt)
+  accuracy_warn_m: 100             # accuracy_m above this adds a meta.warnings entry
+
+model:
+  use_launch_prior: false          # true: /simulate passes params.launch_prior = launch-stats hotspots
 
 paths:
   data: data

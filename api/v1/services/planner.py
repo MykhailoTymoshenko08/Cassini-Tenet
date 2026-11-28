@@ -13,6 +13,7 @@ from datetime import date
 import numpy as np
 import shapely
 
+from api.v1.errors import ApiError
 from api.v1.services import geo
 from api.v1.services.landcover import LandCoverService
 from api.v1.services.products import Products
@@ -147,7 +148,10 @@ def warm_up() -> None:
 
         p = load_params()
         night = date.fromisoformat(p["demo_nights"][0]["night"])
-        res = get_model_adapter().simulate(night, 200, 1, {})
+        adapter = get_model_adapter()
+        # default seed = the startup model warm-up's seed: real reuses its cached 5000-particle run
+        seed = adapter.default_seed("simulate", night.isoformat())
+        res = adapter.simulate(night, 200, seed, {})
         crews = [Place(lon=c["lon"], lat=c["lat"], id=c["id"]) for c in p["scenario"]["crews"]]
         origins = [Place(**o) for o in p["scenario"]["collector_origins"]]
         plan(build_products(res), 0.8, crews, origins, 3, get_routing_service(),
@@ -166,7 +170,14 @@ def plan(
     cargo_routes = [routing.route(c, target) for c in crews]
     coll = [routing.route(o, target, dispatch=False) for o in origins]
     collector_eta = round(min(r.eta_min for r in coll), 1)
-    cp = routing.checkpoints(pr.contours_ll[level], origins, k, density=sectors(pr))
+    staffed_k = min(k, max(0, len(crews) - 1))
+    cp = routing.checkpoints(pr.contours_ll[level], origins, staffed_k, density=sectors(pr))
+    if len(crews) > 1 and not cp.checkpoints:
+        raise ApiError(
+            422,
+            "checkpoints_unavailable",
+            "No admissible checkpoint exists for the remaining crews",
+        )
     assigned = _assign(crews, cargo_routes, cp.checkpoints, routing)
     cp, assigned = _feasibility(cp, assigned, origins, routing)
     road_access = next((r.access_type for r in cargo_routes if r.access_type), None)
@@ -212,6 +223,12 @@ def plan(
         for c in cp.checkpoints
     ]  # fmt: skip
     return {
+        "_routing_mock": cp.source == "mock" or any(
+            r.source == "mock" for r in [*cargo_routes, *coll, *(r for _, r, _, _ in assigned)]
+        ),
+        "_warnings": (["OSM computation used a request-local mock fallback"]
+                      if routing.name == "osm" and (cp.source == "mock" or
+                          any(r.source == "mock" for r in [*cargo_routes, *coll])) else []),
         "target": {
             "type": "Feature", "id": "target",
             "geometry": {"type": "Point", "coordinates": geo.point_coords(t["lon"], t["lat"])},
@@ -222,6 +239,10 @@ def plan(
         "checkpoints": {"type": "FeatureCollection", "features": cp_feats},
         "collector_eta_min": collector_eta,
         "kpi": {
+            "sealed": cp.sealed,
+            "checkpoints_needed_to_seal": cp.checkpoints_needed_to_seal,
+            "staffed_checkpoints": len({(c.lon, c.lat) for c in cp.checkpoints}),
+            "leak_share_strict": cp.leak_share,
             "crew_eta_min": crew_eta,
             "collector_eta_min": collector_eta,
             "margin_min": round(collector_eta - crew_eta, 1),

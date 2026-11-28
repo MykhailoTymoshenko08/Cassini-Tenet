@@ -172,7 +172,9 @@ def test_runtime_failure_falls_back(monkeypatch, raster_path):
     monkeypatch.setattr(service._raster, "summary", fail)
     result = service.summary(box(25.17, 54.36, 25.19, 54.38))
     assert sum(result.values()) == pytest.approx(1)
-    assert service.name == "mock"
+    assert service.name == "corine"
+    assert service.request_source == "mock"
+    assert service._raster is not None
 
 
 @pytest.mark.mock_only
@@ -273,3 +275,30 @@ REAL_PATH = ROOT / load_params()["landcover"]["path"]
 def test_real_demo_points():
     raster = LandCoverRaster(REAL_PATH)
     assert raster.classes_at([25.1835, 25.279], [54.3695, 54.687]) == ["forest", "urban"]
+
+
+def test_zenodo_build_records_mirror_in_metadata_and_layer(monkeypatch, raster_path, tmp_path):
+    from core.landcover import ZENODO_ATTRIBUTION
+    from scripts import build_landcover as builder
+
+    with rasterio.open(raster_path) as src:
+        profile = src.profile
+        data = src.read(1)
+        bounds = rasterio.warp.transform_bounds(src.crs, 4326, *src.bounds)
+    raw = tmp_path / "raw.tif"
+    profile["dtype"] = "uint16"
+    with rasterio.open(raw, "w", **profile) as dst:
+        dst.write(np.asarray([0, 311, 211, 411, 111, 511, 321], dtype=np.uint16)[data], 1)
+    params = {
+        **load_params(),
+        "aoi": dict(zip(("lon_min", "lat_min", "lon_max", "lat_max"), bounds, strict=True)),
+    }
+    monkeypatch.setattr(builder, "load_params", lambda: params)
+    monkeypatch.setattr(builder, "ROOT", tmp_path)
+    output = tmp_path / "zenodo.tif"
+    builder.build(raw, output, source_dataset="CLC2018_Zenodo")
+    with rasterio.open(output) as src:
+        assert ZENODO_ATTRIBUTION in src.tags()["attribution"]
+        assert src.tags(ns="IMAGE_STRUCTURE")["LAYOUT"] == "COG"
+    layer = services.CorineLandCoverService(output).layer_config()
+    assert layer["attribution"].count(ZENODO_ATTRIBUTION) == 1

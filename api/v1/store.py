@@ -20,6 +20,7 @@ class StoredSimulation:
     simulation_id: str
     result: SimulationResult
     products: Products
+    forecast: StoredSimulation | None = None
 
 
 class SimulationStore:

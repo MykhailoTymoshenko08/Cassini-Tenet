@@ -1,7 +1,6 @@
 """FastAPI entry point. Run: uv run uvicorn api.main:app --reload"""
 
 import os
-import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -11,7 +10,6 @@ from fastapi.middleware.gzip import GZipMiddleware
 from api.v1 import PREFIX, SERVICE_VERSION, errors
 from api.v1.meta import request_id_from
 from api.v1.routers import router as v1_router
-from api.v1.services.planner import warm_up
 from api.v1.services.routing import get_routing_service, routing_backend
 
 VERSION = SERVICE_VERSION
@@ -20,15 +18,14 @@ DEFAULT_CORS = "http://localhost:3000,http://localhost:5173"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # field reports: open (or create) the SQLite store at FINDS_DB / data/reports/finds.db
+    from api.v1.services.field_finds import get_store
+
+    get_store()
     # ROUTING_BACKEND=osm: load the road graph in the background so the first /plan is fast
     if routing_backend() == "osm":
         svc = get_routing_service()
-
-        def load_and_warm():
-            if svc.ensure_loaded() is not None:
-                warm_up()  # one internal /plan, so the first real request is fast
-
-        threading.Thread(target=load_and_warm, name="road-graph-load", daemon=True).start()
+        svc.start_loading()
     # MODEL_BACKEND=real: precompute the demo night in the background (model_adapter.warm_up_real_model)
     if os.environ.get("MODEL_BACKEND", "mock") == "real":
         from api.v1.services.model_adapter import warm_up_real_model

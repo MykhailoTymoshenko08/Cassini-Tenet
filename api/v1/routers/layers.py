@@ -51,5 +51,12 @@ def landcover_tile(z: int = Path(ge=7, le=14), x: int = Path(ge=0), y: int = Pat
     response_model=LandcoverPoint,
     summary="Land-cover class at a longitude/latitude point",
 )
-def landcover_point(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
-    return get_landcover_service().point(lon, lat)
+def landcover_point(
+    request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)
+):
+    service = get_landcover_service()
+    result = service.point(lon, lat)
+    result["meta"] = make_meta(
+        request, source="mock" if service.request_source == "mock" else "model", synthetic=False
+    )
+    return result

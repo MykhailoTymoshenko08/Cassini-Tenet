@@ -34,6 +34,13 @@ from core.config import ROOT, load_params
 
 CLASSES = ("forest", "agricultural", "wetland", "urban", "water", "other")
 DATASETS = ("CLC2018", "CLC2018_Zenodo", "CLC2018_AquaINFRA", "ESA_WorldCover_2021")
+ZENODO_ATTRIBUTION = "data via Zenodo mirror, doi:10.5281/zenodo.13933243"
+
+
+def dataset_attribution(source_dataset, attribution):
+    if source_dataset == "CLC2018_Zenodo" and ZENODO_ATTRIBUTION not in attribution:
+        return f"{attribution}; {ZENODO_ATTRIBUTION}"
+    return attribution
 
 
 def legend() -> list[dict]:

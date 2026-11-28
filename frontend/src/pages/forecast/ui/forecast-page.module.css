@@ -1,0 +1,122 @@
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-h1);
+}
+
+/* Note under the full-width warn button, centred to match it. */
+.hint {
+  text-align: center;
+  font-size: var(--text-caption);
+  color: var(--color-text-faint);
+  font-weight: 400;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.crews {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crew {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 36px;
+  font-size: var(--text-body-small);
+  font-weight: 400;
+}
+
+.layers {
+  margin: 0;
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.legend {
+  float: left;
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: var(--text-h4);
+  font-weight: 700;
+}
+
+.layer,
+.layerDisabled {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  font-size: var(--text-body-small);
+  cursor: pointer;
+  font-weight: 400;
+}
+
+.layer input,
+.layerDisabled input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-text);
+}
+
+.layerDisabled {
+  cursor: not-allowed;
+  color: var(--color-text-muted);
+}
+
+.next {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+/* Land-cover legend under its toggle; colours come from the API, matching the tiles. */
+.lcLegend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 8px 30px;
+}
+
+.lcList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.lcList li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lcList i {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}

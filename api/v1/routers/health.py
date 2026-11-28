@@ -5,7 +5,7 @@ from api.v1.meta import make_meta
 from api.v1.schemas import Health
 from api.v1.services.landcover import get_landcover_service, landcover_backend
 from api.v1.services.model_adapter import model_backend
-from api.v1.services.routing import routing_backend
+from api.v1.services.routing import get_routing_service, routing_backend
 
 router = APIRouter(tags=["reference"])
 
@@ -23,6 +23,9 @@ def health(request: Request) -> dict:
     return {
         "status": "ok",
         **backends,
+        "routing_status": get_routing_service().status
+        if routing_backend() == "osm"
+        else "unavailable",
         "version": SERVICE_VERSION,
         "meta": make_meta(request, source=source, synthetic=False),
     }

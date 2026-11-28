@@ -306,6 +306,7 @@ def test_route_segments_split_walk_leg():
     assert c1 + c2[1:] == r.coords and len(c2) == 2
 
 
+@pytest.mark.mock_only
 def test_plan_more_crews_than_checkpoints(sim, crews):
     raw = post("/plan", {"simulation_id": sim["simulation_id"], "crews": crews, "n_checkpoints": 1})
     roles = [
@@ -621,7 +622,9 @@ def test_real_backend_health(monkeypatch):
     assert get("/health")["model_backend"] == "real"
 
 
-@pytest.mark.skipif(not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)")
+@pytest.mark.skipif(
+    not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)"
+)
 def test_real_backend_backtrack(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "real")
     find = {"lat": 54.38, "lon": 24.43, "time": "2025-10-04T19:00:00Z"}
@@ -637,7 +640,9 @@ def test_real_backend_backtrack(monkeypatch):
     assert err["error"]["code"] == "night_not_available"
 
 
-@pytest.mark.skipif(not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)")
+@pytest.mark.skipif(
+    not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)"
+)
 def test_real_backend_simulate(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "real")
     body = post("/simulate", {"night": NIGHT, "n_particles": 500})
@@ -645,12 +650,22 @@ def test_real_backend_simulate(monkeypatch):
     assert body["meta"]["source"] == "model" and body["meta"]["synthetic"] is False
     assert_geojson_fc(body["contours"], {"Polygon", "MultiPolygon"})
     assert_nested_contours(body["contours"])
-    # lt-conditioned ensemble; < 1 only because stats() uses the coarse mock outlines (~5 km)
-    assert body["stats"]["share_in_lithuania"] >= 0.97
     res = store.get(body["simulation_id"]).result
-    for k in ("viability", "share_in_lithuania_launched", "share_back_to_belarus",
-              "share_outside_lithuania", "partial", "launch_centroid"):
+    for k in (
+        "viability",
+        "share_in_lithuania_launched",
+        "share_back_to_belarus",
+        "share_outside_lithuania",
+        "partial",
+        "launch_centroid",
+    ):
         assert k in res.params, k
+    # stats shares are over all launched balloons (result.params), not the lt-conditioned set
+    st = body["stats"]
+    assert (st["share_in_lithuania"], st["share_back_to_belarus"], st["share_outside_lithuania"]) == (
+        res.params["share_in_lithuania_launched"], res.params["share_back_to_belarus"],
+        res.params["share_outside_lithuania"],
+    )  # fmt: skip
     from model import config as mcfg
 
     n_sim = max(500, mcfg.N_DEFAULT)  # real model never runs fewer than N_DEFAULT
@@ -675,11 +690,16 @@ def _demo_step(name):
 
 def test_cached_backend_demo_scenario(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "cached")
+    monkeypatch.setenv("LANDCOVER_BACKEND", "mock")  # reference landcover_summary is from the mock
     assert get("/health")["model_backend"] == "cached"
     req, ref = _demo_step("simulate")
     body = post("/simulate", req)
     s.SimulationResponse.model_validate(body)
-    assert body["meta"]["source"] == "model"
+    res = store.get(body["simulation_id"]).result
+    assert res.source == "model"
+    assert body["meta"]["source"] == "mock"  # mock land cover marks the response mock
+    # shares over all launched balloons (result.params), not over the lt-conditioned particles
+    assert body["stats"]["share_in_lithuania"] == res.params["share_in_lithuania_launched"] < 0.9
     assert strip_meta(body) == strip_meta(ref)  # identical to the real backend's response
     # any seed / n for the demo night serves the same prior
     other = post("/simulate", {"night": NIGHT, "n_particles": 300})
@@ -746,6 +766,7 @@ def test_openapi_snapshot_up_to_date():
     )
 
 
+@pytest.mark.mock_only
 def test_examples_up_to_date_and_valid():
     from scripts.export_contracts import EXAMPLES, build_examples
 
@@ -754,6 +775,9 @@ def test_examples_up_to_date_and_valid():
         "simulate": s.SimulationResponse, "assimilate": s.AssimilationResponse,
         "plan": s.PlanResponse, "backtrack": s.BacktrackResponse,
         "finds": s.FindsResponse, "validate": s.ValidationResponse,
+        "finds_report_gnss": s.FieldFindResponse, "finds_report_map_click": s.FieldFindResponse,
+        "finds_field_report": s.FindsResponse, "find_detail": s.FindDetailResponse,
+        "launch_stats": s.LaunchStatsResponse,
         "error_404": s.ErrorResponse, "error_422": s.ErrorResponse,
     }  # fmt: skip
     current = build_examples()

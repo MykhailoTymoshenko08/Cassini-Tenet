@@ -24,6 +24,10 @@ class Crew(LatLon):
 
 
 class PlanRequest(BaseModel):
+    staging: Literal["stations", "forecast"] = Field(
+        "stations",
+        description="Forecast stages before the night using only the original /simulate particles",
+    )
     simulation_id: str = Field(description="From /simulate or /assimilate")
     crews: Annotated[list[Crew], Field(min_length=1, max_length=50)]
     collector_origins: list[NamedPlace] | None = Field(
@@ -91,8 +95,8 @@ class CheckpointProps(BaseModel):
     )
     ring_km: float | None = Field(
         None,
-        description="min_cut only: radius (km) of the ring around the zone that the cut "
-        "separates it from (the narrowest of 2-15 km). null otherwise",
+        description="min_cut only: radius (km), measured from the original contour, of the "
+        "ring the cut separates the zone from (smallest cut of 2-15 km). null otherwise",
     )
     feasible: bool | None = Field(
         None,
@@ -110,6 +114,12 @@ class CheckpointCollection(FeatureCollection[Point, CheckpointProps]):
 
 
 class PlanKpi(BaseModel):
+    sealed: bool | None = Field(None, description="True only for a fully staffed exact cut")
+    checkpoints_needed_to_seal: int | None = Field(
+        None, ge=0, description="Size of the exact cut; null when no admissible cut is known"
+    )
+    staffed_checkpoints: int | None = Field(None, ge=0, description="Distinct occupied roadblocks")
+    leak_share_strict: Share | None = Field(None, description="Alias of checkpoints_leak_share")
     crew_eta_min: float = Field(description="ETA of the assigned crew")
     collector_eta_min: float = Field(description="Fastest collector ETA to the target")
     margin_min: float = Field(description="collector_eta_min - crew_eta_min; > 0 = crew is first")
@@ -137,7 +147,22 @@ class PlanKpi(BaseModel):
     )
 
 
+class StagingProps(BaseModel):
+    crew_id: str
+    synthetic: bool
+    mode: Literal["stations", "forecast"]
+
+
+class StagingFeature(Feature[Point, StagingProps]):
+    pass
+
+
+class StagingCollection(FeatureCollection[Point, StagingProps]):
+    features: list[StagingFeature]
+
+
 class PlanResponse(BaseModel):
+    staging_positions: StagingCollection | None = None
     simulation_id: str
     target: TargetFeature
     routes: RouteCollection = Field(
