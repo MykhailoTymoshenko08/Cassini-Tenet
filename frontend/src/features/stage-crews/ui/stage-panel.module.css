@@ -1,0 +1,77 @@
+.crews {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crew {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.crew:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.crewText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.crewName {
+  font-size: var(--text-body-small);
+}
+
+.agency {
+  margin-left: 6px;
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.mono {
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.kpis {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+}
+
+.kpi {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.kpiLabel {
+  font-size: var(--text-body-small);
+  color: var(--color-text-muted);
+}
+
+.kpiValue {
+  flex-shrink: 0;
+  font-size: var(--text-number);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiValue b {
+  font-weight: 600;
+  color: var(--color-friendly-soft);
+}
+
+.before {
+  color: var(--color-text-muted);
+}

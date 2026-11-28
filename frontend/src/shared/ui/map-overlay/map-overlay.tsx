@@ -33,14 +33,17 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  framed = false,
 }: {
   label: string;
   value: T;
   options: { value: T; label: string; disabled?: boolean }[];
   onChange: (value: T) => void;
+  /** Outline it, for use on the side panel rather than over the map. */
+  framed?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className={styles.segmented}>
+    <div role="group" aria-label={label} className={framed ? `${styles.segmented} ${styles.framed}` : styles.segmented}>
       {options.map((o) => (
         <button
           key={o.value}

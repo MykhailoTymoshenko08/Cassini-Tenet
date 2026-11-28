@@ -4,14 +4,14 @@ import type { LegendItem } from "@/shared/api";
 import { AirportZone, CrewMarkers } from "@/entities/scenario";
 import { contoursBBox, landcoverItems, ZoneLayers, ZoneLegend } from "@/entities/simulation";
 import { useNightSimulation } from "@/features/select-night";
+import { StagePanel, StagingMoves, useStagedPositions } from "@/features/stage-crews";
 import type { Scenarios, SimulationResponse } from "@/shared/api";
 import { useCopy } from "@/shared/lib/clipboard";
-import { formatArea, formatLatLon, formatNightRange, formatPct } from "@/shared/lib/format";
+import { formatArea, formatNightRange, formatPct } from "@/shared/lib/format";
 import { Link, routes } from "@/shared/lib/router";
 import {
   Button,
   buttonClass,
-  CrewIcon,
   DataSource,
   ErrorAlert,
   Muted,
@@ -20,7 +20,6 @@ import {
   SOURCE_LABEL,
   Stat,
   SwapLabel,
-  SyntheticBadge,
 } from "@/shared/ui";
 import { AppHeader } from "@/widgets/app-header";
 import { ConsoleLayout } from "@/widgets/console-layout";
@@ -70,7 +69,6 @@ function ForecastPanel({
   const { copied, copy } = useCopy();
   const nightLabel = scenarios.nights.find((n) => n.night === sim.night)?.label;
   const { stats } = sim;
-  const anySynthetic = scenarios.crews.some((c) => c.synthetic);
 
   return (
     <>
@@ -122,17 +120,7 @@ function ForecastPanel({
         <ShareBar items={landcoverItems(sim.landcover_summary)} swatches />
       </PanelSection>
 
-      <PanelSection title="Crews before dusk" aside={anySynthetic ? <SyntheticBadge /> : undefined}>
-        <ul className={styles.crews}>
-          {scenarios.crews.map((c) => (
-            <li key={c.id} className={styles.crew}>
-              <CrewIcon />
-              <span>{c.name}</span>
-              <span className={styles.mono}>{formatLatLon(c.lat, c.lon, 3)}</span>
-            </li>
-          ))}
-        </ul>
-      </PanelSection>
+      <StagePanel simulation={sim} crews={scenarios.crews} />
 
       <fieldset className={styles.layers}>
         <legend className={styles.legend}>Map layers</legend>
@@ -170,6 +158,7 @@ function ForecastPanel({
 
 export function ForecastPage() {
   const { scenarios, simulation: sim, regionBBox } = useNightSimulation();
+  const staged = useStagedPositions(sim.data?.simulation_id, scenarios.data?.crews);
   const landcover = useLandcover();
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>({
     heat: true,
@@ -189,7 +178,8 @@ export function ForecastPage() {
       {landcover.data && <LandcoverLayer config={landcover.data} visible={layers.landcover} />}
       {sim.data && <ZoneLayers id="forecast" data={sim.data} show={layers} />}
       {s && layers.airport && <AirportZone airport={s.airport} probability={sim.data?.stats.airport_risk.probability} />}
-      {s && layers.crews && <CrewMarkers crews={s.crews} />}
+      {s && layers.crews && <StagingMoves crews={s.crews} positions={staged} />}
+      {s && layers.crews && <CrewMarkers crews={s.crews} positions={staged} />}
       {sim.data && <ZoneLegend contours={sim.data.contours} />}
     </MapView>
   );

@@ -70,9 +70,35 @@ function Label({
   );
 }
 
-export function CrewSymbol({ label, lead = false, side = "start" }: { label: string; lead?: boolean; side?: Side }) {
+/** Frame text by agency: "BG" for the border guard (VSAT), "POL" for police. */
+function agencyCode(agency: "VSAT" | "police" | undefined): string {
+  return agency === "police" ? "POL" : "BG";
+}
+
+export function CrewSymbol({
+  label,
+  lead = false,
+  side = "start",
+  agency,
+  ghost = false,
+}: {
+  label: string;
+  lead?: boolean;
+  side?: Side;
+  agency?: "VSAT" | "police";
+  /** A crew's base when it has been staged elsewhere: outline only, no label. */
+  ghost?: boolean;
+}) {
+  const code = agencyCode(agency);
+  if (ghost) {
+    return (
+      <Pin label={`${label}, base`}>
+        <rect x={-11} y={-7} width={22} height={14} fill="none" stroke={FRIENDLY} strokeOpacity={0.6} strokeWidth={1.4} strokeDasharray="3 2" />
+      </Pin>
+    );
+  }
   return (
-    <Pin label={`Crew ${label}`}>
+    <Pin label={`${agency === "police" ? "Police patrol" : "Border guard crew"} ${label}`}>
       <rect
         x={-15}
         y={-10}
@@ -83,8 +109,16 @@ export function CrewSymbol({ label, lead = false, side = "start" }: { label: str
         stroke={FRIENDLY}
         strokeWidth={2}
       />
-      <text x={0} y={4.5} textAnchor="middle" fontFamily={MONO} fontWeight={500} fontSize={11} fill={lead ? BG : FRIENDLY_SOFT}>
-        BG
+      <text
+        x={0}
+        y={code.length > 2 ? 4 : 4.5}
+        textAnchor="middle"
+        fontFamily={MONO}
+        fontWeight={500}
+        fontSize={code.length > 2 ? 9.5 : 11}
+        fill={lead ? BG : FRIENDLY_SOFT}
+      >
+        {code}
       </text>
       <text x={0} y={-15} textAnchor="middle" fontFamily={MONO} fontSize={11} fill={FRIENDLY_SOFT}>
         Ø
@@ -217,12 +251,13 @@ export function TargetLabel({ title, note }: { title: string; note?: string }) {
 }
 
 /** Small icon for panel rows: the crew frame alone. */
-export function CrewIcon({ lead = false }: { lead?: boolean }) {
+export function CrewIcon({ lead = false, agency }: { lead?: boolean; agency?: "VSAT" | "police" }) {
+  const code = agencyCode(agency);
   return (
     <svg viewBox="0 0 34 24" width="34" height="24" aria-hidden="true">
       <rect x="3" y="4" width="28" height="18" fill={FRIENDLY} fillOpacity={lead ? 0.9 : 0.22} stroke={FRIENDLY} strokeWidth="2" />
-      <text x="17" y="17" textAnchor="middle" fontFamily={MONO} fontSize="10" fill={lead ? BG : FRIENDLY_SOFT}>
-        BG
+      <text x="17" y="17" textAnchor="middle" fontFamily={MONO} fontSize={code.length > 2 ? 9 : 10} fill={lead ? BG : FRIENDLY_SOFT}>
+        {code}
       </text>
     </svg>
   );

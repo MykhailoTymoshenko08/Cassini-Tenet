@@ -277,6 +277,9 @@ export function AnalyticsPage() {
       )}
       <MapOverlay corner="bottom-left">
         <LegendRow swatch={<LineSwatch color="#4C8DFF" width={3} />}>Launch area, 80%</LegendRow>
+        <LegendRow swatch={<LineSwatch color="#4C8DFF" width={1.4} dash="3 3" opacity={0.8} />}>
+          Back-trace (path drawn as an arc)
+        </LegendRow>
         <LegendRow
           swatch={
             <svg width="24" height="12">

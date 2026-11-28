@@ -26,22 +26,6 @@
   font-weight: 400;
 }
 
-.crews {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.crew {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  min-height: 36px;
-  font-size: var(--text-body-small);
-  font-weight: 400;
-}
-
 .layers {
   margin: 0;
   padding: 20px 0 0;

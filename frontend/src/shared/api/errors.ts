@@ -108,10 +108,15 @@ function describeApi(e: ApiError): Omit<FriendlyError, "technical"> {
     case "route_unreachable":
     case "route_outside_lithuania":
     case "checkpoints_unavailable":
-    case "staging_unavailable":
       return {
         message: "No safe route or roadblock could be found for this zone, so there’s no plan. Try another radar contact.",
         action: "none",
+      };
+    case "staging_unavailable":
+      return {
+        message:
+          "Staging crews needs the real road network, and it isn’t ready on the server (it runs demo routing or is still loading). Crews stay at their bases.",
+        action: "retry",
       };
     case "outside_night": {
       const from = localTime(details.from);

@@ -13,4 +13,5 @@ export {
   TargetLabel,
 } from "./map-symbols/map-symbols";
 export { CircleZone, ContourLayers, HeatLayer, PointsLayer, type Tone } from "./map-layers/map-layers";
+export { AnimatedPaths, arcPath, type MovingPath } from "./map-layers/animated-paths";
 export { LegendRow, LineSwatch, MapOverlay, Segmented } from "./map-overlay/map-overlay";

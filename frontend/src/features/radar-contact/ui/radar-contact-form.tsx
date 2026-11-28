@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Scenarios, SimulationResponse } from "@/shared/api";
 import { localTimeToIso, vilniusZoneName } from "@/shared/lib/format";
 import { useSession } from "@/entities/session";
-import { Button, ErrorAlert, SyntheticBadge } from "@/shared/ui";
+import { Button, ErrorAlert, Segmented, SyntheticBadge } from "@/shared/ui";
+import type { StagingMode } from "@/shared/api";
 import { draftPosition, useContactDraft } from "../model/draft";
+import { usePlanOptions } from "../model/plan-options";
 import { useNarrowAndPlan } from "../model/use-narrow-and-plan";
 import styles from "./radar-contact-form.module.css";
 
@@ -25,6 +27,8 @@ function validate(lat: number, lon: number, bounds: Scenarios["bounds"] | undefi
 export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
   const draft = useContactDraft();
   const mutation = useNarrowAndPlan();
+  const staging = usePlanOptions((s) => s.staging);
+  const setStaging = usePlanOptions((s) => s.setStaging);
   const [formError, setFormError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -78,6 +82,7 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
         },
         crews: scenarios.crews,
         nCheckpoints: scenarios.defaults.n_checkpoints,
+        staging,
         targetLevel: scenarios.defaults.target_level,
       },
       { onSuccess: () => onDone?.() },
@@ -150,6 +155,19 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
         <input type="checkbox" checked={draft.lastContact} onChange={(e) => draft.set({ lastContact: e.target.checked })} />
         Contact lost here: the balloon started descending
       </label>
+      <div className={styles.field}>
+        Crews start from
+        <Segmented<StagingMode>
+          label="Crews start from"
+          framed
+          value={staging}
+          onChange={setStaging}
+          options={[
+            { value: "stations", label: "Bases" },
+            { value: "forecast", label: "Forecast staging" },
+          ]}
+        />
+      </div>
       <span className={styles.hint}>
         {chained
           ? `${nContacts} contact${nContacts === 1 ? "" : "s"} applied. Each new contact narrows the current zone.`

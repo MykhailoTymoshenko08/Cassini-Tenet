@@ -66,3 +66,13 @@
   background: var(--color-text);
   color: var(--color-bg);
 }
+
+/* Segmented control on the side panel: outlined, segments share the width. */
+.framed {
+  padding: 2px;
+  border: 1px solid var(--color-border);
+}
+
+.framed > * {
+  flex: 1;
+}

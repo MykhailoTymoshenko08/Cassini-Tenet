@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toApiCrews } from "@/entities/scenario";
 import { useSession } from "@/entities/session";
 import {
   ApiError,
@@ -9,6 +10,7 @@ import {
   type PlanRequest,
   type PlanResponse,
   type ScenarioCrew,
+  type StagingMode,
 } from "@/shared/api";
 
 type Input = {
@@ -22,6 +24,7 @@ type Input = {
   crews: ScenarioCrew[];
   nCheckpoints: number;
   targetLevel: number;
+  staging: StagingMode;
 };
 
 function asTargetLevel(level: number): PlanRequest["target_level"] {
@@ -38,7 +41,7 @@ export function useNarrowAndPlan() {
 
   return useMutation({
     mutationKey: NARROW_AND_PLAN,
-    mutationFn: async ({ simulationId, chainRoot, nContacts, observation, crews, nCheckpoints, targetLevel }: Input) => {
+    mutationFn: async ({ simulationId, chainRoot, nContacts, observation, crews, nCheckpoints, targetLevel, staging }: Input) => {
       const assimilation = await unwrapAs<AssimilationResponse>(
         apiClient.POST("/api/v1/assimilate", { body: { simulation_id: simulationId, observation } }),
       );
@@ -49,14 +52,14 @@ export function useNarrowAndPlan() {
         apiClient.POST("/api/v1/plan", {
           body: {
             simulation_id: assimilation.simulation_id,
-            // the scenario crew as the api describes it (agency, base, staging radius included)
-            crews: crews.map(({ id, lat, lon, synthetic, agency, base_name, base, stage_radius_km }) => ({
-              id, lat, lon, synthetic, agency, base_name, base, stage_radius_km,
-            })),
+            // Agency, base and staging radius come from /scenarios; police patrols must not turn into VSAT.
+            crews: toApiCrews(crews),
             n_checkpoints: nCheckpoints,
             target_level: asTargetLevel(targetLevel),
-            staging: "forecast",
-            compare_staging: false, // api default; sent because generated types mark defaults required
+            staging,
+            // Both answers side by side, so the panel can show what forecast staging changes.
+            // reach_min is left to the server default (20), the same as /stage, so its cache is reused.
+            compare_staging: true,
           },
         }),
       );

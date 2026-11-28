@@ -9,9 +9,12 @@ import {
   draftPosition,
   NARROW_AND_PLAN,
   RadarContactForm,
+  RadarTrack,
   useContactDraft,
+  usePlanOptions,
 } from "@/features/radar-contact";
 import { useNightSimulation } from "@/features/select-night";
+import { StagingMoves } from "@/features/stage-crews";
 import type { AssimilationResponse, PlanResponse, RouteProps, Scenarios } from "@/shared/api";
 import { useCopy } from "@/shared/lib/clipboard";
 import { formatArea, formatMinutes, formatShortDateTime } from "@/shared/lib/format";
@@ -22,6 +25,7 @@ import { AppHeader } from "@/widgets/app-header";
 import { ConsoleLayout } from "@/widgets/console-layout";
 import { MapView } from "@/widgets/map-view";
 import styles from "./intercept-page.module.css";
+import { StagingCompare } from "./staging-compare";
 import { InterceptSkeleton, PlanSkeleton } from "./intercept-skeleton";
 
 type View = "before" | "after";
@@ -86,7 +90,7 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
           {routesSorted.map((r) => {
             return (
               <li key={r.crew_id} className={styles.order}>
-                <CrewIcon lead={r.is_assigned} />
+                <CrewIcon lead={r.is_assigned} agency={scenarios.crews.find((c) => c.id === r.crew_id)?.agency} />
                 <div className={styles.orderText}>
                   <span className={styles.orderTitle}>
                     {crewName(scenarios, r.crew_id)} → {destination(r, plan)}
@@ -174,6 +178,8 @@ export function InterceptPage() {
   const plan = useSession((s) => s.plan);
   const chainRoot = useSession((s) => s.chainRoot);
   const nContacts = useSession((s) => s.nContacts);
+  const track = useSession((s) => s.track);
+  const stagingRequested = usePlanOptions((o) => o.staging);
   const draft = useContactDraft();
   const [view, setView] = useState<View>("after");
   const planning = useIsMutating({ mutationKey: NARROW_AND_PLAN }) > 0;
@@ -189,6 +195,12 @@ export function InterceptPage() {
   const contact = after && current ? current.observation : draftPos ? { ...draftPos, sigma_km: draft.sigmaKm } : null;
 
   const assigned = currentPlan?.routes.features.find((f) => f.properties.is_assigned)?.properties.crew_id ?? null;
+  const stagedFromPlan =
+    after && currentPlan?.staging_used === "forecast" && currentPlan.staging_positions
+      ? Object.fromEntries(
+          currentPlan.staging_positions.features.map((f) => [f.properties.crew_id, f.geometry.coordinates] as const),
+        )
+      : undefined;
   const crewLabels =
     after && currentPlan && s
       ? Object.fromEntries(
@@ -221,8 +233,12 @@ export function InterceptPage() {
     >
       {sim.data && <ZoneLayers id="base" data={sim.data} show={{ heat: true, contours: true }} visible={!after} />}
       {current && <ZoneLayers id="narrowed" data={current} show={{ heat: true, contours: true, particles: true }} visible={after} />}
+      {after && current && (
+        <RadarTrack track={track} landing={currentPlan ? currentPlan.target.geometry.coordinates : null} />
+      )}
       {after && currentPlan && <PlanLayers plan={currentPlan} />}
-      {s && <CrewMarkers crews={s.crews} labels={crewLabels} leadId={after ? assigned : null} />}
+      {s && after && <StagingMoves crews={s.crews} positions={stagedFromPlan} />}
+      {s && <CrewMarkers crews={s.crews} labels={crewLabels} leadId={after ? assigned : null} positions={stagedFromPlan} />}
       {contact && <ContactMarker lat={contact.lat} lon={contact.lon} sigmaKm={contact.sigma_km} />}
       <MapOverlay corner="top-left">
         <Segmented<View>
@@ -276,6 +292,7 @@ export function InterceptPage() {
           <>
             <SearchArea a={current} plan={currentPlan} forecastArea={sim.data.stats.zone80_area_km2} nContacts={nContacts} />
             {currentPlan && <Orders plan={currentPlan} scenarios={s} assimilation={current} />}
+            {currentPlan && <StagingCompare plan={currentPlan} scenarios={s} requested={stagingRequested} />}
           </>
         )}
       </>

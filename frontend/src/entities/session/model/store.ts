@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { AssimilationResponse, Find, PlanResponse } from "@/shared/api";
+import type { AssimilationResponse, Find, Observation, PlanResponse } from "@/shared/api";
 
 /** A find chosen for back-tracking, with how it should be described. */
 export type BacktrackTarget = {
@@ -30,6 +30,8 @@ type SessionState = {
   /** Forecast simulation the contact chain started from, and how many contacts it has. */
   chainRoot: string | null;
   nContacts: number;
+  /** The chain's radar contacts in the order they were applied (the radar track). */
+  track: Observation[];
   backtrack: BacktrackTarget | null;
   setNight: (night: string) => void;
   setIntercept: (assimilation: AssimilationResponse, plan: PlanResponse | null, chainRoot: string, nContacts: number) => void;
@@ -43,12 +45,24 @@ export const useSession = create<SessionState>()((set, get) => ({
   plan: null,
   chainRoot: null,
   nContacts: 0,
+  track: [],
   backtrack: null,
   setNight: (night) => {
     if (get().night === night) return;
-    set({ night, assimilation: null, plan: null, chainRoot: null, nContacts: 0, backtrack: null });
+    set({ night, assimilation: null, plan: null, chainRoot: null, nContacts: 0, track: [], backtrack: null });
   },
-  setIntercept: (assimilation, plan, chainRoot, nContacts) => set({ assimilation, plan, chainRoot, nContacts }),
-  clearIntercept: () => set({ assimilation: null, plan: null, chainRoot: null, nContacts: 0 }),
+  setIntercept: (assimilation, plan, chainRoot, nContacts) => {
+    const prev = get();
+    // A new chain starts the track over; the next contact of the same chain extends it.
+    // (setIntercept runs twice per contact: once with the zone, once with the plan.)
+    const track =
+      nContacts <= 1 || prev.chainRoot !== chainRoot
+        ? [assimilation.observation]
+        : nContacts > prev.nContacts
+          ? [...prev.track, assimilation.observation]
+          : prev.track;
+    set({ assimilation, plan, chainRoot, nContacts, track });
+  },
+  clearIntercept: () => set({ assimilation: null, plan: null, chainRoot: null, nContacts: 0, track: [] }),
   setBacktrack: (backtrack) => set({ backtrack }),
 }));
