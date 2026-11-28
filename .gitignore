@@ -25,3 +25,6 @@ out/
 .vscode/
 .idea/
 .DS_Store
+
+# Offline land-cover raster and raw download cache
+data/landcover/

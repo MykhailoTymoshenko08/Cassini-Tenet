@@ -11,13 +11,14 @@ from api.v1.schemas.common import OUTPUT_CONFIG, Bounds, LatLon, Meta, NamedPlac
 from api.v1.schemas.simulation import Observation
 
 LandcoverClass = Literal["forest", "agricultural", "wetland", "urban", "water", "other"]
+LandcoverDataset = Literal["CLC2018", "CLC2018_Zenodo", "CLC2018_AquaINFRA", "ESA_WorldCover_2021"]
 
 
 class Health(BaseModel):
     status: Literal["ok"]
     model_backend: Literal["mock", "real"]
     routing_backend: Literal["mock", "real", "osm"]
-    landcover_backend: Literal["mock", "real"]
+    landcover_backend: Literal["mock", "real", "corine"]
     version: str
     meta: Meta
 
@@ -78,6 +79,21 @@ class LegendItem(BaseModel):
     model_config = {"populate_by_name": True, "json_schema_serialization_defaults_required": True}
 
 
+class LandcoverAlternative(BaseModel):
+    type: Literal["wms"] = "wms"
+    url: str
+    layers: str
+
+
+class LandcoverPoint(BaseModel):
+    lat: float
+    lon: float
+    class_: LandcoverClass | None = Field(alias="class")
+    clc_code: int | None = Field(None, description="Native CLC code when available")
+    source_dataset: LandcoverDataset | None = None
+    data_available: bool = Field(description="False for mock data or raster nodata")
+
+
 class LandcoverLayer(BaseModel):
     model_config = OUTPUT_CONFIG
 
@@ -88,4 +104,7 @@ class LandcoverLayer(BaseModel):
     legend: list[LegendItem]
     opacity: float = Field(ge=0, le=1)
     placeholder: bool = Field(description="True while url is a placeholder, do not render tiles")
+    source_dataset: LandcoverDataset | None = None
+    resolution_m: float | None = Field(None, gt=0)
+    alternatives: list[LandcoverAlternative] | None = None
     meta: Meta

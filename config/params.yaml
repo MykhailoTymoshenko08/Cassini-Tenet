@@ -192,3 +192,36 @@ paths:
   wind_cache: data/wind
   rasters: data/rasters
   finds: data/history/finds.csv
+
+# --- Offline land cover: LANDCOVER_BACKEND=corine -----------------------------
+landcover:
+  path: data/landcover/landcover_aoi.tif
+  resolution_m: 100
+  worldcover_resolution_m: 30
+  opacity: 0.55
+  source_dataset: CLC2018_Zenodo
+  attribution: "© European Union, Copernicus Land Monitoring Service, CORINE Land Cover 2018"
+  zenodo:
+    url: https://zenodo.org/records/13933243/files/U2018_CLC2018_V2020_20u1_3digits.tif?download=1
+    sha256: a4557694d92d5a6a69021a42f3f93be54e0eade2b99543d18c4c9b84a8b442ee
+  aquainfra_directory: https://aquainfra-syke.a3s.fi/europe_clc_cog_raster/
+  aquainfra_url: https://aquainfra-syke.a3s.fi/europe_clc_cog_raster/CLC2018ACC_V2018_20_cog.tif
+  download_directory: https://sdi.eea.europa.eu/webdav/datastore/public/eea_r_3035_100_m_clc-2018-acc_p_2017-2018_v01_r00/
+  image_service: https://land.discomap.eea.europa.eu/arcgis/rest/services/Land/CLC_accounting_layer_2018/ImageServer
+  alternatives:
+    - type: wms
+      url: https://image.discomap.eea.europa.eu/arcgis/services/Corine/CLC2018_WM/MapServer/WMSServer
+      layers: CLC2018
+  classes:
+    forest:
+      {code: 1, label: Forest, color: '#2E7D32', clc_codes: [311, 312, 313, 324], worldcover_codes: [10]}
+    agricultural:
+      {code: 2, label: Agricultural land, color: '#E6C84F', clc_codes: [211, 212, 213, 221, 222, 223, 231, 241, 242, 243, 244], worldcover_codes: [40]}
+    wetland:
+      {code: 3, label: Wetland, color: '#5DADE2', clc_codes: [411, 412, 421, 422, 423], worldcover_codes: [90, 95]}
+    urban:
+      {code: 4, label: Urban / built-up, color: '#C0392B', clc_codes: [111, 112, 121, 122, 123, 124, 131, 132, 133, 141, 142], worldcover_codes: [50]}
+    water:
+      {code: 5, label: Water, color: '#1F5FBF', clc_codes: [511, 512, 521, 522, 523], worldcover_codes: [80]}
+    other:
+      {code: 6, label: Other (scrub and open land), color: '#9E9E9E', clc_codes: [321, 322, 323, 331, 332, 333, 334, 335], worldcover_codes: [20, 30, 60, 70, 100]}

@@ -105,7 +105,7 @@ Liveness check and the active backends.
 | `status` | `"ok"` | |
 | `model_backend` | `"mock"` \| `"real"` | `MODEL_BACKEND` env var |
 | `routing_backend` | `"mock"` \| `"real"` \| `"osm"` | `ROUTING_BACKEND` env var. With `osm` but no road graph on disk, `/plan` falls back to the mock and its `meta.source` is `"mock"`. |
-| `landcover_backend` | `"mock"` \| `"real"` | `LANDCOVER_BACKEND` env var |
+| `landcover_backend` | `"mock"` \| `"real"` \| `"corine"` | `LANDCOVER_BACKEND` env var; `corine` reports `mock` if its raster is unavailable |
 | `version` | string | Backend package version |
 | `meta` | Meta | |
 
@@ -442,15 +442,48 @@ Configuration for the land-cover map layer.
 | Field | Type | Meaning |
 |---|---|---|
 | `type` | `"wms"` \| `"xyz"` \| `"geojson"` | Layer kind. A MapLibre raster source handles both `wms` (with `{bbox-epsg-3857}`) and `xyz`. |
-| `url` | string | **Placeholder for now** (`https://example.invalid/TODO-real-corine-wms`) |
+| `url` | string | Mock: placeholder (`https://example.invalid/TODO-real-corine-wms`). Real: absolute XYZ template based on the request host. |
 | `layers` | string \| null | WMS layer name(s) |
-| `attribution` | string | "© European Union, Copernicus Land Monitoring Service (CORINE Land Cover 2018)". Always show it. |
+| `attribution` | string | Always show it. Real CLC: "© European Union, Copernicus Land Monitoring Service, CORINE Land Cover 2018". WorldCover derivatives identify ESA WorldCover instead. |
 | `legend[]` | `{class, label, color, clc_codes}` | One entry per class. `class` values are the same keys as `landcover_summary`. |
 | `opacity` | 0–1 | Suggested layer opacity |
 | `placeholder` | bool | **When true, do not add the raster source.** Show only the legend and the "land cover" toggle. |
+| `source_dataset` | `"CLC2018"` \| `"CLC2018_Zenodo"` \| `"CLC2018_AquaINFRA"` \| `"ESA_WorldCover_2021"` \| null | Optional; null for the mock. Mirror-qualified IDs distinguish Zenodo status-layer data from AquaINFRA accounting-layer data. |
+| `resolution_m` | number \| null | Optional native classified-raster pixel size; 100 m for CLC2018. |
+| `alternatives` | array \| null | Optional `{type: "wms", url, layers}` entries. Public EEA CLC2018 WMS requires internet and has its own palette. |
 | `meta` | Meta | |
 
-Legend: `forest` `#4DA64D`, `agricultural` `#FFE64D`, `wetland` `#A6A6FF`, `urban` `#E6004D`, `water` `#00CCF2`, `other` `#CCF24D`.
+Legend: `forest` `#2E7D32`, `agricultural` `#E6C84F`, `wetland` `#5DADE2`, `urban` `#C0392B`, `water` `#1F5FBF`, `other` `#9E9E9E`. Forest includes CLC 324.
+
+With `LANDCOVER_BACKEND=corine`, the layer is `xyz`, `placeholder: false`, and
+`meta.source: "model"` when a valid local raster is loaded. Missing or unreadable
+data selects the mock, reports `meta.source: "mock"`, and serves a placeholder.
+Both `/simulate` and `/assimilate` use raster area shares inside the 0.8 contour;
+nodata is excluded and boundary cells are weighted by intersection area.
+No-valid-data polygons fall back to the mock and report `meta.source: "mock"`.
+The simulation model's existing provenance still applies when its output is mocked.
+
+## `GET /tiles/landcover/{z}/{x}/{y}.png`
+
+Offline XYZ raster tiles, 256×256 RGBA PNG, nearest-neighbour classes, zoom 7–14.
+Nodata and areas outside coverage are transparent. A missing raster or mock backend
+returns a transparent tile. Invalid zoom or XYZ coordinates return 422.
+Tiles are binary and do not carry a JSON `meta` object.
+
+## `GET /landcover/point?lat=&lon=`
+
+Debug lookup with validated EPSG:4326 coordinates.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `lat`, `lon` | number | Requested latitude and longitude |
+| `class` | six-class name \| null | Real class, mock class, or null for real raster nodata |
+| `clc_code` | integer \| null | Optional native CLC code when available; the six-class raster does not retain it |
+| `source_dataset` | dataset ID above \| null | null for the mock |
+| `data_available` | bool | True only for a valid real-raster pixel; false for mock or nodata |
+
+This debug response does not carry `meta`; `source_dataset` and `data_available`
+identify its provenance.
 
 ---
 
@@ -494,3 +527,4 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 5 | Additive. `/validate` `district_lift`: new `n_entries`, `share_lift_gt1` and `median_lift`. `mean_lift` is unchanged. The UI and the pitch should show "lift > 1 in X of N municipalities" and the median, not the mean. |
 | 2026-11-28 | 1.0 rev 6 | Additive. `ROUTING_BACKEND=osm` (real road routing). New optional `checkpoints[].properties.method` (`route_hitting` \| `min_cut`; null for the mock) and `kpi.checkpoints_leak_share` (null for the mock). `/health` `routing_backend` can be `"osm"`. `checkpoints` is documented as **up to** `n_checkpoints` (the real backend can return fewer). Mock responses unchanged apart from the two new null fields. |
 | 2026-11-28 | 1.0 rev 7 | Additive. `/plan` `kpi`: new `leak_share_fast` (re-routes adding < 10 min) and `median_detour_added_min`; `checkpoints_leak_share` stays as the strict version. `/scenarios` `nights[].demo_observation`: synthetic radar contact for the demo (2025-10-04: Rūdninkai forest, Šalčininkai district). Behaviour, `ROUTING_BACKEND=osm`: road graph clipped to Lithuania; route-hitting skips built-up areas, keeps collector origins ≥ 10 km from the zone and prefers tertiary+ roads and road→track junctions. Mock: a radar contact > 3σ from every simulated track is treated as a balloon about to land (the zone forms at the contact), and the airport crossing is recomputed after assimilation. |
+| 2026-11-28 | 1.0 rev 8 | Additive. `LANDCOVER_BACKEND=corine`: offline CLC2018 raster, area-weighted summaries, and mock fallback. `/health` accepts `corine`. `/layers/landcover` adds optional `source_dataset`, `resolution_m`, `alternatives`; real data uses an absolute XYZ template. Dataset IDs identify the mirror: `CLC2018_Zenodo` (checksum-verified status layer) or `CLC2018_AquaINFRA` (accounting layer read by AOI window); generic `CLC2018` and `ESA_WorldCover_2021` are also supported. New PNG tile and point-lookup endpoints. Shared six-class palette updated as requested; CLC 324 belongs to forest. Mock remains default, and new optional layer fields are null in mock examples. No routing behavior changes. |
