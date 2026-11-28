@@ -338,6 +338,8 @@ def test_backtrack():
     assert_geojson_fc(raw["launch_points"], {"Point"})
     assert_nested_contours(raw["launch_contours"])
     assert b.share_in_belarus > 0.8, "launch areas are mostly inside Belarus"
+    # the mock keeps every track: totals equal the kept points
+    assert b.n_traced == b.n_launch_points and b.share_in_belarus_all == b.share_in_belarus
     assert [h.rank for h in b.top_hotspots] == [1, 2, 3]
     assert b.top_hotspots[0].share >= b.top_hotspots[-1].share
     assert b.meta.synthetic is False
@@ -747,6 +749,10 @@ def test_cached_backend_demo_scenario(monkeypatch):
     body = post("/backtrack", req)
     s.BacktrackResponse.model_validate(body)
     assert body["meta"]["source"] == "demo_cached"
+    # kept launch points are all in belarus by construction; the honest share is over all tracks
+    assert body["share_in_belarus"] == 1.0 and 0.3 < body["share_in_belarus_all"] < 0.95
+    assert body["n_traced"] == 5000 and body["n_launch_points"] < body["n_traced"]
+    assert len(body["launch_points"]["features"]) <= body["n_launch_points"]
     assert strip_ids(body) == strip_ids(ref)
 
 

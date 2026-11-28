@@ -194,4 +194,18 @@ class BacktrackResponse(BaseModel):
     launch_points: LaunchPointCollection
     top_hotspots: list[Hotspot]
     share_in_belarus: Share = Field(description="Share of launch points inside Belarus")
+    # null only for backtracks stored by POST /finds before these fields existed
+    n_traced: int | None = Field(
+        None, description="Backward tracks run from the find (all of them, any endpoint)"
+    )
+    n_launch_points: int | None = Field(
+        None,
+        description="Backward tracks kept as launch points (the model keeps those ending in "
+        "Belarus); launch_points shows a subsample of them",
+    )
+    share_in_belarus_all: Share | None = Field(
+        None,
+        description="Share of ALL backward tracks that end in Belarus. share_in_belarus is over the "
+        "kept launch points and is 1 by construction for the model backends",
+    )
     meta: Meta

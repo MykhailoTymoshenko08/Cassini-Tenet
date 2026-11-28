@@ -22,5 +22,17 @@ def run(
         "launch_points": launch_points_fc(ps, result.seed),
         "top_hotspots": planner.hotspots(pr),
         "share_in_belarus": round(float(ps.weight @ in_belarus(ps.lon, ps.lat)), 4),
+        **traced_counts(result, ps),
     }
     return body, result
+
+
+def traced_counts(result: SimulationResult, ps) -> dict:
+    """all backward tracks vs the ones kept: the model keeps only belarus endpoints (params carry
+    the totals); the mock keeps every track, so its share is over all of them."""
+    p = result.params or {}
+    if "n_back" in p and "share_in_belarus_all" in p:
+        return {"n_traced": int(p["n_back"]), "n_launch_points": len(ps),
+                "share_in_belarus_all": round(float(p["share_in_belarus_all"]), 4)}
+    share = float(ps.weight @ in_belarus(ps.lon, ps.lat))
+    return {"n_traced": len(ps), "n_launch_points": len(ps), "share_in_belarus_all": round(share, 4)}

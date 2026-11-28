@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Marker } from "react-map-gl/maplibre";
-import { BacktrackLayers, LaunchAreas } from "@/entities/backtrack";
+import { BacktrackLayers, BelarusShare, LaunchAreas } from "@/entities/backtrack";
 import { AllReports, FindMarkers, positionLine, useFinds, useLaunchStats } from "@/entities/find";
 import { useScenarios } from "@/entities/scenario";
 import { useSession, type BacktrackTarget } from "@/entities/session";
@@ -21,7 +21,6 @@ import {
   MapOverlay,
   Muted,
   PanelSection,
-  Stat,
   SyntheticBadge,
 } from "@/shared/ui";
 import { Skeleton, SkeletonGroup, SkeletonText } from "@/shared/ui/skeleton";
@@ -126,12 +125,7 @@ function ReportResult({
 
       {bt ? (
         <>
-          <PanelSection>
-            <Stat value={`${Math.round(bt.share_in_belarus * 100)}%`} tone="friendly">
-              of {bt.launch_points.features.length.toLocaleString("en-US").replace(/,/g, " ")} traced-back launch
-              points are in Belarus
-            </Stat>
-          </PanelSection>
+          <BelarusShare data={bt} />
           <LaunchAreas data={bt} />
         </>
       ) : (

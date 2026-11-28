@@ -1219,6 +1219,44 @@
             "title": "Share In Belarus",
             "description": "Share of launch points inside Belarus"
           },
+          "n_traced": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Traced",
+            "description": "Backward tracks run from the find (all of them, any endpoint)"
+          },
+          "n_launch_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Launch Points",
+            "description": "Backward tracks kept as launch points (the model keeps those ending in Belarus); launch_points shows a subsample of them"
+          },
+          "share_in_belarus_all": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share In Belarus All",
+            "description": "Share of ALL backward tracks that end in Belarus. share_in_belarus is over the kept launch points and is 1 by construction for the model backends"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }

@@ -4,7 +4,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-find_detail",
-      "generated_at": "2026-11-28T21:24:49.218600Z",
+      "generated_at": "2026-11-28T22:34:23.059005Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false
@@ -14645,10 +14645,13 @@
         }
       ],
       "share_in_belarus": 1.0,
+      "n_traced": 1000,
+      "n_launch_points": 1000,
+      "share_in_belarus_all": 1.0,
       "meta": {
         "warnings": null,
         "request_id": "example-finds_report_gnss",
-        "generated_at": "2026-11-28T21:24:49.165355Z",
+        "generated_at": "2026-11-28T22:34:23.001234Z",
         "source": "mock",
         "api_version": "1.0",
         "synthetic": false

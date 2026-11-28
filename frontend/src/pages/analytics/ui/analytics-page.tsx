@@ -1,5 +1,5 @@
 import { Marker } from "react-map-gl/maplibre";
-import { BacktrackLayers, LaunchAreas, useBacktrack } from "@/entities/backtrack";
+import { BacktrackLayers, BelarusShare, LaunchAreas, useBacktrack } from "@/entities/backtrack";
 import {
   AllReports,
   bestFindToTrace,
@@ -38,7 +38,6 @@ import {
   MapOverlay,
   Muted,
   PanelSection,
-  Stat,
   SyntheticBadge,
 } from "@/shared/ui";
 import { AppHeader } from "@/widgets/app-header";
@@ -223,6 +222,9 @@ function FindsTable({
   );
 }
 
+/** forecast skill is shown only with at least this many real finds with exact positions */
+const MIN_SCORED_FINDS = 10;
+
 export function AnalyticsPage() {
   const { night, scenarios, simulation: sim, regionBBox } = useNightSimulation();
   const finds = useFinds(night);
@@ -232,9 +234,22 @@ export function AnalyticsPage() {
   const launchStats = useLaunchStats();
 
   const target = chosen ?? defaultTarget(finds.data, night);
+  // forecast skill needs real finds: exact positions that are not demo map clicks
+  const scoredIds = new Set(validation.data?.scored.finds_used ?? []);
+  const exactRealFinds = (finds.data?.features ?? []).filter(
+    (f) =>
+      scoredIds.has(f.properties.event_id) &&
+      f.properties.precision === "point" &&
+      f.properties.position_source !== "map_click" &&
+      !f.properties.synthetic,
+  ).length;
   // Field reports carry their stored back-track (GET /finds/{id}); other finds are traced on demand.
   const detail = useFindDetail(target?.fieldReportId);
-  const computed = useBacktrack(target && !target.fieldReportId ? target.find : null);
+  // same particle count as the forecast (the model never traces fewer than that)
+  const computed = useBacktrack(
+    target && !target.fieldReportId ? target.find : null,
+    scenarios.data?.defaults.n_particles,
+  );
   const backtrack = target?.fieldReportId ? detail : computed;
   const bt: BacktrackResponse | undefined = target?.fieldReportId
     ? (detail.data?.backtrack ?? undefined)
@@ -391,12 +406,7 @@ export function AnalyticsPage() {
         )}
         {bt && (
           <>
-            <PanelSection>
-              <Stat value={`${Math.round(bt.share_in_belarus * 100)}%`} tone="friendly">
-                of {bt.launch_points.features.length.toLocaleString("en-US").replace(/,/g, " ")} traced-back
-                launch points are in Belarus
-              </Stat>
-            </PanelSection>
+            <BelarusShare data={bt} />
             <LaunchAreas data={bt} />
           </>
         )}
@@ -412,7 +422,14 @@ export function AnalyticsPage() {
           />
         )}
         {validation.isLoading && <ScoreSkeleton />}
-        {validation.data && <ForecastScore v={validation.data} />}
+        {validation.data &&
+          (exactRealFinds >= MIN_SCORED_FINDS ? (
+            <ForecastScore v={validation.data} />
+          ) : (
+            <PanelSection>
+              <Muted size={12}>Forecast skill appears here once enough field reports with exact positions are collected.</Muted>
+            </PanelSection>
+          ))}
 
         <FindsTable
           night={night ?? ""}

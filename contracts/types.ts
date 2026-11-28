@@ -335,6 +335,21 @@ export interface components {
              * @description Share of launch points inside Belarus
              */
             share_in_belarus: number;
+            /**
+             * N Traced
+             * @description Backward tracks run from the find (all of them, any endpoint)
+             */
+            n_traced?: number | null;
+            /**
+             * N Launch Points
+             * @description Backward tracks kept as launch points (the model keeps those ending in Belarus); launch_points shows a subsample of them
+             */
+            n_launch_points?: number | null;
+            /**
+             * Share In Belarus All
+             * @description Share of ALL backward tracks that end in Belarus. share_in_belarus is over the kept launch points and is 1 by construction for the model backends
+             */
+            share_in_belarus_all?: number | null;
             meta: components["schemas"]["Meta"];
         };
         /** BeforeAfter */
