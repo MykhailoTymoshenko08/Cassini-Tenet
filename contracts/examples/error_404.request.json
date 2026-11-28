@@ -1,0 +1,29 @@
+{
+  "method": "POST",
+  "path": "/api/v1/plan",
+  "body": {
+    "simulation_id": "sim_unknown",
+    "crews": [
+      {
+        "id": "crew-salcininkai",
+        "lat": 54.318,
+        "lon": 25.402
+      },
+      {
+        "id": "crew-varena",
+        "lat": 54.226,
+        "lon": 24.598
+      },
+      {
+        "id": "crew-vilnius",
+        "lat": 54.596,
+        "lon": 25.462
+      },
+      {
+        "id": "crew-eisiskes",
+        "lat": 54.185,
+        "lon": 25.012
+      }
+    ]
+  }
+}

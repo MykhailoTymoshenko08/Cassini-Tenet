@@ -1,0 +1,19 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "validation_error",
+      "message": "invalid request",
+      "details": [
+        {
+          "loc": [
+            "body",
+            "night"
+          ],
+          "msg": "Input should be a valid date or datetime, invalid character in year",
+          "type": "date_from_datetime_parsing"
+        }
+      ]
+    }
+  }
+}

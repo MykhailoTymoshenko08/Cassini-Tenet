@@ -1,0 +1,56 @@
+"""Objects shared by every endpoint: meta, errors, small value types."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from api.v1.schemas.geojson import Lat, Lon
+
+Source = Literal["mock", "model"]
+
+# Response-only models: fields with defaults are still always sent, so OpenAPI marks them required
+OUTPUT_CONFIG = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+class Meta(BaseModel):
+    model_config = OUTPUT_CONFIG
+
+    request_id: str = Field(description="Echoed in the X-Request-ID response header")
+    generated_at: datetime = Field(description="UTC, ISO 8601")
+    source: Source = Field(description="'mock' = placeholder data, never present it as a forecast")
+    api_version: Literal["1.0"] = "1.0"
+    synthetic: bool = Field(
+        description="True when built on fake inputs (synthetic radar observation or crews). "
+        "The UI must show a 'synthetic' label."
+    )
+
+
+class ErrorInfo(BaseModel):
+    model_config = OUTPUT_CONFIG
+
+    code: str = Field(description="Stable machine-readable code, e.g. 'simulation_not_found'")
+    message: str = Field(description="Human-readable, English")
+    details: Any = Field(None, description="Optional extra data, e.g. validation error list")
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorInfo
+
+
+class LatLon(BaseModel):
+    lat: Lat
+    lon: Lon
+
+
+class NamedPlace(LatLon):
+    name: str
+
+
+class Bounds(BaseModel):
+    lon_min: float
+    lon_max: float
+    lat_min: float
+    lat_max: float

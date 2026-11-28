@@ -1,0 +1,207 @@
+{
+  "status": 200,
+  "body": {
+    "simulation_id": "sim_4850ae8b6c49c638",
+    "target": {
+      "type": "Feature",
+      "id": "target",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [25.5209, 54.58985]
+      },
+      "properties": {
+        "p": 0.153,
+        "access_type": "road"
+      }
+    },
+    "routes": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": 0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [25.402, 54.318],
+              [25.40652, 54.3396],
+              [25.41277, 54.36093],
+              [25.42292, 54.38169],
+              [25.43705, 54.40186],
+              [25.45322, 54.42173],
+              [25.46845, 54.44174],
+              [25.48026, 54.46225],
+              [25.48777, 54.48341],
+              [25.49214, 54.50503],
+              [25.49583, 54.52675],
+              [25.50131, 54.54821],
+              [25.50984, 54.56922],
+              [25.5209, 54.58985]
+            ]
+          },
+          "properties": {
+            "crew_id": "crew-salcininkai",
+            "eta_min": 34.2,
+            "dispatch_min": 5.0,
+            "drive_min": 29.2,
+            "walk_min": 0.0,
+            "distance_km": 31.43,
+            "is_assigned": false
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 1,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [24.598, 54.226],
+              [24.65721, 54.25203],
+              [24.72077, 54.27436],
+              [24.78808, 54.2935],
+              [24.85707, 54.31121],
+              [24.925, 54.32985],
+              [24.98941, 54.35153],
+              [25.04906, 54.37735],
+              [25.10431, 54.40701],
+              [25.157, 54.43893],
+              [25.2098, 54.4708],
+              [25.26519, 54.50047],
+              [25.32467, 54.52664],
+              [25.3882, 54.54932],
+              [25.45437, 54.56974],
+              [25.5209, 54.58985]
+            ]
+          },
+          "properties": {
+            "crew_id": "crew-varena",
+            "eta_min": 67.5,
+            "dispatch_min": 5.0,
+            "drive_min": 62.5,
+            "walk_min": 0.0,
+            "distance_km": 72.94,
+            "is_assigned": false
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 2,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [25.462, 54.596],
+              [25.47662, 54.59412],
+              [25.49179, 54.594],
+              [25.50634, 54.59191],
+              [25.5209, 54.58985]
+            ]
+          },
+          "properties": {
+            "crew_id": "crew-vilnius",
+            "eta_min": 9.9,
+            "dispatch_min": 5.0,
+            "drive_min": 4.9,
+            "walk_min": 0.0,
+            "distance_km": 3.89,
+            "is_assigned": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 3,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [25.012, 54.185],
+              [25.04186, 54.21366],
+              [25.07799, 54.23966],
+              [25.12052, 54.26292],
+              [25.16705, 54.28448],
+              [25.21341, 54.30612],
+              [25.25515, 54.32974],
+              [25.28918, 54.35667],
+              [25.31491, 54.38716],
+              [25.33454, 54.42029],
+              [25.35233, 54.45421],
+              [25.37309, 54.48687],
+              [25.40049, 54.5167],
+              [25.43575, 54.54317],
+              [25.47718, 54.567],
+              [25.5209, 54.58985]
+            ]
+          },
+          "properties": {
+            "crew_id": "crew-eisiskes",
+            "eta_min": 53.9,
+            "dispatch_min": 5.0,
+            "drive_min": 48.9,
+            "walk_min": 0.0,
+            "distance_km": 57.07,
+            "is_assigned": false
+          }
+        }
+      ]
+    },
+    "checkpoints": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": 1,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.50843, 54.56105]
+          },
+          "properties": {
+            "rank": 1,
+            "covers_share": 0.3111,
+            "road_name": "Road towards Šalčininkai (mock)",
+            "road_class": "primary"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 2,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.4973, 54.56688]
+          },
+          "properties": {
+            "rank": 2,
+            "covers_share": 0.2111,
+            "road_name": "Road towards Eišiškės (mock)",
+            "road_class": "secondary"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 3,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.47675, 54.60896]
+          },
+          "properties": {
+            "rank": 3,
+            "covers_share": 0.15,
+            "road_name": "Road towards Vilnius (mock)",
+            "road_class": "secondary"
+          }
+        }
+      ]
+    },
+    "collector_eta_min": 20.3,
+    "kpi": {
+      "crew_eta_min": 9.9,
+      "collector_eta_min": 20.3,
+      "margin_min": 10.4,
+      "checkpoints_coverage": 0.6222
+    },
+    "meta": {
+      "request_id": "example-plan",
+      "generated_at": "2026-11-28T14:21:00.981793Z",
+      "source": "mock",
+      "api_version": "1.0",
+      "synthetic": true
+    }
+  }
+}

@@ -1,0 +1,86 @@
+"""/health, /scenarios and /layers/landcover contracts."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from api.v1.schemas.common import OUTPUT_CONFIG, Bounds, LatLon, Meta, NamedPlace
+
+LandcoverClass = Literal["forest", "agricultural", "wetland", "urban", "water", "other"]
+
+
+class Health(BaseModel):
+    status: Literal["ok"]
+    model_backend: Literal["mock", "real"]
+    routing_backend: Literal["mock", "real"]
+    landcover_backend: Literal["mock", "real"]
+    version: str
+    meta: Meta
+
+
+# --- /scenarios ------------------------------------------------------------------
+
+
+class ScenarioNight(BaseModel):
+    night: date = Field(description="Date of the evening the night starts")
+    label: str
+    balloons_reported: int | None = Field(description="Reported count, null when unknown")
+
+
+class ScenarioCrew(LatLon):
+    model_config = OUTPUT_CONFIG
+
+    id: str
+    name: str
+    synthetic: bool = True
+
+
+class Airport(LatLon):
+    name: str
+    buffer_km: float
+
+
+class ScenarioDefaults(BaseModel):
+    n_particles: int
+    sigma_km: float
+    n_checkpoints: int
+    target_level: float
+    contour_levels: list[float]
+
+
+class Scenarios(BaseModel):
+    nights: list[ScenarioNight]
+    crews: list[ScenarioCrew] = Field(description="Synthetic crews, pass to /plan")
+    collector_origins: list[NamedPlace]
+    airport: Airport
+    bounds: Bounds = Field(description="Area of interest; use for map fitBounds")
+    defaults: ScenarioDefaults
+    meta: Meta
+
+
+# --- /layers/landcover -----------------------------------------------------------
+
+
+class LegendItem(BaseModel):
+    class_: LandcoverClass = Field(alias="class", serialization_alias="class")
+    label: str
+    color: str = Field(description="CSS hex color")
+    clc_codes: list[int] = Field(description="CORINE Land Cover level-3 codes in this class")
+
+    model_config = {"populate_by_name": True, "json_schema_serialization_defaults_required": True}
+
+
+class LandcoverLayer(BaseModel):
+    model_config = OUTPUT_CONFIG
+
+    type: Literal["wms", "xyz", "geojson"]
+    url: str
+    layers: str | None = Field(None, description="WMS layer name(s); null for xyz/geojson")
+    attribution: str
+    legend: list[LegendItem]
+    opacity: float = Field(ge=0, le=1)
+    placeholder: bool = Field(description="True while url is a placeholder, do not render tiles")
+    meta: Meta

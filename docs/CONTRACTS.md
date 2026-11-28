@@ -1,0 +1,332 @@
+# DriftWatch API contract v1 (frontend ↔ backend)
+
+- **Base URL:** `http://localhost:8000/api/v1`. Live docs are at `http://localhost:8000/docs`.
+- **Source of truth:** the Pydantic models in [`api/v1/schemas/`](../api/v1/schemas/).
+- **Machine-readable files:**
+  - [`contracts/openapi.json`](../contracts/openapi.json): the OpenAPI schema.
+  - [`contracts/types.ts`](../contracts/types.ts): TypeScript types (from `openapi-typescript`).
+  - [`contracts/examples/`](../contracts/examples/): one real request and response per endpoint.
+- **Regenerate:** `uv run python scripts/export_contracts.py`. A test fails if `openapi.json` or the examples are stale.
+
+The example files come from the actual mocks, not from hand-written JSON. They follow the demo flow: `simulate`, then `assimilate`, then `plan`, then `backtrack`. The ids chain from one call to the next.
+
+## Status: mock data
+
+The trajectory model, road routing and land-cover raster do not exist yet. Every endpoint returns **deterministic synthetic data in the final format**: the same request always gives the same response, apart from `meta`. When the real logic arrives, the values change and the shapes stay the same.
+
+| Part | Now | Later (`TODO(real)`) |
+|---|---|---|
+| Particles, contours, heatmap, stats | `mocks/trajectories.py`: elongated cloud drifting SE→NW from Belarus toward Vilnius | ML model through `RealModelAdapter` (`MODEL_BACKEND=real`) |
+| Radar assimilation | Mock particle filter: weights by distance, zone shrinks downwind of the contact | Real particle filter in the model |
+| Backtrack | Upwind cone from the find | ERA5 back-trajectories |
+| Routes | Wiggly polyline, speed depends on trip length | OSM shortest path (osmnx) |
+| Checkpoints | Angular sectors on a ring 1.5 km outside the zone, greedy max coverage. `road_name` ends with `(mock)` | `networkx.minimum_node_cut` on the OSM graph |
+| Land cover (summary, target access) | Hashed 2 km patches, urban around Vilnius | CORINE CLC2018 raster |
+| Land-cover map layer | Placeholder URL, `placeholder: true` | CORINE WMS or XYZ tiles |
+| LT/BY borders (used in stats) | Coarse polygons, accurate to about 5 km | GISCO boundaries |
+| Contour and heatmap computation | **Real code** (KDE, HPD contours) | Same code |
+
+`meta.source` is `"mock"` whenever any part of a response is mock. Never present such data as a forecast.
+
+## Conventions
+
+| Topic | Rule |
+|---|---|
+| Geometry | GeoJSON (RFC 7946), EPSG:4326. Coordinate order is **`[lon, lat]`**. Request bodies use named `lat` and `lon` fields. Polygon exterior rings are counter-clockwise. Coordinates have 5 decimals (about 1 m). |
+| Feature ids | Every `Feature` has an `id`, unique within its collection. Ids are integers where possible, so MapLibre `feature-state` works. |
+| Times | ISO 8601 with a timezone. Responses are always UTC (`…Z`). Requests **must** include an offset (`+03:00` or `Z`). |
+| `night` | `YYYY-MM-DD`, the date of the **evening** the night starts (Europe/Vilnius). `2025-10-04` is the night of 4→5 October. |
+| Units | The field name carries the unit: `_km`, `_km2`, `_min`, `_m`, `_ms`. Probabilities and shares are 0–1. `*_pct` fields are 0–100. |
+| Compression | Responses over 1 KB are gzipped when the client sends `Accept-Encoding: gzip` (browsers do). `/simulate` is about 430 KB raw and about 50 KB gzipped. |
+| CORS | Allowed origins default to `http://localhost:3000` and `http://localhost:5173`. The backend changes this with the `CORS_ORIGINS` env var. |
+| Request id | Optionally send an `X-Request-ID` header (1–64 chars, `[A-Za-z0-9._-]`). It is echoed in `meta.request_id` and in the response header. Without it, the server generates one. Quote it in bug reports. |
+| State | Simulations are kept **in memory** (last 256). After a server restart, `/assimilate` and `/plan` return 404 `simulation_not_found`. Call `/simulate` again. |
+| Determinism | The same input gives the same output, including `simulation_id`. Only `meta.request_id` and `meta.generated_at` change. |
+
+### `meta` (on every successful response)
+
+```json
+{ "request_id": "e6a58a7c…", "generated_at": "2026-11-28T14:19:22.45Z", "source": "mock", "api_version": "1.0", "synthetic": false }
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `request_id` | string | Request id, also sent in the `X-Request-ID` header |
+| `generated_at` | datetime (UTC) | Server time |
+| `source` | `"mock"` \| `"model"` | `"mock"` = placeholder data |
+| `api_version` | `"1.0"` | Contract version |
+| `synthetic` | bool | **The UI must show a "synthetic" label when this is true.** It means the result is built on made-up inputs: a synthetic radar observation, synthetic crews, or a simulation derived from one. It is true on `/scenarios` (synthetic crews), on `/assimilate` with `observation.synthetic: true` and anything planned from it, and on `/plan` with any `crew.synthetic: true` (the default). |
+
+### Errors
+
+Every error uses one shape, with the matching HTTP status:
+
+```json
+{ "error": { "code": "simulation_not_found", "message": "unknown simulation_id 'sim_x' (…)", "details": { "simulation_id": "sim_x" } } }
+```
+
+| HTTP | `code` | When |
+|---|---|---|
+| 404 | `simulation_not_found` | Unknown or expired `simulation_id` |
+| 404 | `night_not_available` | Night outside the data range (mock: 2023-01-01 to today + 7 days) |
+| 404 | `not_found` | Unknown URL |
+| 405 | `method_not_allowed` | Wrong HTTP method |
+| 422 | `validation_error` | Schema error. `details` is a list of `{loc, msg, type}` |
+| 422 | `outside_aoi` | A point is outside the area of interest (lon 23.0–27.5, lat 53.5–56.5) |
+| 422 | `outside_night` | Observation time is not between 12:00 local on the night's date and 12:00 the next day |
+| 422 | `duplicate_crew_id`, `no_collector_origins`, `unknown_level`, `not_a_forward_simulation` | Invalid `/plan` or `/assimilate` input |
+| 501 | `backend_not_available` | `MODEL_BACKEND=real` (or the routing/land-cover equivalent) is set but not implemented yet |
+| 500 | `internal_error` | Bug. Report it with the `request_id` |
+
+Switch on `code`, not on `message`. New codes may be added later.
+
+## Typical UI flow
+
+1. At startup, call `GET /scenarios` to get nights, crews, collector origins, the airport and map bounds. Call `GET /layers/landcover` for the layer config and legend.
+2. When the user picks a night, call `POST /simulate {night}`. Draw the heatmap and contours, and show the stats and the airport risk.
+3. When the user enters a radar contact (map click plus a time), call `POST /assimilate {simulation_id, observation}`. Show the before/after area. The response has a **new** `simulation_id`.
+4. For "Plan interception", call `POST /plan {simulation_id, crews}`. Use the id from step 3 to plan on the shrunk zone, or the id from step 2 to plan on the full zone. Draw the routes, checkpoints, target and KPIs.
+5. For "Cargo found", call `POST /backtrack {find}`. Draw the launch contours and hotspots, which are mostly in Belarus.
+
+---
+
+## `GET /health`
+
+Liveness check and the active backends.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `status` | `"ok"` | |
+| `model_backend` | `"mock"` \| `"real"` | `MODEL_BACKEND` env var |
+| `routing_backend` | `"mock"` \| `"real"` | `ROUTING_BACKEND` env var |
+| `landcover_backend` | `"mock"` \| `"real"` | `LANDCOVER_BACKEND` env var |
+| `version` | string | Backend package version |
+| `meta` | Meta | |
+
+## `GET /scenarios`
+
+Preset demo data. Load it once at startup. `meta.synthetic` is `true` because the crews are synthetic.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `nights[]` | `{night: date, label: string, balloons_reported: int \| null}` | Demo nights. The first is `2025-10-04` ("First Vilnius Airport closure, 25 balloons"). |
+| `crews[]` | `{id, name, lat, lon, synthetic: true}` | Synthetic patrol crews near Šalčininkai, Varėna, the Vilnius district and Eišiškės. Pass them to `/plan`. |
+| `collector_origins[]` | `{name, lat, lon}` | Likely places the cargo collectors drive from: Vilnius, Šalčininkai, Eišiškės |
+| `airport` | `{name, lat, lon, buffer_km}` | Vilnius Airport, 54.6341 N 25.2858 E, 10 km risk buffer. Draw the buffer as a circle. |
+| `bounds` | `{lon_min, lon_max, lat_min, lat_max}` | Area of interest. Use it for `fitBounds` as `[[lon_min, lat_min], [lon_max, lat_max]]`. |
+| `defaults` | `{n_particles, sigma_km, n_checkpoints, target_level, contour_levels}` | Default values for the UI controls |
+| `meta` | Meta | |
+
+## `POST /simulate`
+
+Monte-Carlo landing forecast for one night.
+
+**Request**
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `night` | date | required | Evening date |
+| `n_particles` | int, 100–20000 | 2000 | Number of particles to simulate. The response returns at most 2000. |
+| `seed` | int ≥ 0 | derived from `night` | Random seed. The same seed gives the same result. |
+| `params` | object | `{}` | Free-form. Passed through to the model unchanged. |
+
+**Response**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `simulation_id` | string | Pass it to `/assimilate` and `/plan` |
+| `night` | date | |
+| `seed` | int | Seed actually used |
+| `n_particles` | int | Number simulated. Can be more than the number of features returned. |
+| `particles` | FeatureCollection of Point | Landing points, at most 2000. Properties below. |
+| `contours` | FeatureCollection of Polygon \| MultiPolygon | 3 features, ascending `level`. Properties below. |
+| `heatmap` | FeatureCollection of Point | Density grid cell centres, at most 800, with `intensity` |
+| `stats` | object | See below |
+| `landcover_summary` | `{forest, agricultural, wetland, urban, water, other}` | Area shares inside the **0.8** contour. They sum to 1. |
+| `meta` | Meta | |
+
+`particles[].properties`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | int | Stable within the simulation |
+| `weight` | 0–1 | Weights of the returned particles sum to 1 |
+| `landed_at` | datetime \| null | Landing time, UTC |
+| `flight_duration_min` | number \| null | Launch to landing, minutes |
+
+`contours[].properties`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `level` | 0.5 \| 0.8 \| 0.95 | Probability mass inside the contour. A higher level means a larger area, and each level contains the lower ones. "Zone 80%" is `level: 0.8`. |
+| `area_km2` | number | Area of the contour |
+
+`stats`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `zone80_area_km2` | number | Area of the 0.8 contour |
+| `airport_risk.probability` | 0–1 | Share of trajectories that cross the airport buffer |
+| `airport_risk.buffer_km` | number | Buffer radius (10) |
+| `share_back_to_belarus` | 0–1 | Share of landings inside Belarus |
+| `share_outside_lithuania` | 0–1 | Share of landings outside Lithuania. **It includes** `share_back_to_belarus`. |
+
+The mock prior 0.8 zone is a few hundred km² (329 km² on 2025-10-04).
+
+## `POST /assimilate`
+
+Narrows the zone using one radar observation.
+
+**Request**
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `simulation_id` | string | required | From `/simulate` |
+| `observation.lat`, `.lon` | number | required | Contact position. Must be inside the AOI. |
+| `observation.time` | datetime with offset | required | Must fall within the simulation's night (12:00 to 12:00 local) |
+| `observation.altitude_m` | number \| null | null | Optional. The mock ignores it. |
+| `observation.sigma_km` | number > 0 | 1.5 | Horizontal error (1σ) |
+| `observation.synthetic` | bool | **true** | Set it to false only for a real radar contact |
+
+**Response:** all `/simulate` fields for the **updated** zone, plus the fields below.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `simulation_id` | string | **New** id for the updated zone. Use it in `/plan`. |
+| `parent_simulation_id` | string | The id that was passed in |
+| `observation` | object | Echo of the request observation, normalised |
+| `before_after.zone80_area_km2_before` | number | Area of the 0.8 contour before |
+| `before_after.zone80_area_km2_after` | number | Area of the 0.8 contour after |
+| `before_after.reduction_pct` | number, 0–100 | `100 × (before − after) / before` |
+
+In the mock, the zone shrinks from about 330 km² to 5–20 km² just downwind of the contact. With the demo observation in `contracts/examples/assimilate.request.json` it drops from 329.2 to 9.01 km² (−97.3 %).
+
+## `POST /plan`
+
+Sends the best crew to the top-priority sector and finds road checkpoints that intercept the collector.
+
+**Request**
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `simulation_id` | string | required | From `/simulate` or `/assimilate` |
+| `crews[]` | `{id, lat, lon, synthetic?: bool = true}` | required, 1–50 | Crew positions. Ids must be unique. |
+| `collector_origins[]` | `{name, lat, lon}` \| null | scenario origins | Where collectors drive from |
+| `n_checkpoints` | int, 1–10 | 3 | Number of checkpoints |
+| `target_level` | 0.5 \| 0.8 \| 0.95 | 0.8 | Contour to plan on |
+
+**Response**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `simulation_id` | string | Echo |
+| `target` | Feature of Point, `id: "target"` | Centroid of the top-priority 1 km sector inside the target contour. Priority = P(landing) × accessibility (land cover) × closeness of the nearest crew. |
+| `target.properties.p` | 0–1 | Landing probability mass in that 1 km sector |
+| `target.properties.access_type` | `"road"` \| `"track"` \| `"offroad"` | How the crew reaches the target |
+| `routes` | FeatureCollection of LineString | **One per crew**, all ending at the target. When `walk_min > 0`, the last segment is on foot. |
+| `checkpoints` | FeatureCollection of Point | `n_checkpoints` points, in rank order |
+| `collector_eta_min` | number | Fastest collector ETA to the target, minutes from now |
+| `kpi` | object | See below |
+| `meta` | Meta | `synthetic` is true if any crew is synthetic or the simulation came from a synthetic observation |
+
+`routes[].properties`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `crew_id` | string | |
+| `eta_min` | number | `dispatch_min + drive_min + walk_min` |
+| `dispatch_min` | number | Fixed dispatch delay (5 min, from config) |
+| `drive_min` | number | Driving time |
+| `walk_min` | number | Walk on foot for the last leg. 0 for `road` or `track` targets. |
+| `distance_km` | number | Drive plus walk distance |
+| `is_assigned` | bool | True for exactly one crew, the one with the lowest `eta_min` |
+
+`checkpoints[].properties`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rank` | int | Greedy pick order. 1 adds the most coverage. |
+| `covers_share` | 0–1 | Share of likely collector routes that pass this point |
+| `road_name` | string | Road name. Mock names look like "Road towards Vilnius (mock)". |
+| `road_class` | `motorway` \| `trunk` \| `primary` \| `secondary` \| `tertiary` \| `unclassified` \| `track` | OSM road class |
+
+`kpi`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `crew_eta_min` | number | ETA of the assigned crew |
+| `collector_eta_min` | number | Same as the top-level `collector_eta_min` |
+| `margin_min` | number | `collector_eta_min − crew_eta_min`. **A value above 0 means the crew arrives first.** |
+| `checkpoints_coverage` | 0–1 | Share of collector routes that pass at least one checkpoint (union, not a sum) |
+
+## `POST /backtrack`
+
+Finds likely launch areas for a cargo find.
+
+**Request**
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `find.lat`, `.lon` | number | required | Find position, inside the AOI |
+| `find.time` | datetime with offset | required | Find or landing time. Selects the night's wind. |
+| `n_particles` | int, 100–20000 | 1000 | Number of back-trajectories |
+| `seed` | int ≥ 0 | derived from the find | |
+
+**Response**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `find` | object | Echo of the request find |
+| `launch_contours` | FeatureCollection | Same contour schema as `/simulate` (`level`, `area_km2`). Mostly inside Belarus. |
+| `launch_points` | FeatureCollection of Point | Launch-point sample, at most 2000. Properties: `id`, `weight`, `launched_at` (UTC), `flight_duration_min`. |
+| `top_hotspots[]` | `{rank, lat, lon, share, radius_km}` | Top 3 launch areas. `share` is the share of launch points within `radius_km` (8). |
+| `share_in_belarus` | 0–1 | Share of launch points inside Belarus |
+| `meta` | Meta | |
+
+## `GET /layers/landcover`
+
+Configuration for the land-cover map layer.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | `"wms"` \| `"xyz"` \| `"geojson"` | Layer kind. A MapLibre raster source handles both `wms` (with `{bbox-epsg-3857}`) and `xyz`. |
+| `url` | string | **Placeholder for now** (`https://example.invalid/TODO-real-corine-wms`) |
+| `layers` | string \| null | WMS layer name(s) |
+| `attribution` | string | "© European Union, Copernicus Land Monitoring Service (CORINE Land Cover 2018)". Always show it. |
+| `legend[]` | `{class, label, color, clc_codes}` | One entry per class. `class` values are the same keys as `landcover_summary`. |
+| `opacity` | 0–1 | Suggested layer opacity |
+| `placeholder` | bool | **When true, do not add the raster source.** Show only the legend and the "land cover" toggle. |
+| `meta` | Meta | |
+
+Legend: `forest` `#4DA64D`, `agricultural` `#FFE64D`, `wetland` `#A6A6FF`, `urban` `#E6004D`, `water` `#00CCF2`, `other` `#CCF24D`.
+
+---
+
+## How to draw each layer (MapLibre)
+
+| Layer | Source | Suggested style |
+|---|---|---|
+| Heatmap | `heatmap` (geojson) | `heatmap` layer with `heatmap-weight: ["get", "intensity"]`. Points sit on a regular grid, so use a radius about the size of one cell at zoom 9–11. Fade out above zoom 12 in favour of the contours. |
+| Contours | `contours` | `fill` with a low opacity plus a `line` layer, coloured by `level`: 0.5 dark, 0.8 medium (the "search zone"), 0.95 light or dashed. Draw 0.95 first so 0.5 ends up on top. Label it with `area_km2`. Can be a MultiPolygon. |
+| Particles | `particles` | Optional debug layer: `circle` with radius 1–2 px. Size or opacity can follow `weight`. |
+| Airport | `scenarios.airport` | Marker plus a 10 km circle. Show `stats.airport_risk.probability` as a percentage. |
+| Radar contact | your own point from `observation` | Marker plus a σ circle (`sigma_km`). Show the "synthetic" label. |
+| Routes | `routes` | `line`: assigned crew solid and thick, the others thin and dashed. Label with `eta_min`. |
+| Target | `target` | Prominent marker. Icon by `access_type`. |
+| Checkpoints | `checkpoints` | Symbol with the `rank` number. Tooltip shows `road_name` and `covers_share` as a percentage. |
+| Land cover | `/layers/landcover` | Raster under the vector layers at `opacity`. Skip it while `placeholder: true`. Legend from `legend`. |
+| Backtrack | `launch_contours`, `top_hotspots` | Same contour style in another hue. Hotspot markers with `share` and a `radius_km` circle. |
+
+KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs `kpi.collector_eta_min` (show `margin_min`, green when above 0), `kpi.checkpoints_coverage`, `stats.airport_risk`.
+
+## Compatibility rules
+
+- After 2026-11-28, contract changes are **additive only**: new optional fields, new endpoints, new error codes. No field is renamed, removed or retyped.
+- The frontend must ignore unknown fields.
+- A breaking change would mean `/api/v2`.
+
+## Changelog
+
+| Date | Version | Change |
+|---|---|---|
+| 2026-11-28 | 1.0 | First v1 contract: `/health`, `/scenarios`, `/simulate`, `/assimilate`, `/plan`, `/backtrack`, `/layers/landcover`. Replaces the earlier unversioned `/api` mock (`/forecast`, `/observe`, `/patrols`, …), which was removed. |

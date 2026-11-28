@@ -1,0 +1,2392 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DriftWatch API",
+    "description": "Contraband balloon landing zones, interception planning, back-tracking. Contract: docs/CONTRACTS.md. All responses carry `meta`; errors use `{\"error\": {\"code\", \"message\", \"details\"}}`.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Liveness and active backends",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scenarios": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Preset demo data (synthetic crews)",
+        "operationId": "scenarios_api_v1_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scenarios"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/simulate": {
+      "post": {
+        "tags": [
+          "simulation"
+        ],
+        "summary": "Monte Carlo landing forecast for one night",
+        "operationId": "simulate_api_v1_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown simulation_id or night",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Backend not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assimilate": {
+      "post": {
+        "tags": [
+          "simulation"
+        ],
+        "summary": "Shrink the landing zone with a radar observation (particle filter)",
+        "operationId": "assimilate_api_v1_assimilate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssimilateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssimilationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown simulation_id or night",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Backend not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan": {
+      "post": {
+        "tags": [
+          "interception"
+        ],
+        "summary": "Crew routes to the top sector, road checkpoints, KPIs",
+        "operationId": "plan_api_v1_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown simulation_id or night",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Backend not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backtrack": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Likely launch areas (mostly in Belarus) for a found cargo",
+        "operationId": "backtrack_api_v1_backtrack_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacktrackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacktrackResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Backend not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/layers/landcover": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Land-cover map layer config and legend",
+        "operationId": "landcover_api_v1_layers_landcover_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandcoverLayer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Backend not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Airport": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "buffer_km": {
+            "type": "number",
+            "title": "Buffer Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "name",
+          "buffer_km"
+        ],
+        "title": "Airport"
+      },
+      "AirportRisk": {
+        "properties": {
+          "probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probability",
+            "description": "Share of trajectories that cross the airport buffer"
+          },
+          "buffer_km": {
+            "type": "number",
+            "title": "Buffer Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "probability",
+          "buffer_km"
+        ],
+        "title": "AirportRisk"
+      },
+      "AssimilateRequest": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/Observation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id",
+          "observation"
+        ],
+        "title": "AssimilateRequest"
+      },
+      "AssimilationResponse": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id",
+            "description": "Use in /assimilate and /plan"
+          },
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "n_particles": {
+            "type": "integer",
+            "title": "N Particles",
+            "description": "Particles simulated (the response holds at most 2000)"
+          },
+          "particles": {
+            "$ref": "#/components/schemas/ParticleCollection"
+          },
+          "contours": {
+            "$ref": "#/components/schemas/ContourCollection"
+          },
+          "heatmap": {
+            "$ref": "#/components/schemas/HeatmapCollection"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SimulationStats"
+          },
+          "landcover_summary": {
+            "$ref": "#/components/schemas/LandcoverShares",
+            "description": "Land cover inside the 0.8 contour"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "parent_simulation_id": {
+            "type": "string",
+            "title": "Parent Simulation Id",
+            "description": "The simulation the observation was applied to"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/Observation"
+          },
+          "before_after": {
+            "$ref": "#/components/schemas/BeforeAfter"
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id",
+          "night",
+          "seed",
+          "n_particles",
+          "particles",
+          "contours",
+          "heatmap",
+          "stats",
+          "landcover_summary",
+          "meta",
+          "parent_simulation_id",
+          "observation",
+          "before_after"
+        ],
+        "title": "AssimilationResponse"
+      },
+      "BacktrackRequest": {
+        "properties": {
+          "find": {
+            "$ref": "#/components/schemas/Find"
+          },
+          "n_particles": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 100.0,
+            "title": "N Particles",
+            "default": 1000
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Default: derived from the find"
+          }
+        },
+        "type": "object",
+        "required": [
+          "find"
+        ],
+        "title": "BacktrackRequest"
+      },
+      "BacktrackResponse": {
+        "properties": {
+          "find": {
+            "$ref": "#/components/schemas/Find"
+          },
+          "launch_contours": {
+            "$ref": "#/components/schemas/ContourCollection"
+          },
+          "launch_points": {
+            "$ref": "#/components/schemas/LaunchPointCollection"
+          },
+          "top_hotspots": {
+            "items": {
+              "$ref": "#/components/schemas/Hotspot"
+            },
+            "type": "array",
+            "title": "Top Hotspots"
+          },
+          "share_in_belarus": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share In Belarus",
+            "description": "Share of launch points inside Belarus"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "find",
+          "launch_contours",
+          "launch_points",
+          "top_hotspots",
+          "share_in_belarus",
+          "meta"
+        ],
+        "title": "BacktrackResponse"
+      },
+      "BeforeAfter": {
+        "properties": {
+          "zone80_area_km2_before": {
+            "type": "number",
+            "title": "Zone80 Area Km2 Before"
+          },
+          "zone80_area_km2_after": {
+            "type": "number",
+            "title": "Zone80 Area Km2 After"
+          },
+          "reduction_pct": {
+            "type": "number",
+            "title": "Reduction Pct",
+            "description": "100 * (before - after) / before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone80_area_km2_before",
+          "zone80_area_km2_after",
+          "reduction_pct"
+        ],
+        "title": "BeforeAfter"
+      },
+      "Bounds": {
+        "properties": {
+          "lon_min": {
+            "type": "number",
+            "title": "Lon Min"
+          },
+          "lon_max": {
+            "type": "number",
+            "title": "Lon Max"
+          },
+          "lat_min": {
+            "type": "number",
+            "title": "Lat Min"
+          },
+          "lat_max": {
+            "type": "number",
+            "title": "Lat Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lon_min",
+          "lon_max",
+          "lat_min",
+          "lat_max"
+        ],
+        "title": "Bounds"
+      },
+      "CheckpointCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/CheckpointFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "CheckpointCollection"
+      },
+      "CheckpointFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/CheckpointProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "CheckpointFeature"
+      },
+      "CheckpointProps": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "Greedy pick order: 1 = largest added coverage"
+          },
+          "covers_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Covers Share",
+            "description": "Share of likely collector routes through this point"
+          },
+          "road_name": {
+            "type": "string",
+            "title": "Road Name"
+          },
+          "road_class": {
+            "type": "string",
+            "enum": [
+              "motorway",
+              "trunk",
+              "primary",
+              "secondary",
+              "tertiary",
+              "unclassified",
+              "track"
+            ],
+            "title": "Road Class"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "covers_share",
+          "road_name",
+          "road_class"
+        ],
+        "title": "CheckpointProps"
+      },
+      "ContourCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/ContourFeature"
+            },
+            "type": "array",
+            "title": "Features",
+            "description": "One feature per level, ascending level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "ContourCollection"
+      },
+      "ContourFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Polygon"
+              },
+              {
+                "$ref": "#/components/schemas/MultiPolygon"
+              }
+            ],
+            "title": "Geometry",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "MultiPolygon": "#/components/schemas/MultiPolygon",
+                "Polygon": "#/components/schemas/Polygon"
+              }
+            }
+          },
+          "properties": {
+            "$ref": "#/components/schemas/ContourProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "ContourFeature"
+      },
+      "ContourProps": {
+        "properties": {
+          "level": {
+            "type": "number",
+            "title": "Level",
+            "description": "Probability mass inside the contour: 0.5, 0.8 or 0.95. Higher level = larger area; every level contains the lower ones."
+          },
+          "area_km2": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Area Km2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "area_km2"
+        ],
+        "title": "ContourProps"
+      },
+      "Crew": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic",
+            "description": "True for made-up demo crews",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "id"
+        ],
+        "title": "Crew"
+      },
+      "ErrorInfo": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Stable machine-readable code, e.g. 'simulation_not_found'"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Human-readable, English"
+          },
+          "details": {
+            "title": "Details",
+            "description": "Optional extra data, e.g. validation error list"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details"
+        ],
+        "title": "ErrorInfo"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "Find": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time",
+            "description": "When the cargo was found (or landed), with offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "time"
+        ],
+        "title": "Find"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "model_backend": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "real"
+            ],
+            "title": "Model Backend"
+          },
+          "routing_backend": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "real"
+            ],
+            "title": "Routing Backend"
+          },
+          "landcover_backend": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "real"
+            ],
+            "title": "Landcover Backend"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "model_backend",
+          "routing_backend",
+          "landcover_backend",
+          "version",
+          "meta"
+        ],
+        "title": "Health"
+      },
+      "HeatmapCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/HeatmapFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "HeatmapCollection"
+      },
+      "HeatmapFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/HeatmapProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "HeatmapFeature"
+      },
+      "HeatmapProps": {
+        "properties": {
+          "intensity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Intensity",
+            "description": "Relative landing density, 1 = densest cell"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intensity"
+        ],
+        "title": "HeatmapProps"
+      },
+      "Hotspot": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "1 = most likely"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share",
+            "description": "Share of launch points within radius_km of this hotspot"
+          },
+          "radius_km": {
+            "type": "number",
+            "title": "Radius Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "rank",
+          "share",
+          "radius_km"
+        ],
+        "title": "Hotspot"
+      },
+      "LandcoverLayer": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "wms",
+              "xyz",
+              "geojson"
+            ],
+            "title": "Type"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layers",
+            "description": "WMS layer name(s); null for xyz/geojson"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution"
+          },
+          "legend": {
+            "items": {
+              "$ref": "#/components/schemas/LegendItem"
+            },
+            "type": "array",
+            "title": "Legend"
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity"
+          },
+          "placeholder": {
+            "type": "boolean",
+            "title": "Placeholder",
+            "description": "True while url is a placeholder, do not render tiles"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "url",
+          "layers",
+          "attribution",
+          "legend",
+          "opacity",
+          "placeholder",
+          "meta"
+        ],
+        "title": "LandcoverLayer"
+      },
+      "LandcoverShares": {
+        "properties": {
+          "forest": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Forest"
+          },
+          "agricultural": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Agricultural"
+          },
+          "wetland": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Wetland"
+          },
+          "urban": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Urban"
+          },
+          "water": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Water"
+          },
+          "other": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forest",
+          "agricultural",
+          "wetland",
+          "urban",
+          "water",
+          "other"
+        ],
+        "title": "LandcoverShares",
+        "description": "Shares of the area by land-cover class; they sum to 1."
+      },
+      "LaunchPointCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/LaunchPointFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "LaunchPointCollection"
+      },
+      "LaunchPointFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/LaunchPointProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "LaunchPointFeature"
+      },
+      "LaunchPointProps": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight"
+          },
+          "launched_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launched At",
+            "description": "Launch time, UTC"
+          },
+          "flight_duration_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flight Duration Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "weight",
+          "launched_at",
+          "flight_duration_min"
+        ],
+        "title": "LaunchPointProps"
+      },
+      "LegendItem": {
+        "properties": {
+          "class": {
+            "type": "string",
+            "enum": [
+              "forest",
+              "agricultural",
+              "wetland",
+              "urban",
+              "water",
+              "other"
+            ],
+            "title": "Class"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "CSS hex color"
+          },
+          "clc_codes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Clc Codes",
+            "description": "CORINE Land Cover level-3 codes in this class"
+          }
+        },
+        "type": "object",
+        "required": [
+          "class",
+          "label",
+          "color",
+          "clc_codes"
+        ],
+        "title": "LegendItem"
+      },
+      "LineString": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "LineString",
+            "title": "Type",
+            "default": "LineString"
+          },
+          "coordinates": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "maximum": 180.0,
+                  "minimum": -180.0
+                },
+                {
+                  "type": "number",
+                  "maximum": 90.0,
+                  "minimum": -90.0
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "minItems": 2,
+            "title": "Coordinates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "LineString"
+      },
+      "Meta": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "Echoed in the X-Request-ID response header"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At",
+            "description": "UTC, ISO 8601"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "model"
+            ],
+            "title": "Source",
+            "description": "'mock' = placeholder data, never present it as a forecast"
+          },
+          "api_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Api Version",
+            "default": "1.0"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic",
+            "description": "True when built on fake inputs (synthetic radar observation or crews). The UI must show a 'synthetic' label."
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "generated_at",
+          "source",
+          "api_version",
+          "synthetic"
+        ],
+        "title": "Meta"
+      },
+      "MultiPolygon": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "MultiPolygon",
+            "title": "Type",
+            "default": "MultiPolygon"
+          },
+          "coordinates": {
+            "items": {
+              "items": {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "maximum": 180.0,
+                      "minimum": -180.0
+                    },
+                    {
+                      "type": "number",
+                      "maximum": 90.0,
+                      "minimum": -90.0
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array",
+                "minItems": 4
+              },
+              "type": "array",
+              "minItems": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Coordinates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "MultiPolygon"
+      },
+      "NamedPlace": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "name"
+        ],
+        "title": "NamedPlace"
+      },
+      "Observation": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time",
+            "description": "ISO 8601 with offset"
+          },
+          "altitude_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altitude M"
+          },
+          "sigma_km": {
+            "type": "number",
+            "maximum": 20.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Sigma Km",
+            "description": "Horizontal position error (1 sigma)",
+            "default": 1.5
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic",
+            "description": "True for a made-up demo radar contact",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "time"
+        ],
+        "title": "Observation"
+      },
+      "ParticleCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/ParticleFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "ParticleCollection"
+      },
+      "ParticleFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/ParticleProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "ParticleFeature"
+      },
+      "ParticleProps": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Stable within one simulation"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "description": "Particle weight; weights of the returned particles sum to 1"
+          },
+          "landed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landed At",
+            "description": "Landing time, UTC"
+          },
+          "flight_duration_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flight Duration Min",
+            "description": "Launch to landing, minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "weight",
+          "landed_at",
+          "flight_duration_min"
+        ],
+        "title": "ParticleProps"
+      },
+      "PlanKpi": {
+        "properties": {
+          "crew_eta_min": {
+            "type": "number",
+            "title": "Crew Eta Min",
+            "description": "ETA of the assigned crew"
+          },
+          "collector_eta_min": {
+            "type": "number",
+            "title": "Collector Eta Min",
+            "description": "Fastest collector ETA to the target"
+          },
+          "margin_min": {
+            "type": "number",
+            "title": "Margin Min",
+            "description": "collector_eta_min - crew_eta_min; > 0 = crew is first"
+          },
+          "checkpoints_coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Checkpoints Coverage",
+            "description": "Share of collector routes through at least one checkpoint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "crew_eta_min",
+          "collector_eta_min",
+          "margin_min",
+          "checkpoints_coverage"
+        ],
+        "title": "PlanKpi"
+      },
+      "PlanRequest": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id",
+            "description": "From /simulate or /assimilate"
+          },
+          "crews": {
+            "items": {
+              "$ref": "#/components/schemas/Crew"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Crews"
+          },
+          "collector_origins": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NamedPlace"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collector Origins",
+            "description": "Default: scenario collector origins"
+          },
+          "n_checkpoints": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "N Checkpoints",
+            "default": 3
+          },
+          "target_level": {
+            "type": "number",
+            "enum": [
+              0.5,
+              0.8,
+              0.95
+            ],
+            "title": "Target Level",
+            "description": "Contour to plan on",
+            "default": 0.8
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id",
+          "crews"
+        ],
+        "title": "PlanRequest"
+      },
+      "PlanResponse": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id"
+          },
+          "target": {
+            "$ref": "#/components/schemas/TargetFeature"
+          },
+          "routes": {
+            "$ref": "#/components/schemas/RouteCollection",
+            "description": "One route per crew, all to the target"
+          },
+          "checkpoints": {
+            "$ref": "#/components/schemas/CheckpointCollection"
+          },
+          "collector_eta_min": {
+            "type": "number",
+            "title": "Collector Eta Min"
+          },
+          "kpi": {
+            "$ref": "#/components/schemas/PlanKpi"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id",
+          "target",
+          "routes",
+          "checkpoints",
+          "collector_eta_min",
+          "kpi",
+          "meta"
+        ],
+        "title": "PlanResponse"
+      },
+      "Point": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Point",
+            "title": "Type",
+            "default": "Point"
+          },
+          "coordinates": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Coordinates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "Point"
+      },
+      "Polygon": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Polygon",
+            "title": "Type",
+            "default": "Polygon"
+          },
+          "coordinates": {
+            "items": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "maximum": 180.0,
+                    "minimum": -180.0
+                  },
+                  {
+                    "type": "number",
+                    "maximum": 90.0,
+                    "minimum": -90.0
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "type": "array",
+              "minItems": 4
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Coordinates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "Polygon"
+      },
+      "RouteCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/RouteFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "RouteCollection"
+      },
+      "RouteFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/LineString"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/RouteProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "RouteFeature"
+      },
+      "RouteProps": {
+        "properties": {
+          "crew_id": {
+            "type": "string",
+            "title": "Crew Id"
+          },
+          "eta_min": {
+            "type": "number",
+            "title": "Eta Min",
+            "description": "dispatch_min + drive_min + walk_min"
+          },
+          "dispatch_min": {
+            "type": "number",
+            "title": "Dispatch Min",
+            "description": "Fixed dispatch delay before driving"
+          },
+          "drive_min": {
+            "type": "number",
+            "title": "Drive Min"
+          },
+          "walk_min": {
+            "type": "number",
+            "title": "Walk Min",
+            "description": "Last leg on foot; 0 when the target is on a road/track"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km",
+            "description": "Total path length (drive + walk)"
+          },
+          "is_assigned": {
+            "type": "boolean",
+            "title": "Is Assigned",
+            "description": "True for the one crew sent to the target (lowest ETA)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "crew_id",
+          "eta_min",
+          "dispatch_min",
+          "drive_min",
+          "walk_min",
+          "distance_km",
+          "is_assigned"
+        ],
+        "title": "RouteProps"
+      },
+      "ScenarioCrew": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "id",
+          "name",
+          "synthetic"
+        ],
+        "title": "ScenarioCrew"
+      },
+      "ScenarioDefaults": {
+        "properties": {
+          "n_particles": {
+            "type": "integer",
+            "title": "N Particles"
+          },
+          "sigma_km": {
+            "type": "number",
+            "title": "Sigma Km"
+          },
+          "n_checkpoints": {
+            "type": "integer",
+            "title": "N Checkpoints"
+          },
+          "target_level": {
+            "type": "number",
+            "title": "Target Level"
+          },
+          "contour_levels": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Contour Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n_particles",
+          "sigma_km",
+          "n_checkpoints",
+          "target_level",
+          "contour_levels"
+        ],
+        "title": "ScenarioDefaults"
+      },
+      "ScenarioNight": {
+        "properties": {
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night",
+            "description": "Date of the evening the night starts"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "balloons_reported": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balloons Reported",
+            "description": "Reported count, null when unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "night",
+          "label",
+          "balloons_reported"
+        ],
+        "title": "ScenarioNight"
+      },
+      "Scenarios": {
+        "properties": {
+          "nights": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioNight"
+            },
+            "type": "array",
+            "title": "Nights"
+          },
+          "crews": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioCrew"
+            },
+            "type": "array",
+            "title": "Crews",
+            "description": "Synthetic crews, pass to /plan"
+          },
+          "collector_origins": {
+            "items": {
+              "$ref": "#/components/schemas/NamedPlace"
+            },
+            "type": "array",
+            "title": "Collector Origins"
+          },
+          "airport": {
+            "$ref": "#/components/schemas/Airport"
+          },
+          "bounds": {
+            "$ref": "#/components/schemas/Bounds",
+            "description": "Area of interest; use for map fitBounds"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/ScenarioDefaults"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nights",
+          "crews",
+          "collector_origins",
+          "airport",
+          "bounds",
+          "defaults",
+          "meta"
+        ],
+        "title": "Scenarios"
+      },
+      "SimulateRequest": {
+        "properties": {
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night",
+            "description": "Date of the evening the night starts (Europe/Vilnius)"
+          },
+          "n_particles": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 100.0,
+            "title": "N Particles",
+            "description": "Particles to simulate",
+            "default": 2000
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Default: derived from night"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "description": "Free-form, passed through to the model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "night"
+        ],
+        "title": "SimulateRequest"
+      },
+      "SimulationResponse": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id",
+            "description": "Use in /assimilate and /plan"
+          },
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "n_particles": {
+            "type": "integer",
+            "title": "N Particles",
+            "description": "Particles simulated (the response holds at most 2000)"
+          },
+          "particles": {
+            "$ref": "#/components/schemas/ParticleCollection"
+          },
+          "contours": {
+            "$ref": "#/components/schemas/ContourCollection"
+          },
+          "heatmap": {
+            "$ref": "#/components/schemas/HeatmapCollection"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SimulationStats"
+          },
+          "landcover_summary": {
+            "$ref": "#/components/schemas/LandcoverShares",
+            "description": "Land cover inside the 0.8 contour"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id",
+          "night",
+          "seed",
+          "n_particles",
+          "particles",
+          "contours",
+          "heatmap",
+          "stats",
+          "landcover_summary",
+          "meta"
+        ],
+        "title": "SimulationResponse"
+      },
+      "SimulationStats": {
+        "properties": {
+          "zone80_area_km2": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Zone80 Area Km2",
+            "description": "Area of the 0.8 contour"
+          },
+          "airport_risk": {
+            "$ref": "#/components/schemas/AirportRisk"
+          },
+          "share_back_to_belarus": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share Back To Belarus",
+            "description": "Share of landings inside Belarus"
+          },
+          "share_outside_lithuania": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share Outside Lithuania",
+            "description": "Share of landings outside Lithuania (includes share_back_to_belarus)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone80_area_km2",
+          "airport_risk",
+          "share_back_to_belarus",
+          "share_outside_lithuania"
+        ],
+        "title": "SimulationStats"
+      },
+      "TargetFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/TargetProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "TargetFeature"
+      },
+      "TargetProps": {
+        "properties": {
+          "p": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P",
+            "description": "Landing probability mass in the 1 km target sector"
+          },
+          "access_type": {
+            "type": "string",
+            "enum": [
+              "road",
+              "track",
+              "offroad"
+            ],
+            "title": "Access Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p",
+          "access_type"
+        ],
+        "title": "TargetProps"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "body": {
+    "status": "ok",
+    "model_backend": "mock",
+    "routing_backend": "mock",
+    "landcover_backend": "mock",
+    "version": "0.1.0",
+    "meta": {
+      "request_id": "example-health",
+      "generated_at": "2026-11-28T14:21:00.676348Z",
+      "source": "mock",
+      "api_version": "1.0",
+      "synthetic": false
+    }
+  }
+}

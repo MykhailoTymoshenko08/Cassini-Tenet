@@ -5,43 +5,40 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
 
-from api import schemas as s
-from api.providers import NightNotAvailable, get_provider
-from api.routers import (
-    backtrack,
-    config,
-    finds,
-    forecast,
-    nights,
-    observe,
-    patrols,
-    validate,
+from api.v1 import PREFIX, SERVICE_VERSION, errors
+from api.v1.meta import request_id_from
+from api.v1.routers import router as v1_router
+
+VERSION = SERVICE_VERSION
+DEFAULT_CORS = "http://localhost:3000,http://localhost:5173"
+
+app = FastAPI(
+    title="DriftWatch API",
+    version=VERSION,
+    description="Contraband balloon landing zones, interception planning, back-tracking. "
+    "Contract: docs/CONTRACTS.md. All responses carry `meta`; errors use "
+    '`{"error": {"code", "message", "details"}}`.',
 )
-
-VERSION = "0.1.0"
-
-app = FastAPI(title="Casinni", version=VERSION, description="See docs/api.md for the contract.")
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
-    # comma-separated list, e.g. CORS_ORIGINS=http://localhost:5173
-    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+    # comma-separated list; "*" allows any origin
+    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", DEFAULT_CORS).split(",")],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID"],
 )
 
-for r in (config, nights, forecast, observe, patrols, backtrack, validate, finds):
-    app.include_router(r.router, prefix="/api")
+
+@app.middleware("http")
+async def request_id(request: Request, call_next):
+    request.state.request_id = request_id_from(request.headers.get("X-Request-ID"))
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request.state.request_id
+    return response
 
 
-@app.exception_handler(NightNotAvailable)
-def _night_not_available(_: Request, exc: NightNotAvailable) -> JSONResponse:
-    return JSONResponse(status_code=404, content={"detail": str(exc)})
-
-
-@app.get("/api/health", response_model=s.Health, tags=["config"])
-def health() -> s.Health:
-    return s.Health(status="ok", version=VERSION, provider=get_provider().name)
+errors.install(app)
+app.include_router(v1_router, prefix=PREFIX)

@@ -1,0 +1,12 @@
+{
+  "status": 404,
+  "body": {
+    "error": {
+      "code": "simulation_not_found",
+      "message": "unknown simulation_id 'sim_unknown' (expired or server restarted: call /simulate again)",
+      "details": {
+        "simulation_id": "sim_unknown"
+      }
+    }
+  }
+}

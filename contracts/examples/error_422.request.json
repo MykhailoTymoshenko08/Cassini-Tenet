@@ -1,0 +1,7 @@
+{
+  "method": "POST",
+  "path": "/api/v1/simulate",
+  "body": {
+    "night": "04.10.2025"
+  }
+}

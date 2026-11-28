@@ -1,0 +1,180 @@
+"""ModelAdapter: the only door between the API and the trajectory model.
+
+The ML model's output format is NOT decided yet. `SimulationResult` therefore accepts
+either a particle set or ready-made contour polygons (or both); everything the API
+returns (contours, heatmap, stats) is derived from whichever is present
+(see api/v1/services/products.py).
+
+Select with env MODEL_BACKEND=mock|real (default mock).
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from functools import lru_cache
+from typing import Any, Literal, Protocol
+
+import numpy as np
+from shapely.geometry import MultiPolygon, Polygon
+
+from api.v1.schemas import Find, Observation
+from api.v1.services import BackendNotAvailable
+
+Source = Literal["mock", "model"]
+
+
+@dataclass
+class ParticleSet:
+    """End states of an ensemble. Arrays have equal length N; lon/lat in EPSG:4326.
+
+    For a forward run, lon/lat are landing points; for a backtrack run, launch points.
+    """
+
+    lon: np.ndarray
+    lat: np.ndarray
+    weight: np.ndarray | None = None  # normalised to sum 1 in __post_init__
+    landed_at: np.ndarray | None = None  # datetime64[s], UTC
+    launched_at: np.ndarray | None = None  # datetime64[s], UTC
+    launch_lon: np.ndarray | None = None
+    launch_lat: np.ndarray | None = None
+    crossed_airport: np.ndarray | None = None  # bool; None -> stats fall back to landings
+
+    def __post_init__(self):
+        self.lon = np.asarray(self.lon, float)
+        self.lat = np.asarray(self.lat, float)
+        w = np.ones(self.lon.size) if self.weight is None else np.asarray(self.weight, float)
+        self.weight = w / w.sum()
+
+    def __len__(self) -> int:
+        return int(self.lon.size)
+
+    @property
+    def flight_duration_min(self) -> np.ndarray | None:
+        if self.landed_at is None or self.launched_at is None:
+            return None
+        return (self.landed_at - self.launched_at).astype("timedelta64[s]").astype(float) / 60.0
+
+    def take(self, idx: np.ndarray) -> ParticleSet:
+        def sel(a):
+            return None if a is None else a[idx]
+
+        return ParticleSet(
+            lon=self.lon[idx], lat=self.lat[idx], weight=self.weight[idx],
+            landed_at=sel(self.landed_at), launched_at=sel(self.launched_at),
+            launch_lon=sel(self.launch_lon), launch_lat=sel(self.launch_lat),
+            crossed_airport=sel(self.crossed_airport),
+        )  # fmt: skip
+
+
+Contours = dict[float, Polygon | MultiPolygon]  # level -> lon/lat geometry
+
+
+@dataclass
+class SimulationResult:
+    kind: Literal["forward", "backtrack"]
+    night: date
+    seed: int
+    n_particles: int
+    source: Source
+    synthetic: bool
+    particles: ParticleSet | None = None
+    contours: Contours | None = None
+    params: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.particles is None and not self.contours:
+            raise ValueError("SimulationResult needs particles or contours")
+
+    @classmethod
+    def from_particles(cls, particles: ParticleSet, **kw) -> SimulationResult:
+        return cls(particles=particles, n_particles=kw.pop("n_particles", len(particles)), **kw)
+
+    @classmethod
+    def from_contours(cls, contours: Contours, **kw) -> SimulationResult:
+        """Contours are lon/lat polygons keyed by mass level (0.5, 0.8, 0.95)."""
+        return cls(contours=dict(contours), n_particles=kw.pop("n_particles", 0), **kw)
+
+
+class ModelAdapter(Protocol):
+    name: Literal["mock", "real"]
+
+    def simulate(
+        self, night: date, n_particles: int, seed: int, params: dict[str, Any]
+    ) -> SimulationResult: ...
+
+    def assimilate(self, prior: SimulationResult, observation: Observation) -> SimulationResult: ...
+
+    def backtrack(self, find: Find, n_particles: int, seed: int) -> SimulationResult: ...
+
+
+class NightNotAvailable(Exception):
+    """No wind data / forecast for the requested night. Mapped to HTTP 404."""
+
+
+class ModelNotAvailable(BackendNotAvailable):
+    """The configured model backend cannot serve this call. Mapped to HTTP 501."""
+
+
+class MockModelAdapter:
+    name: Literal["mock"] = "mock"
+
+    def simulate(self, night, n_particles, seed, params):
+        from api.v1.mocks import trajectories
+
+        return trajectories.simulate(night, n_particles, seed, params)
+
+    def assimilate(self, prior, observation):
+        from api.v1.mocks import trajectories
+
+        return trajectories.assimilate(prior, observation)
+
+    def backtrack(self, find, n_particles, seed):
+        from api.v1.mocks import trajectories
+
+        return trajectories.backtrack(find, n_particles, seed)
+
+
+class RealModelAdapter:
+    """TODO(real): call the ML teammate's model and convert its output.
+
+    Conversion rules once the format is known:
+    - particles -> SimulationResult.from_particles(ParticleSet(lon=..., lat=..., weight=...,
+      landed_at=..., launched_at=..., crossed_airport=...))
+    - ready contours -> SimulationResult.from_contours({0.5: poly, 0.8: poly, 0.95: poly})
+    Set source="model". The response format does not change.
+    """
+
+    name: Literal["real"] = "real"
+
+    def simulate(self, night, n_particles, seed, params):
+        raise ModelNotAvailable("MODEL_BACKEND=real is not implemented yet")
+
+    def assimilate(self, prior, observation):
+        raise ModelNotAvailable("MODEL_BACKEND=real is not implemented yet")
+
+    def backtrack(self, find, n_particles, seed):
+        raise ModelNotAvailable("MODEL_BACKEND=real is not implemented yet")
+
+
+def model_backend() -> str:
+    return os.environ.get("MODEL_BACKEND", "mock")
+
+
+@lru_cache(maxsize=2)
+def _adapter(name: str) -> ModelAdapter:
+    if name == "mock":
+        return MockModelAdapter()
+    if name == "real":
+        return RealModelAdapter()
+    raise BackendNotAvailable(f"unknown MODEL_BACKEND={name!r} (expected mock|real)")
+
+
+def get_model_adapter() -> ModelAdapter:
+    return _adapter(model_backend())
+
+
+def to_datetime64(t: datetime) -> np.datetime64:
+    """Aware datetime -> numpy datetime64[s] in UTC."""
+    return np.datetime64(int(t.timestamp()), "s")

@@ -81,8 +81,8 @@ backtrack:
 # --- Airport risk (§5.9) ------------------------------------------------------
 airport:
   name: Vilnius
-  lat: 54.634
-  lon: 25.286
+  lat: 54.6341
+  lon: 25.2858
   buffer_km: 10
 
 # --- Interception: crew routing (§5.6) and road blocks (§5.7) -----------------
@@ -129,12 +129,23 @@ ecmwf_open:               # IFS open data: forecast for the coming night
   levels_hpa: [850, 700, 600, 500]
   params: [u, v, gh]
 
-demo_nights:              # date of the evening the night starts
-  - "2025-10-03"          # first Vilnius airport closure: main demo night (§7)
-  - "2025-10-21"
-  - "2025-10-26"
-  - "2025-11-28"
-  - "2026-01-27"
+demo_nights:              # date of the evening the night starts (Europe/Vilnius)
+  - {night: "2025-10-04", label: "First Vilnius Airport closure, 25 balloons", balloons_reported: 25}  # main demo night (§7)
+  - {night: "2025-10-21", label: "Demo night", balloons_reported: null}
+  - {night: "2025-10-26", label: "Demo night", balloons_reported: null}
+  - {night: "2025-11-28", label: "Demo night", balloons_reported: null}
+  - {night: "2026-01-27", label: "Demo night", balloons_reported: null}
+
+scenario:                 # SYNTHETIC demo inputs served by GET /api/v1/scenarios
+  crews:                  # placeholder patrol crews, not real VSAT positions
+    - {id: crew-salcininkai, name: "Šalčininkai crew", lat: 54.318, lon: 25.402}
+    - {id: crew-varena,      name: "Varėna crew",      lat: 54.226, lon: 24.598}
+    - {id: crew-vilnius,     name: "Vilnius district crew", lat: 54.596, lon: 25.462}
+    - {id: crew-eisiskes,    name: "Eišiškės crew",    lat: 54.185, lon: 25.012}
+  collector_origins:      # [A] where cargo collectors likely drive from
+    - {name: Vilnius,     lat: 54.687, lon: 25.280}
+    - {name: Šalčininkai, lat: 54.309, lon: 25.383}
+    - {name: Eišiškės,    lat: 54.174, lon: 24.993}
 
 paths:
   data: data

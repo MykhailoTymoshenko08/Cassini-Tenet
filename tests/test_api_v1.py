@@ -1,0 +1,330 @@
+"""One test group per /api/v1 endpoint, plus contract-file and determinism checks."""
+
+import json
+from datetime import date
+from itertools import pairwise
+
+import pytest
+from fastapi.testclient import TestClient
+from shapely.geometry import shape
+
+from api.main import app
+from api.v1 import schemas as s
+from api.v1.mocks.trajectories import demo_observation
+from api.v1.store import store
+from core.config import load_params
+
+client = TestClient(app)
+V1 = "/api/v1"
+NIGHT = "2025-10-04"
+AOI = load_params()["aoi"]
+
+
+# --- helpers -----------------------------------------------------------------------
+
+
+def post(path, body, status=200):
+    r = client.post(V1 + path, json=body)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def get(path, status=200):
+    r = client.get(V1 + path)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def strip_meta(obj):
+    if isinstance(obj, dict):
+        return {k: strip_meta(v) for k, v in obj.items() if k != "meta"}
+    if isinstance(obj, list):
+        return [strip_meta(v) for v in obj]
+    return obj
+
+
+def _ring_ccw(ring) -> bool:
+    return sum((x2 - x1) * (y2 + y1) for (x1, y1), (x2, y2) in pairwise(ring)) < 0
+
+
+def assert_geojson_fc(fc, geom_types, in_aoi=True):
+    assert fc["type"] == "FeatureCollection"
+    ids = [f["id"] for f in fc["features"]]
+    assert len(ids) == len(set(ids)), "feature ids must be unique"
+    for f in fc["features"]:
+        assert f["type"] == "Feature" and isinstance(f["properties"], dict)
+        g = f["geometry"]
+        assert g["type"] in geom_types
+        shp = shape(g)
+        assert shp.is_valid and not shp.is_empty, f
+        if g["type"] in ("Polygon", "MultiPolygon"):
+            polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+            for poly in polys:
+                for i, ring in enumerate(poly):
+                    assert ring[0] == ring[-1] and len(ring) >= 4
+                    assert _ring_ccw(ring) == (i == 0), "RFC 7946: exterior CCW, holes CW"
+        if in_aoi:
+            minx, miny, maxx, maxy = shp.bounds
+            assert AOI["lon_min"] - 1 <= minx and maxx <= AOI["lon_max"] + 1
+            assert AOI["lat_min"] - 1 <= miny and maxy <= AOI["lat_max"] + 1
+
+
+def assert_nested_contours(fc):
+    feats = sorted(fc["features"], key=lambda f: f["properties"]["level"])
+    assert [f["properties"]["level"] for f in feats] == [0.5, 0.8, 0.95]
+    areas = [f["properties"]["area_km2"] for f in feats]
+    assert areas[0] < areas[1] < areas[2], areas
+    geoms = [shape(f["geometry"]) for f in feats]
+    for inner, outer in pairwise(geoms):
+        assert inner.difference(outer).area <= 0.01 * inner.area, "levels must be nested"
+
+
+@pytest.fixture(scope="module")
+def sim():
+    return post("/simulate", {"night": NIGHT})
+
+
+@pytest.fixture(scope="module")
+def obs(sim):
+    return demo_observation(store.get(sim["simulation_id"]).result)
+
+
+@pytest.fixture(scope="module")
+def assimilated(sim, obs):
+    return post("/assimilate", {"simulation_id": sim["simulation_id"], "observation": obs})
+
+
+@pytest.fixture(scope="module")
+def crews():
+    return [{k: c[k] for k in ("id", "lat", "lon")} for c in get("/scenarios")["crews"]]
+
+
+# --- /health, /scenarios, /layers/landcover -----------------------------------------
+
+
+def test_health():
+    h = s.Health.model_validate(get("/health"))
+    assert (h.model_backend, h.routing_backend, h.landcover_backend) == ("mock", "mock", "mock")
+    assert h.meta.api_version == "1.0" and h.meta.source == "mock"
+
+
+def test_scenarios():
+    sc = s.Scenarios.model_validate(get("/scenarios"))
+    nights = {str(n.night): n for n in sc.nights}
+    assert "2025-10-04" in nights and len(nights) >= 2
+    assert nights["2025-10-04"].balloons_reported == 25
+    assert 3 <= len(sc.crews) <= 4 and all(c.synthetic for c in sc.crews)
+    assert {o.name for o in sc.collector_origins} >= {"Vilnius", "Šalčininkai", "Eišiškės"}
+    assert (sc.airport.lat, sc.airport.lon, sc.airport.buffer_km) == (54.6341, 25.2858, 10)
+    assert sc.meta.synthetic is True
+
+
+def test_layers_landcover():
+    raw = get("/layers/landcover")
+    layer = s.LandcoverLayer.model_validate(raw)
+    assert layer.type in ("wms", "xyz", "geojson") and layer.placeholder
+    assert "CORINE Land Cover 2018" in layer.attribution
+    assert [i["class"] for i in raw["legend"]] == list(s.LandcoverShares.model_fields)
+
+
+# --- /simulate -----------------------------------------------------------------------
+
+
+def test_simulate(sim):
+    r = s.SimulationResponse.model_validate(sim)
+    assert_geojson_fc(sim["particles"], {"Point"})
+    assert_geojson_fc(sim["contours"], {"Polygon", "MultiPolygon"})
+    assert_geojson_fc(sim["heatmap"], {"Point"})
+    assert_nested_contours(sim["contours"])
+    assert len(r.particles.features) == 2000
+    assert abs(sum(f.properties.weight for f in r.particles.features) - 1) < 1e-4
+    assert max(f.properties.intensity for f in r.heatmap.features) == 1.0
+    assert abs(sum(r.landcover_summary.model_dump().values()) - 1) < 1e-3
+    zone80 = next(f for f in sim["contours"]["features"] if f["properties"]["level"] == 0.8)
+    assert r.stats.zone80_area_km2 == zone80["properties"]["area_km2"]
+    assert 150 < r.stats.zone80_area_km2 < 600, "mock prior zone should be a few hundred km2"
+    assert r.stats.share_outside_lithuania >= r.stats.share_back_to_belarus
+    assert r.meta.source == "mock" and r.meta.synthetic is False
+
+
+def test_simulate_caps_particles_and_is_deterministic():
+    body = {"night": NIGHT, "n_particles": 5000, "seed": 7}
+    a, b = post("/simulate", body), post("/simulate", body)
+    assert len(a["particles"]["features"]) == 2000 and a["n_particles"] == 5000
+    assert strip_meta(a) == strip_meta(b)
+    c = post("/simulate", {**body, "seed": 8})
+    assert c["particles"] != a["particles"] and c["simulation_id"] != a["simulation_id"]
+
+
+def test_simulate_unknown_night():
+    err = post("/simulate", {"night": "2019-01-01"}, status=404)
+    assert err["error"]["code"] == "night_not_available"
+
+
+# --- /assimilate ---------------------------------------------------------------------
+
+
+def test_assimilate_shrinks_zone(sim, assimilated, obs):
+    r = s.AssimilationResponse.model_validate(assimilated)
+    assert_geojson_fc(assimilated["contours"], {"Polygon", "MultiPolygon"})
+    assert_nested_contours(assimilated["contours"])
+    ba = r.before_after
+    assert ba.zone80_area_km2_before == sim["stats"]["zone80_area_km2"]
+    assert ba.zone80_area_km2_after < ba.zone80_area_km2_before
+    assert 5 <= ba.zone80_area_km2_after <= 20
+    assert ba.reduction_pct > 90
+    assert r.parent_simulation_id == sim["simulation_id"] != r.simulation_id
+    assert r.meta.synthetic is True, "synthetic radar observation must be flagged"
+
+
+def test_assimilate_real_observation_not_synthetic(sim, obs):
+    a = post(
+        "/assimilate",
+        {"simulation_id": sim["simulation_id"], "observation": {**obs, "synthetic": False}},
+    )
+    assert a["meta"]["synthetic"] is False
+
+
+@pytest.mark.parametrize(
+    "patch,code,status",
+    [
+        ({"simulation_id": "sim_missing"}, "simulation_not_found", 404),
+        ({"observation": {"lat": 50.0, "lon": 20.0, "time": "2025-10-04T22:00:00+03:00"}}, "outside_aoi", 422),
+        ({"observation": {"lat": 54.6, "lon": 25.5, "time": "2025-10-10T22:00:00+03:00"}}, "outside_night", 422),
+        ({"observation": {"lat": 54.6, "lon": 25.5, "time": "2025-10-04T22:00:00"}}, "validation_error", 422),
+    ],
+)  # fmt: skip
+def test_assimilate_errors(sim, obs, patch, code, status):
+    body = {"simulation_id": sim["simulation_id"], "observation": obs, **patch}
+    err = s.ErrorResponse.model_validate(post("/assimilate", body, status=status))
+    assert err.error.code == code
+
+
+# --- /plan ---------------------------------------------------------------------------
+
+
+def test_plan(assimilated, crews):
+    raw = post(
+        "/plan", {"simulation_id": assimilated["simulation_id"], "crews": crews, "n_checkpoints": 3}
+    )
+    p = s.PlanResponse.model_validate(raw)
+    assert_geojson_fc(raw["routes"], {"LineString"})
+    assert_geojson_fc(raw["checkpoints"], {"Point"})
+    assert {f.properties.crew_id for f in p.routes.features} == {c["id"] for c in crews}
+    assigned = [f for f in p.routes.features if f.properties.is_assigned]
+    assert len(assigned) == 1
+    a = assigned[0].properties
+    assert a.eta_min == min(f.properties.eta_min for f in p.routes.features)
+    assert abs(a.eta_min - (a.dispatch_min + a.drive_min + a.walk_min)) < 0.2
+    assert [f.properties.rank for f in p.checkpoints.features] == [1, 2, 3]
+    assert p.kpi.crew_eta_min == a.eta_min and p.kpi.collector_eta_min == p.collector_eta_min
+    assert abs(p.kpi.margin_min - (p.collector_eta_min - p.kpi.crew_eta_min)) < 0.11
+    assert p.meta.synthetic is True, "default crews are synthetic"
+
+
+def test_plan_errors(sim, crews):
+    dup = [crews[0], crews[0]]
+    err = post("/plan", {"simulation_id": sim["simulation_id"], "crews": dup}, status=422)
+    assert err["error"]["code"] == "duplicate_crew_id"
+    err = post("/plan", {"simulation_id": sim["simulation_id"], "crews": []}, status=422)
+    assert err["error"]["code"] == "validation_error"
+
+
+# --- /backtrack ----------------------------------------------------------------------
+
+
+def test_backtrack():
+    raw = post(
+        "/backtrack", {"find": {"lat": 54.62, "lon": 25.40, "time": "2025-10-05T01:30:00+03:00"}}
+    )
+    b = s.BacktrackResponse.model_validate(raw)
+    assert_geojson_fc(raw["launch_contours"], {"Polygon", "MultiPolygon"})
+    assert_geojson_fc(raw["launch_points"], {"Point"})
+    assert_nested_contours(raw["launch_contours"])
+    assert b.share_in_belarus > 0.8, "launch areas are mostly inside Belarus"
+    assert [h.rank for h in b.top_hotspots] == [1, 2, 3]
+    assert b.top_hotspots[0].share >= b.top_hotspots[-1].share
+    assert b.meta.synthetic is False
+
+
+# --- cross-cutting -------------------------------------------------------------------
+
+
+def test_error_shape_and_request_id():
+    r = client.get(V1 + "/does-not-exist", headers={"X-Request-ID": "abc-123"})
+    assert r.status_code == 404 and r.headers["X-Request-ID"] == "abc-123"
+    assert s.ErrorResponse.model_validate(r.json()).error.code == "not_found"
+    r = client.get(V1 + "/health", headers={"X-Request-ID": "abc-123"})
+    assert r.json()["meta"]["request_id"] == "abc-123"
+
+
+def test_cors_default_origins():
+    for origin in ("http://localhost:3000", "http://localhost:5173"):
+        r = client.options(
+            V1 + "/simulate", headers={"Origin": origin, "Access-Control-Request-Method": "POST"}
+        )
+        assert r.headers.get("access-control-allow-origin") == origin
+    r = client.options(
+        V1 + "/simulate",
+        headers={"Origin": "http://evil.example", "Access-Control-Request-Method": "POST"},
+    )
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_real_backend_returns_501(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "real")
+    err = post("/simulate", {"night": NIGHT}, status=501)
+    assert err["error"]["code"] == "backend_not_available"
+    assert get("/health")["model_backend"] == "real"
+
+
+def test_simulation_result_from_contours():
+    """The real adapter may return contours only; products must still be complete."""
+    from api.v1.services.model_adapter import SimulationResult
+    from api.v1.services.products import build_products, contours_fc, heatmap_fc, stats
+
+    contours = {
+        f["properties"]["level"]: shape(f["geometry"])
+        for f in post("/simulate", {"night": NIGHT})["contours"]["features"]
+    }
+    res = SimulationResult.from_contours(
+        contours, kind="forward", night=date(2025, 10, 4), seed=1, source="model", synthetic=False
+    )
+    pr = build_products(res)
+    assert pr.pseudo_particles
+    fc = contours_fc(pr)
+    assert_nested_contours(fc)
+    assert len(heatmap_fc(pr)["features"]) > 10
+    assert 0 <= stats(pr)["airport_risk"]["probability"] <= 1
+
+
+# --- contract files ------------------------------------------------------------------
+
+
+def test_openapi_snapshot_up_to_date():
+    from scripts.export_contracts import OPENAPI, render_openapi
+
+    assert OPENAPI.exists(), "run: uv run python scripts/export_contracts.py"
+    assert json.loads(OPENAPI.read_text()) == json.loads(render_openapi()), (
+        "API changed: run uv run python scripts/export_contracts.py"
+    )
+
+
+def test_examples_up_to_date_and_valid():
+    from scripts.export_contracts import EXAMPLES, build_examples
+
+    models = {
+        "health": s.Health, "scenarios": s.Scenarios, "layers_landcover": s.LandcoverLayer,
+        "simulate": s.SimulationResponse, "assimilate": s.AssimilationResponse,
+        "plan": s.PlanResponse, "backtrack": s.BacktrackResponse,
+        "error_404": s.ErrorResponse, "error_422": s.ErrorResponse,
+    }  # fmt: skip
+    current = build_examples()
+    assert set(current) == set(models)
+    for name, (req, resp) in current.items():
+        path = EXAMPLES / f"{name}.response.json"
+        assert path.exists(), "run: uv run python scripts/export_contracts.py"
+        saved = json.loads(path.read_text())
+        models[name].model_validate(saved["body"])
+        assert json.loads((EXAMPLES / f"{name}.request.json").read_text()) == req
+        assert strip_meta(saved) == strip_meta(resp), f"{name} example stale: re-run export"
