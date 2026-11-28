@@ -1069,6 +1069,80 @@
         ],
         "title": "Crew"
       },
+      "DistrictLift": {
+        "properties": {
+          "mean_lift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Lift",
+            "description": "Mean of finds[].lift; null when empty"
+          },
+          "finds": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictLiftEntry"
+            },
+            "type": "array",
+            "title": "Finds",
+            "description": "Balloon finds with precision district or district-set whose municipalities are known and overlap the reference area"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean_lift",
+          "finds"
+        ],
+        "title": "DistrictLift"
+      },
+      "DistrictLiftEntry": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "municipalities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Municipalities"
+          },
+          "p_mass": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Mass",
+            "description": "Forecast landing probability inside the municipalities"
+          },
+          "area_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Area Share",
+            "description": "Their area as a share of Lithuania inside the AOI (the reference area)"
+          },
+          "lift": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Lift",
+            "description": "p_mass / area_share; > 1 = forecast concentrates on these municipalities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "municipalities",
+          "p_mass",
+          "area_share",
+          "lift"
+        ],
+        "title": "DistrictLiftEntry"
+      },
       "ErrorInfo": {
         "properties": {
           "code": {
@@ -1399,6 +1473,11 @@
             "type": "boolean",
             "title": "Geocoded",
             "description": "False = position is a mock (municipality centroid + jitter, or the centroid of the union for district-set), not the place"
+          },
+          "in_aoi": {
+            "type": "boolean",
+            "title": "In Aoi",
+            "description": "Position is inside the area of interest; false when null"
           }
         },
         "type": "object",
@@ -1419,7 +1498,8 @@
           "terrain",
           "source_url",
           "notes",
-          "geocoded"
+          "geocoded",
+          "in_aoi"
         ],
         "title": "FindProps"
       },
@@ -2823,6 +2903,87 @@
         ],
         "title": "Scenarios"
       },
+      "ScoredValidation": {
+        "properties": {
+          "n_finds": {
+            "type": "integer",
+            "title": "N Finds",
+            "description": "Finds used (= len(finds_used))"
+          },
+          "hit_rate_top20": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top20",
+            "description": "null when n_finds = 0"
+          },
+          "hit_rate_top50": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top50"
+          },
+          "baseline_single_trajectory_top20": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Single Trajectory Top20"
+          },
+          "baseline_single_trajectory_top50": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Single Trajectory Top50"
+          },
+          "finds_used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finds Used",
+            "description": "event_ids: type balloon, country LT, precision point/village/district, with a position inside the AOI"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n_finds",
+          "hit_rate_top20",
+          "hit_rate_top50",
+          "baseline_single_trajectory_top20",
+          "baseline_single_trajectory_top50",
+          "finds_used"
+        ],
+        "title": "ScoredValidation",
+        "description": "Hit rates on finds that are real landing points with usable precision."
+      },
       "SimulateRequest": {
         "properties": {
           "night": {
@@ -3032,6 +3193,28 @@
             "type": "string",
             "title": "Simulation Id",
             "description": "From /simulate (or /assimilate)"
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "balloon",
+                    "drone",
+                    "cache",
+                    "pickup",
+                    "unknown"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types",
+            "description": "Only these find types in the LEGACY fields (n_finds ... finds). Omitted = all types. Does not affect `scored` or `district_lift`."
           }
         },
         "type": "object",
@@ -3054,7 +3237,7 @@
           "n_finds": {
             "type": "integer",
             "title": "N Finds",
-            "description": "Finds with night_of = night"
+            "description": "LEGACY (kept for compatibility): finds with night_of = night, all types or `types`, every find treated as a point"
           },
           "n_located": {
             "type": "integer",
@@ -3104,6 +3287,14 @@
             "type": "array",
             "title": "Finds"
           },
+          "scored": {
+            "$ref": "#/components/schemas/ScoredValidation",
+            "description": "Use this in the UI and the pitch"
+          },
+          "district_lift": {
+            "$ref": "#/components/schemas/DistrictLift",
+            "description": "Use this in the UI and the pitch"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
@@ -3119,6 +3310,8 @@
           "hit_rate_top50",
           "baseline_single_trajectory",
           "finds",
+          "scored",
+          "district_lift",
           "meta"
         ],
         "title": "ValidationResponse"

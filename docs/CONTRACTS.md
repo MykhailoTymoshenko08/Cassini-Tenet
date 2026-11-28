@@ -92,7 +92,7 @@ Switch on `code`, not on `message`. New codes may be added later.
 3. When the user enters a radar contact (map click plus a time), call `POST /assimilate {simulation_id, observation}`. Show the before/after area. The response has a **new** `simulation_id`.
 4. For "Plan interception", call `POST /plan {simulation_id, crews}`. Use the id from step 3 to plan on the shrunk zone, or the id from step 2 to plan on the full zone. Draw the routes, checkpoints, target and KPIs.
 5. For "Cargo found", call `POST /backtrack {find}`. Draw the launch contours and hotspots, which are mostly in Belarus.
-6. History overlay: `GET /finds?night=…`. Validation panel: `POST /validate {simulation_id}`.
+6. History overlay: `GET /finds?night=…`. Validation panel: `POST /validate {simulation_id}`, showing `scored` and `district_lift`.
 
 ---
 
@@ -348,25 +348,66 @@ Filter those out before adding the source, and list them separately (for example
 | `source_url` | string \| null | News or official source |
 | `notes` | string \| null | Free-text notes from the dataset |
 | `geocoded` | bool | **`false` = the point is a mock**, not the real place: the municipality centroid plus a jitter of up to 7 km, or for `district-set` the centroid of the union of the municipalities. Draw it as approximate, for example as a hollow marker. |
+| `in_aoi` | bool | The position is inside the area of interest. `false` when `geometry` is null. Example: E39 (Klaipėda district) is located but `in_aoi: false`. |
 
 ## `POST /validate`
 
-Hit rate of a simulation against the finds of the same night (`night_of`).
+Scores a simulation against the finds of the same night (`night_of`).
 
-**Request:** `{ "simulation_id": "sim_…" }` from `/simulate` or `/assimilate`.
+> **For the UI and the pitch, show `scored` and `district_lift`.** The top-level hit-rate fields are **legacy**: they treat every find of the night as a point, including caches, pickups, drones and multi-municipality reports. They are kept only for compatibility.
 
-**Response**
+**Request**
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `simulation_id` | string | required | From `/simulate` or `/assimilate` |
+| `types` | array of `balloon` \| `drone` \| `cache` \| `pickup` \| `unknown` | all types | Filters **only the legacy fields**. It does not change `scored` or `district_lift`. |
+
+**Response: `scored`** (use this)
+
+Hit rates on finds that are real landing points with usable precision. A find is used only if all of these hold:
+
+- `type` is `balloon`
+- `country` is `LT`
+- `precision` is `point`, `village` or `district`
+- it has a geometry, and `in_aoi` is true
+
+| Field | Type | Meaning |
+|---|---|---|
+| `scored.n_finds` | int | Number of finds used (the length of `finds_used`) |
+| `scored.hit_rate_top20` | 0–1 \| null | Share of the used finds inside the 20 most likely 2 × 2 km sectors. `null` when `n_finds` is 0. |
+| `scored.hit_rate_top50` | 0–1 \| null | The same for the top 50 sectors |
+| `scored.baseline_single_trajectory_top20` | 0–1 \| null | The same metric for one deterministic trajectory: a disc of equal area (20 sectors) around its landing point. The ensemble should beat it. |
+| `scored.baseline_single_trajectory_top50` | 0–1 \| null | The same, 50 sectors |
+| `scored.finds_used` | string[] | `event_id`s of the finds used, in dataset order |
+
+**Response: `district_lift`** (use this)
+
+District-precision reports are scored against the area of their municipalities, without pretending they are points. One entry per `balloon` find with precision `district` or `district-set` whose municipalities are known and overlap the reference area.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `district_lift.mean_lift` | number \| null | Mean of `finds[].lift`. `null` when there are no entries. |
+| `district_lift.finds[].event_id` | string | |
+| `district_lift.finds[].municipalities` | string[] | As in `/finds` |
+| `district_lift.finds[].p_mass` | 0–1 | Forecast landing probability inside the union of the municipalities |
+| `district_lift.finds[].area_share` | 0–1 | The area of that union as a share of the **reference area**: Lithuania inside the AOI |
+| `district_lift.finds[].lift` | number ≥ 0 | `p_mass / area_share`. Above 1, the forecast concentrates on those municipalities more than a uniform guess over Lithuania would. Below 1, less. |
+
+Municipality areas are mock discs around each centroid for now (`TODO(real)`: GISCO/OSM polygons), so `area_share` is approximate.
+
+**Response: legacy fields** (kept for compatibility; all types, or `types`, as points)
 
 | Field | Type | Meaning |
 |---|---|---|
 | `simulation_id` | string | Echo |
 | `night` | date | Night of the simulation |
-| `n_finds` | int | Finds with `night_of` equal to `night` |
-| `n_located` | int | Finds with a position (mock or real). This is the denominator of the rates. |
-| `sector_km2` | number | Area of one sector (2 km × 2 km = 4) |
+| `n_finds` | int | Finds with `night_of` equal to `night` (and of `types`, if given) |
+| `n_located` | int | Of those, finds with a position. This is the denominator of the legacy rates. |
+| `sector_km2` | number | Area of one sector (2 km × 2 km = 4). It also applies to `scored`. |
 | `hit_rate_top20` | 0–1 \| null | Share of located finds inside the 20 most likely sectors. `null` when `n_located` is 0. |
 | `hit_rate_top50` | 0–1 \| null | The same for the top 50 sectors |
-| `baseline_single_trajectory` | `{hit_rate_top20, hit_rate_top50}` | The same metric for one deterministic trajectory: a disc of equal area (20 or 50 sectors) around its landing point. The ensemble should beat it. |
+| `baseline_single_trajectory` | `{hit_rate_top20, hit_rate_top50}` | Single-trajectory baseline for the legacy rates |
 | `finds[]` | `{event_id, geocoded, sector_rank, in_top20, in_top50}` | Per find. `sector_rank` is 1 for the most likely sector, and `null` when the find is not located or falls where the probability is 0. |
 | `meta` | Meta | `source` is `"mock"` while geocoding is mocked |
 
@@ -427,3 +468,4 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 2 | Added `GET /finds` (`night`, `type` filters; mock geocoding, `geocoded: false`) and `POST /validate` (`hit_rate_top20`, `hit_rate_top50`, `baseline_single_trajectory`). New error `503 finds_dataset_invalid`. |
 | 2026-11-28 | 1.0 rev 2 | Examples regenerated with `n_particles: 200` (server default unchanged) and demo night labels in `/scenarios` filled in. **Contract frozen from here: additive changes only.** |
 | 2026-11-28 | 1.0 rev 3 | Additive, `/finds` properties for the final finds dataset: added `country` (`LT` \| `LV`), `report_date`, `time_local`, `found_by`, `notes` and `municipalities` (array). `type` and `precision` are now enums (`balloon` \| `drone` \| `cache` \| `pickup` \| `unknown`; `point` \| `village` \| `district` \| `district-set` \| `none`), a narrowing of the earlier free strings, and `type` is no longer null. Geometry is `null` for an empty municipality or `precision: "none"`. `district-set` finds sit at the centroid of the union of their municipalities. The mock geocoder now knows the Latvian municipalities Augšdaugava, Krāslava, Daugavpils and Ludza. Invalid enum values in the CSV return `503 finds_dataset_invalid`. |
+| 2026-11-28 | 1.0 rev 4 | Additive. `/validate`: new `scored` block (balloon, LT, precision point/village/district, located, in the AOI) and new `district_lift` block (`p_mass`, `area_share`, `lift` per district or district-set balloon find, plus `mean_lift`). New optional request field `types`, which filters only the legacy fields; leaving it out keeps the old behaviour. The existing top-level fields are unchanged and now documented as legacy: **the UI and the pitch should show `scored` and `district_lift`**. `/finds`: new property `in_aoi`. |

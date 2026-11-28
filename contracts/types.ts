@@ -376,6 +376,41 @@ export interface components {
              */
             synthetic: boolean;
         };
+        /** DistrictLift */
+        DistrictLift: {
+            /**
+             * Mean Lift
+             * @description Mean of finds[].lift; null when empty
+             */
+            mean_lift: number | null;
+            /**
+             * Finds
+             * @description Balloon finds with precision district or district-set whose municipalities are known and overlap the reference area
+             */
+            finds: components["schemas"]["DistrictLiftEntry"][];
+        };
+        /** DistrictLiftEntry */
+        DistrictLiftEntry: {
+            /** Event Id */
+            event_id: string;
+            /** Municipalities */
+            municipalities: string[];
+            /**
+             * P Mass
+             * @description Forecast landing probability inside the municipalities
+             */
+            p_mass: number;
+            /**
+             * Area Share
+             * @description Their area as a share of Lithuania inside the AOI (the reference area)
+             */
+            area_share: number;
+            /**
+             * Lift
+             * @description p_mass / area_share; > 1 = forecast concentrates on these municipalities
+             */
+            lift: number;
+        };
         /** ErrorInfo */
         ErrorInfo: {
             /**
@@ -517,6 +552,11 @@ export interface components {
              * @description False = position is a mock (municipality centroid + jitter, or the centroid of the union for district-set), not the place
              */
             geocoded: boolean;
+            /**
+             * In Aoi
+             * @description Position is inside the area of interest; false when null
+             */
+            in_aoi: boolean;
         };
         /**
          * FindsResponse
@@ -1145,6 +1185,33 @@ export interface components {
             defaults: components["schemas"]["ScenarioDefaults"];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * ScoredValidation
+         * @description Hit rates on finds that are real landing points with usable precision.
+         */
+        ScoredValidation: {
+            /**
+             * N Finds
+             * @description Finds used (= len(finds_used))
+             */
+            n_finds: number;
+            /**
+             * Hit Rate Top20
+             * @description null when n_finds = 0
+             */
+            hit_rate_top20: number | null;
+            /** Hit Rate Top50 */
+            hit_rate_top50: number | null;
+            /** Baseline Single Trajectory Top20 */
+            baseline_single_trajectory_top20: number | null;
+            /** Baseline Single Trajectory Top50 */
+            baseline_single_trajectory_top50: number | null;
+            /**
+             * Finds Used
+             * @description event_ids: type balloon, country LT, precision point/village/district, with a position inside the AOI
+             */
+            finds_used: string[];
+        };
         /** SimulateRequest */
         SimulateRequest: {
             /**
@@ -1259,6 +1326,11 @@ export interface components {
              * @description From /simulate (or /assimilate)
              */
             simulation_id: string;
+            /**
+             * Types
+             * @description Only these find types in the LEGACY fields (n_finds ... finds). Omitted = all types. Does not affect `scored` or `district_lift`.
+             */
+            types?: ("balloon" | "drone" | "cache" | "pickup" | "unknown")[] | null;
         };
         /** ValidationResponse */
         ValidationResponse: {
@@ -1271,7 +1343,7 @@ export interface components {
             night: string;
             /**
              * N Finds
-             * @description Finds with night_of = night
+             * @description LEGACY (kept for compatibility): finds with night_of = night, all types or `types`, every find treated as a point
              */
             n_finds: number;
             /**
@@ -1295,6 +1367,10 @@ export interface components {
             baseline_single_trajectory: components["schemas"]["HitRates"];
             /** Finds */
             finds: components["schemas"]["FindHit"][];
+            /** @description Use this in the UI and the pitch */
+            scored: components["schemas"]["ScoredValidation"];
+            /** @description Use this in the UI and the pitch */
+            district_lift: components["schemas"]["DistrictLift"];
             meta: components["schemas"]["Meta"];
         };
     };

@@ -121,6 +121,17 @@ def _xy(country: str, key: str) -> tuple[float, float]:
     return float(x), float(y)
 
 
+def municipality_area(municipalities: list[str], country: str = "LT"):
+    """Metric (EPSG:3346) polygon: union of the mock municipality discs; None if none known.
+
+    TODO(real): GISCO / OSM municipality polygons.
+    """
+    matches = [m for m in (match_municipality(n, country) for n in municipalities) if m]
+    if not matches:
+        return None
+    return unary_union([Point(_xy(country, k)).buffer(DISC_KM[kind] * 1000) for k, kind in matches])
+
+
 def geocode(
     municipalities: list[str], event_id: str, country: str = "LT", precision: str = "district"
 ) -> tuple[float, float] | None:

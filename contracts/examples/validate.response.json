@@ -3,11 +3,11 @@
   "body": {
     "simulation_id": "sim_21a61dc8c417c570",
     "night": "2025-10-04",
-    "n_finds": 5,
-    "n_located": 4,
+    "n_finds": 11,
+    "n_located": 10,
     "sector_km2": 4.0,
     "hit_rate_top20": 0.0,
-    "hit_rate_top50": 0.0,
+    "hit_rate_top50": 0.1,
     "baseline_single_trajectory": {
       "hit_rate_top20": 0.0,
       "hit_rate_top50": 0.0
@@ -47,11 +47,99 @@
         "sector_rank": null,
         "in_top20": false,
         "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-010",
+        "geocoded": false,
+        "sector_rank": null,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-011",
+        "geocoded": false,
+        "sector_rank": null,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-012",
+        "geocoded": false,
+        "sector_rank": 24,
+        "in_top20": false,
+        "in_top50": true
+      },
+      {
+        "event_id": "SAMPLE-013",
+        "geocoded": false,
+        "sector_rank": null,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-014",
+        "geocoded": false,
+        "sector_rank": null,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-015",
+        "geocoded": false,
+        "sector_rank": 184,
+        "in_top20": false,
+        "in_top50": false
       }
     ],
+    "scored": {
+      "n_finds": 4,
+      "hit_rate_top20": 0.0,
+      "hit_rate_top50": 0.0,
+      "baseline_single_trajectory_top20": 0.0,
+      "baseline_single_trajectory_top50": 0.0,
+      "finds_used": [
+        "SAMPLE-001",
+        "SAMPLE-002",
+        "SAMPLE-004",
+        "SAMPLE-015"
+      ]
+    },
+    "district_lift": {
+      "mean_lift": 9.267,
+      "finds": [
+        {
+          "event_id": "SAMPLE-003",
+          "municipalities": [
+            "Šalčininkai district",
+            "Varėna district"
+          ],
+          "p_mass": 0.0,
+          "area_share": 0.044026,
+          "lift": 0.0
+        },
+        {
+          "event_id": "SAMPLE-004",
+          "municipalities": [
+            "Trakai district"
+          ],
+          "p_mass": 0.0,
+          "area_share": 0.026079,
+          "lift": 0.0
+        },
+        {
+          "event_id": "SAMPLE-015",
+          "municipalities": [
+            "Vilnius district"
+          ],
+          "p_mass": 0.725,
+          "area_share": 0.026079,
+          "lift": 27.8
+        }
+      ]
+    },
     "meta": {
       "request_id": "example-validate",
-      "generated_at": "2026-11-28T14:29:46.983722Z",
+      "generated_at": "2026-11-28T14:44:26.938261Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": false

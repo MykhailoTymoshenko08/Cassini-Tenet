@@ -2,11 +2,14 @@
 
 from api.v1.schemas.common import Bounds, ErrorInfo, ErrorResponse, LatLon, Meta, NamedPlace
 from api.v1.schemas.finds import (
+    DistrictLift,
+    DistrictLiftEntry,
     FindFeature,
     FindHit,
     FindProps,
     FindsResponse,
     HitRates,
+    ScoredValidation,
     ValidateRequest,
     ValidationResponse,
 )
@@ -89,6 +92,8 @@ __all__ = [
     "ContourFeature",
     "ContourProps",
     "Crew",
+    "DistrictLift",
+    "DistrictLiftEntry",
     "ErrorInfo",
     "ErrorResponse",
     "Feature",
@@ -134,6 +139,7 @@ __all__ = [
     "ScenarioDefaults",
     "ScenarioNight",
     "Scenarios",
+    "ScoredValidation",
     "SimulateRequest",
     "SimulationResponse",
     "SimulationStats",

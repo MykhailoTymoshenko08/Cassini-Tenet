@@ -5,6 +5,7 @@ from datetime import date
 from itertools import pairwise
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from shapely.geometry import shape
@@ -327,12 +328,12 @@ def test_finds(monkeypatch):
     monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
     raw = get("/finds")
     fc = s.FindsResponse.model_validate(raw)
-    assert len(fc.features) == 9
+    assert len(fc.features) == 15
     located = {
         "type": "FeatureCollection",
         "features": [f for f in raw["features"] if f["geometry"]],
     }
-    assert_geojson_fc(located, {"Point"})
+    assert_geojson_fc(located, {"Point"}, in_aoi=False)  # SAMPLE-013 is outside on purpose
     by_id = {f.id: f for f in fc.features}
     assert by_id["SAMPLE-005"].geometry is None, "empty municipality / precision none"
     assert by_id["SAMPLE-009"].geometry is None, "unknown municipality is not geocoded"
@@ -350,7 +351,12 @@ def test_finds(monkeypatch):
     assert by_id["SAMPLE-005"].properties.municipalities == []
     night = s.FindsResponse.model_validate(get("/finds?night=2025-10-21"))
     assert [f.id for f in night.features] == ["SAMPLE-006", "SAMPLE-007", "SAMPLE-008"]
-    assert [f["id"] for f in get("/finds?type=DRONE")["features"]] == ["SAMPLE-007"]
+    assert [f["id"] for f in get("/finds?type=DRONE")["features"]] == ["SAMPLE-007", "SAMPLE-011"]
+    assert (
+        by_id["SAMPLE-013"].geometry is not None and by_id["SAMPLE-013"].properties.in_aoi is False
+    )
+    assert by_id["SAMPLE-005"].properties.in_aoi is False, "null geometry -> in_aoi false"
+    assert by_id["SAMPLE-001"].properties.in_aoi is True
     assert get("/finds?night=2025-10-21")["meta"]["source"] == "mock"
     assert strip_meta(raw) == strip_meta(get("/finds")), "mock geocoding is deterministic"
 
@@ -430,16 +436,103 @@ def test_validate(monkeypatch, sim):
     v = s.ValidationResponse.model_validate(
         post("/validate", {"simulation_id": sim["simulation_id"]})
     )
-    assert str(v.night) == NIGHT and v.n_finds == 5 and v.n_located == 4
+    # legacy fields: every find of the night, as points
+    assert str(v.night) == NIGHT and v.n_finds == 11 and v.n_located == 10
     assert v.sector_km2 == 4.0
     for rates in (v, v.baseline_single_trajectory):
         assert rates.hit_rate_top20 is not None and rates.hit_rate_top50 is not None
         assert rates.hit_rate_top20 <= rates.hit_rate_top50
-    assert {h.event_id for h in v.finds} == {f"SAMPLE-00{i}" for i in range(1, 6)}
+    assert {h.event_id for h in v.finds} == {
+        f"SAMPLE-{i:03d}" for i in (1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15)
+    }
     for h in v.finds:
         assert h.in_top20 <= h.in_top50
         assert h.in_top50 == (h.sector_rank is not None and h.sector_rank <= 50)
     assert v.meta.synthetic is False
+
+
+def test_validate_scored_excludes_non_landings(monkeypatch, sim):
+    monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
+    v = s.ValidationResponse.model_validate(
+        post("/validate", {"simulation_id": sim["simulation_id"]})
+    )
+    sc = v.scored
+    # balloon + LT + point/village/district + geometry + in AOI only
+    assert sc.finds_used == ["SAMPLE-001", "SAMPLE-002", "SAMPLE-004", "SAMPLE-015"]
+    excluded = {
+        "SAMPLE-003": "district-set", "SAMPLE-005": "no geometry", "SAMPLE-010": "cache",
+        "SAMPLE-011": "drone", "SAMPLE-012": "pickup", "SAMPLE-013": "outside AOI",
+        "SAMPLE-014": "Latvia",
+    }  # fmt: skip
+    assert not set(excluded) & set(sc.finds_used)
+    assert sc.n_finds == len(sc.finds_used)
+    for a, b in (
+        (sc.hit_rate_top20, sc.hit_rate_top50),
+        (sc.baseline_single_trajectory_top20, sc.baseline_single_trajectory_top50),
+    ):
+        assert a is not None and b is not None and a <= b
+
+    lift = v.district_lift
+    ids = [e.event_id for e in lift.finds]
+    # balloon district / district-set finds overlapping Lithuania-in-AOI
+    assert ids == ["SAMPLE-003", "SAMPLE-004", "SAMPLE-015"]
+    for e in lift.finds:
+        assert e.area_share > 0 and abs(e.lift - e.p_mass / e.area_share) < 0.01
+    assert lift.finds[0].municipalities == ["Šalčininkai district", "Varėna district"]
+    assert abs(lift.mean_lift - sum(e.lift for e in lift.finds) / 3) < 0.01
+
+
+def test_validate_types_affects_only_legacy(monkeypatch, sim):
+    monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
+    body = {"simulation_id": sim["simulation_id"]}
+    full = post("/validate", body)
+    only = post("/validate", {**body, "types": ["balloon"]})
+    assert only["n_finds"] == 8 and only["n_located"] == 7
+    assert {h["event_id"] for h in only["finds"]} == {
+        f"SAMPLE-{i:03d}" for i in (1, 2, 3, 4, 5, 13, 14, 15)
+    }
+    assert only["scored"] == full["scored"] and only["district_lift"] == full["district_lift"]
+    drones = post("/validate", {**body, "types": ["drone", "cache"]})
+    assert {h["event_id"] for h in drones["finds"]} == {"SAMPLE-010", "SAMPLE-011"}
+    err = post("/validate", {**body, "types": ["ufo"]}, status=422)
+    assert err["error"]["code"] == "validation_error"
+
+
+def test_district_lift_above_one_when_zone_covers_municipality():
+    """Forecast mass concentrated on a municipality -> lift > 1; elsewhere -> lift < 1."""
+    from api.v1.mocks.geocoding import CENTROIDS_LT
+    from api.v1.services.finds import validate
+    from api.v1.services.model_adapter import ParticleSet, SimulationResult
+    from api.v1.services.products import build_products
+    from core.history.finds import Find
+
+    lat0, lon0 = CENTROIDS_LT["salcininkai_district"]
+    r = np.random.default_rng(0)
+    ps = ParticleSet(lon=lon0 + r.normal(0, 0.05, 500), lat=lat0 + r.normal(0, 0.03, 500))
+    res = SimulationResult.from_particles(
+        ps, kind="forward", night=date(2025, 10, 4), seed=1, source="mock", synthetic=False
+    )
+
+    def find(eid, munis, precision):
+        return Find(
+            event_id=eid, type="balloon", country="LT", night_of=date(2025, 10, 4),
+            report_date=None, time_local=None, municipality=" / ".join(munis), place=None,
+            count=1, packs=None, found_by=None, precision=precision, terrain=None,
+            source_url=None, notes=None, municipalities=munis,
+        )  # fmt: skip
+
+    out = validate(
+        build_products(res),
+        [
+            find("in", ["Šalčininkai district"], "district"),
+            find("set", ["Šalčininkai district", "Varėna district"], "district-set"),
+            find("far", ["Ignalina district"], "district"),
+        ],
+    )["district_lift"]
+    lift = {e["event_id"]: e["lift"] for e in out["finds"]}
+    assert lift["in"] > 1 and lift["set"] > 1
+    assert lift["far"] < 1
+    assert lift["in"] > lift["set"], "a larger area dilutes the lift"
 
 
 def test_validate_no_finds(monkeypatch):

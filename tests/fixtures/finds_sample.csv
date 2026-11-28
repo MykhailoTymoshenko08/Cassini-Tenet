@@ -8,3 +8,9 @@ SAMPLE-006,balloon,LT,2025-10-21,2025-10-22,night,Vilnius district,Sample villag
 SAMPLE-007,drone,LT,2025-10-21,2025-10-22,,Varėna district,Sample village 7,1,800,VSAT,village,forest,https://example.invalid/sample-data,sample row
 SAMPLE-008,balloon,LV,2025-10-21,2025-10-22,,Krāslava municipality,,1,1500,Latvian border guard,district,,https://example.invalid/sample-data,sample row
 SAMPLE-009,cache,LT,,2025-11-01,,Unknown municipality,Sample place 9,,,police,village,village,https://example.invalid/sample-data,sample row: municipality unknown to the geocoder
+SAMPLE-010,cache,LT,2025-10-04,2025-10-06,,Šalčininkai district,Sample forest 10,10,5000,police,village,forest,https://example.invalid/sample-data,sample row: cache (not a landing)
+SAMPLE-011,drone,LT,2025-10-04,2025-10-05,,Varėna district,Sample village 11,1,200,VSAT,village,forest,https://example.invalid/sample-data,sample row: drone
+SAMPLE-012,pickup,LT,2025-10-04,2025-10-05,night,Vilnius district,Sample village 12,1,,VSAT,village,forest,https://example.invalid/sample-data,sample row: collectors caught
+SAMPLE-013,balloon,LT,2025-10-04,2025-10-06,,Klaipėda district,,1,,police,district,,https://example.invalid/sample-data,sample row: outside the AOI
+SAMPLE-014,balloon,LV,2025-10-04,2025-10-06,,Krāslava municipality,,1,1500,Latvian border guard,district,,https://example.invalid/sample-data,sample row: Latvia
+SAMPLE-015,balloon,LT,2025-10-04,2025-10-06,,Vilnius district,,2,3000,VSAT,district,,https://example.invalid/sample-data,sample row

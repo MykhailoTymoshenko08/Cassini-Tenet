@@ -51,6 +51,7 @@ class FindProps(BaseModel):
         description="False = position is a mock (municipality centroid + jitter, or the "
         "centroid of the union for district-set), not the place"
     )
+    in_aoi: bool = Field(description="Position is inside the area of interest; false when null")
 
 
 class FindFeature(Feature[Point | None, FindProps]):
@@ -69,6 +70,45 @@ class FindsResponse(FeatureCollection[Point | None, FindProps]):
 
 class ValidateRequest(BaseModel):
     simulation_id: str = Field(description="From /simulate (or /assimilate)")
+    types: list[FindType] | None = Field(
+        None,
+        description="Only these find types in the LEGACY fields (n_finds ... finds). "
+        "Omitted = all types. Does not affect `scored` or `district_lift`.",
+    )
+
+
+class ScoredValidation(BaseModel):
+    """Hit rates on finds that are real landing points with usable precision."""
+
+    n_finds: int = Field(description="Finds used (= len(finds_used))")
+    hit_rate_top20: Share | None = Field(description="null when n_finds = 0")
+    hit_rate_top50: Share | None
+    baseline_single_trajectory_top20: Share | None
+    baseline_single_trajectory_top50: Share | None
+    finds_used: list[str] = Field(
+        description="event_ids: type balloon, country LT, precision point/village/district, "
+        "with a position inside the AOI"
+    )
+
+
+class DistrictLiftEntry(BaseModel):
+    event_id: str
+    municipalities: list[str]
+    p_mass: Share = Field(description="Forecast landing probability inside the municipalities")
+    area_share: Share = Field(
+        description="Their area as a share of Lithuania inside the AOI (the reference area)"
+    )
+    lift: float = Field(
+        ge=0, description="p_mass / area_share; > 1 = forecast concentrates on these municipalities"
+    )
+
+
+class DistrictLift(BaseModel):
+    mean_lift: float | None = Field(description="Mean of finds[].lift; null when empty")
+    finds: list[DistrictLiftEntry] = Field(
+        description="Balloon finds with precision district or district-set whose municipalities "
+        "are known and overlap the reference area"
+    )
 
 
 class HitRates(BaseModel):
@@ -90,7 +130,10 @@ class FindHit(BaseModel):
 class ValidationResponse(BaseModel):
     simulation_id: str
     night: date
-    n_finds: int = Field(description="Finds with night_of = night")
+    n_finds: int = Field(
+        description="LEGACY (kept for compatibility): finds with night_of = night, all types "
+        "or `types`, every find treated as a point"
+    )
     n_located: int = Field(description="Finds with a position (mock or real); the denominator")
     sector_km2: float = Field(description="Area of one sector")
     hit_rate_top20: Share | None = Field(description="null when n_located = 0")
@@ -100,4 +143,6 @@ class ValidationResponse(BaseModel):
         "its landing point (20 or 50 sectors)"
     )
     finds: list[FindHit]
+    scored: ScoredValidation = Field(description="Use this in the UI and the pitch")
+    district_lift: DistrictLift = Field(description="Use this in the UI and the pitch")
     meta: Meta
