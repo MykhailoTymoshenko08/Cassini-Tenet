@@ -14,31 +14,46 @@
           "sigma_km": 1.5,
           "synthetic": true,
           "last_contact": false
+        },
+        "demo_find": {
+          "lat": 54.376,
+          "lon": 25.169,
+          "time": "2025-10-05T00:20:00+03:00",
+          "accuracy_m": 15.0,
+          "position_source": "map_click",
+          "type": "balloon",
+          "packs": 1500,
+          "notes": "Demo find (map click)",
+          "client_request_id": null
         }
       },
       {
         "night": "2025-10-21",
         "label": "Second airport closure, several dozen balloons",
         "balloons_reported": null,
-        "demo_observation": null
+        "demo_observation": null,
+        "demo_find": null
       },
       {
         "night": "2025-10-26",
         "label": "Up to 66 balloons on radar, shoot-down authorised",
         "balloons_reported": null,
-        "demo_observation": null
+        "demo_observation": null,
+        "demo_find": null
       },
       {
         "night": "2025-11-28",
         "label": "Record ~60 balloons on radar, airport shut 8 h",
         "balloons_reported": null,
-        "demo_observation": null
+        "demo_observation": null,
+        "demo_find": null
       },
       {
         "night": "2026-01-27",
         "label": "Most intense wave of 2026, landing in Vilnius (Žirmūnai)",
         "balloons_reported": null,
-        "demo_observation": null
+        "demo_observation": null,
+        "demo_find": null
       }
     ],
     "crews": [
@@ -110,7 +125,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-scenarios",
-      "generated_at": "2026-11-28T19:32:24.825335Z",
+      "generated_at": "2026-11-28T20:52:31.636978Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

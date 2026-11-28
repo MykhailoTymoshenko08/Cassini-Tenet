@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from api.v1.schemas.common import OUTPUT_CONFIG, Meta
-from api.v1.schemas.geojson import Feature, FeatureCollection, Point
+from api.v1.schemas.geojson import Feature, FeatureCollection, Lat, Lon, Point
+from api.v1.schemas.simulation import BacktrackResponse, ContourCollection, Hotspot
 
 Share = Annotated[float, Field(ge=0, le=1)]
 
@@ -16,10 +17,23 @@ Share = Annotated[float, Field(ge=0, le=1)]
 FindType = Literal["balloon", "drone", "cache", "pickup", "unknown"]
 FindPrecision = Literal["point", "village", "district", "district-set", "none"]
 Country = Literal["LT", "LV"]
+FindOrigin = Literal["historical", "field_report"]
+PositionSource = Literal["gnss", "map_click"]
+
+# rev 11 additions: always sent, but optional in the schema (additive contract)
+FIND_PROPS_ADDED = (
+    "origin", "position_source", "accuracy_m", "backtrack_id", "position_note", "synthetic",
+)  # fmt: skip
+
+
+def _find_props_schema(schema):
+    schema["required"] = [n for n in schema.get("required", []) if n not in FIND_PROPS_ADDED]
+    for n in FIND_PROPS_ADDED:  # a default makes openapi-typescript emit a required TS field
+        schema["properties"][n].pop("default", None)
 
 
 class FindProps(BaseModel):
-    model_config = OUTPUT_CONFIG
+    model_config = ConfigDict(**OUTPUT_CONFIG, json_schema_extra=_find_props_schema)
 
     event_id: str
     type: FindType = Field(
@@ -52,6 +66,27 @@ class FindProps(BaseModel):
         "centroid of the union for district-set), not the place"
     )
     in_aoi: bool = Field(description="Position is inside the area of interest; false when null")
+    origin: FindOrigin = Field(
+        "historical",
+        description="historical: row of data/history/finds.csv; field_report: POST /finds",
+    )
+    position_source: PositionSource | None = Field(
+        None, description="field_report only: gnss (phone fix) or map_click (demo); else null"
+    )
+    accuracy_m: float | None = Field(
+        None, description="field_report only: reported GNSS horizontal accuracy, metres"
+    )
+    backtrack_id: str | None = Field(
+        None, description="Stored backtrack for this find (GET /finds/{event_id}); null if none"
+    )
+    position_note: str | None = Field(
+        None,
+        description="UI text after 'Position: ': 'GNSS (Galileo-enabled)' or 'Map click (demo)'. "
+        "Never claims the fix was Galileo-verified",
+    )
+    synthetic: bool = Field(
+        False, description="True for a map_click (demo) report; show a 'synthetic' label"
+    )
 
 
 class FindFeature(Feature[Point | None, FindProps]):
@@ -65,6 +100,72 @@ class FindsResponse(FeatureCollection[Point | None, FindProps]):
         description="geometry is null when there is no municipality, precision is 'none', "
         "or the municipality is unknown to the geocoder"
     )
+    meta: Meta
+
+
+# --- field reports: POST /finds, GET /finds/{event_id}, GET /launch-stats ------------
+
+
+class FieldFindRequest(BaseModel):
+    lat: Lat
+    lon: Lon
+    time: AwareDatetime = Field(
+        description="When the find was made, with offset. At most 10 min in the future; at most "
+        "14 days old for gnss (map_click demo replays may be older)"
+    )
+    accuracy_m: float = Field(
+        gt=0, le=5000, description="GNSS horizontal accuracy (browser coords.accuracy), metres"
+    )
+    position_source: PositionSource = Field(
+        "gnss", description="gnss: phone fix; map_click: demo click on the map (synthetic)"
+    )
+    type: FindType = "balloon"
+    packs: int | None = Field(None, ge=0, description="Number of cigarette packs")
+    notes: str | None = Field(None, max_length=500)
+    client_request_id: str | None = Field(
+        None,
+        min_length=1,
+        max_length=128,
+        description="Idempotency key: a repeat with the same key returns the stored report (200)",
+    )
+
+
+class LaunchStatsSummary(BaseModel):
+    model_config = OUTPUT_CONFIG
+
+    n_finds_used: int = Field(description="Finds whose backtrack is in the aggregate")
+    top_hotspots: list[Hotspot] = Field(description="Peaks of the combined launch evidence")
+    updated_at: datetime | None = Field(description="UTC; null when no find is used yet")
+
+
+class FieldFindResponse(BaseModel):
+    meta: Meta
+    find: FindFeature = Field(description="Same Feature schema as GET /finds")
+    backtrack: BacktrackResponse | None = Field(
+        description="Same body as POST /backtrack; null when the backtrack failed (see warnings)"
+    )
+    launch_stats: LaunchStatsSummary
+
+
+class FindDetailResponse(BaseModel):
+    meta: Meta
+    find: FindFeature
+    backtrack: BacktrackResponse | None = Field(
+        description="Stored backtrack; null for historical finds and failed backtracks"
+    )
+
+
+class LaunchStatsResponse(LaunchStatsSummary):
+    n_synthetic_finds: int = Field(description="Of n_finds_used, map_click (demo) reports")
+    launch_density: ContourCollection = Field(
+        description="Combined launch-area contours (same schema as backtrack launch_contours); "
+        "empty when n_finds_used = 0"
+    )
+    meta: Meta
+
+
+class DeleteFindsResponse(BaseModel):
+    deleted: int = Field(description="Field reports removed")
     meta: Meta
 
 

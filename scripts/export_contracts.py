@@ -4,7 +4,9 @@ Writes:
   contracts/openapi.json           OpenAPI 3 schema exported from FastAPI
   contracts/examples/*.json        real request/response pairs (demo flow on 2025-10-04,
                                    n_particles=200 to keep files small; finds from
-                                   tests/fixtures/finds_sample.csv, which is SAMPLE data)
+                                   tests/fixtures/finds_sample.csv, which is SAMPLE data;
+                                   field reports go to a throw-away SQLite file with the
+                                   clock frozen at EXAMPLE_NOW, so the files are stable)
   contracts/types.ts               TypeScript types (needs npx; skipped with --no-types)
 
 Run: uv run python scripts/export_contracts.py [--no-types]
@@ -18,12 +20,15 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+from datetime import datetime
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from api.main import app
 from api.v1 import PREFIX
+from api.v1.services import field_finds
 from core.config import load_params
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +39,7 @@ TYPES = OUT / "types.ts"
 DEMO_NIGHT = "2025-10-04"
 EXAMPLE_PARTICLES = 200  # server default stays 2000
 SAMPLE_FINDS = ROOT / "tests" / "fixtures" / "finds_sample.csv"
+EXAMPLE_NOW = datetime.fromisoformat("2025-10-05T00:30:00+03:00")  # "now" for field reports
 
 
 def render_openapi() -> str:
@@ -52,15 +58,22 @@ def _call(client: TestClient, name: str, method: str, path: str, body=None) -> t
 
 def build_examples() -> dict[str, tuple[dict, dict]]:
     """name -> (request, response). Follows the demo flow, so ids chain between calls."""
-    old = os.environ.get("FINDS_CSV")
-    os.environ["FINDS_CSV"] = str(SAMPLE_FINDS)
-    try:
-        return _build_examples()
-    finally:
-        if old is None:
-            os.environ.pop("FINDS_CSV", None)
-        else:
-            os.environ["FINDS_CSV"] = old
+    old = {k: os.environ.get(k) for k in ("FINDS_CSV", "FINDS_DB")}
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["FINDS_CSV"] = str(SAMPLE_FINDS)
+        os.environ["FINDS_DB"] = str(Path(tmp) / "finds.db")
+        field_finds.reset_store()
+        field_finds.set_clock(lambda: EXAMPLE_NOW)
+        try:
+            return _build_examples()
+        finally:
+            field_finds.set_clock(None)
+            field_finds.reset_store()
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 def _build_examples() -> dict[str, tuple[dict, dict]]:
@@ -99,6 +112,26 @@ def _build_examples() -> dict[str, tuple[dict, dict]]:
     )
     ex["finds"] = _call(client, "finds", "GET", f"/finds?night={DEMO_NIGHT}")
     ex["validate"] = _call(client, "validate", "POST", "/validate", {"simulation_id": sim_id})
+
+    # field reports ("Report find"): phone GNSS fix, then the /scenarios demo map click
+    gnss = {
+        "lat": 54.3312, "lon": 25.2954, "time": "2025-10-05T00:22:00+03:00", "accuracy_m": 6.5,
+        "position_source": "gnss", "type": "balloon", "packs": 1000,
+        "notes": "Box under a pine, balloon torn", "client_request_id": "example-gnss-0001",
+    }  # fmt: skip
+    ex["finds_report_gnss"] = _call(client, "finds_report_gnss", "POST", "/finds", gnss)
+    demo = next(n["demo_find"] for n in ex["scenarios"][1]["body"]["nights"] if n["demo_find"])
+    click = {
+        **{k: v for k, v in demo.items() if v is not None},
+        "client_request_id": "example-demo-0001",
+    }
+    ex["finds_report_map_click"] = _call(client, "finds_report_map_click", "POST", "/finds", click)
+    ex["finds_field_report"] = _call(
+        client, "finds_field_report", "GET", "/finds?origin=field_report"
+    )
+    eid = ex["finds_report_gnss"][1]["body"]["find"]["id"]
+    ex["find_detail"] = _call(client, "find_detail", "GET", f"/finds/{eid}")
+    ex["launch_stats"] = _call(client, "launch_stats", "GET", "/launch-stats")
 
     ex["error_404"] = _call(
         client, "error_404", "POST", "/plan", {"simulation_id": "sim_unknown", "crews": crews}

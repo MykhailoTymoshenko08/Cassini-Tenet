@@ -12,6 +12,7 @@ The example files come from the actual mocks, not from hand-written JSON. They f
 
 - The examples use `n_particles: 200` to keep the files small. The server default stays 2000.
 - `finds` and `validate` read [`tests/fixtures/finds_sample.csv`](../tests/fixtures/finds_sample.csv), which is **sample data** (ids `SAMPLE-…`), not real finds.
+- `finds_report_gnss`, `finds_report_map_click`, `finds_field_report`, `find_detail` and `launch_stats` run after them on a throw-away SQLite file, with the server clock frozen at `2025-10-05T00:30+03:00`. The GNSS report is made up; the map-click report is the `/scenarios` `demo_find`.
 
 ## Status: mock by default; real roads and land cover available
 
@@ -29,6 +30,7 @@ The trajectory model defaults to deterministic synthetic data. OSM routing and o
 | Land-cover map layer | Mock placeholder; real offline XYZ tiles with CORINE | — |
 | LT/BY borders (used in stats) | Coarse polygons, accurate to about 5 km | GISCO boundaries |
 | Contour and heatmap computation | **Real code** (KDE, HPD contours) | Same code |
+| Field reports (`POST /finds`) | **Real storage** (SQLite). The position is the reported point. Backtrack through the configured `ModelAdapter` (mock by default) | Real backtrack with `MODEL_BACKEND=real` |
 
 `meta.source` is `"mock"` whenever any part of a response is mock. Never present such data as a forecast.
 
@@ -44,7 +46,7 @@ The trajectory model defaults to deterministic synthetic data. OSM routing and o
 | Compression | Responses over 1 KB are gzipped when the client sends `Accept-Encoding: gzip` (browsers do). `/simulate` is about 430 KB raw and about 50 KB gzipped. |
 | CORS | Allowed origins default to `http://localhost:3000` and `http://localhost:5173`. The backend changes this with the `CORS_ORIGINS` env var. |
 | Request id | Optionally send an `X-Request-ID` header (1–64 chars, `[A-Za-z0-9._-]`). It is echoed in `meta.request_id` and in the response header. Without it, the server generates one. Quote it in bug reports. |
-| State | Simulations are kept **in memory** (last 256). After a server restart, `/assimilate` and `/plan` return 404 `simulation_not_found`. Call `/simulate` again. |
+| State | Simulations are kept **in memory** (last 256). After a server restart, `/assimilate` and `/plan` return 404 `simulation_not_found`. Call `/simulate` again. Field reports (`POST /finds`) and their backtracks are stored in **SQLite** and survive restarts. |
 | Determinism | The same input gives the same output, including `simulation_id`. Only `meta.request_id` and `meta.generated_at` change. |
 
 ### `meta` (on every successful response)
@@ -78,9 +80,13 @@ Every error uses one shape, with the matching HTTP status:
 | 503 | `finds_dataset_invalid` | `data/history/finds.csv` is missing required columns or has an invalid `type`, `precision`, `country` or date |
 | 405 | `method_not_allowed` | Wrong HTTP method |
 | 422 | `validation_error` | Schema error. `details` is a list of `{loc, msg, type}` |
-| 422 | `outside_lithuania` | A crew or collector origin is outside LT (+100 m) |
+| 422 | `outside_lithuania` | A crew, collector origin or reported find (`POST /finds`) is outside LT (+100 m) |
 | 422 | `route_unreachable`, `route_outside_lithuania`, `checkpoints_unavailable`, `staging_unavailable` | No admissible route, roadblock or staging configuration; no unsafe mock substitution |
 | 422 | `outside_aoi` | A point is outside the area of interest (lon 23.0–27.5, lat 53.5–56.5) |
+| 422 | `find_time_in_future`, `find_time_too_old` | `POST /finds`: `time` is more than 10 min in the future, or (for `gnss`) more than 14 days old |
+| 409 | `client_request_id_conflict` | `POST /finds`: the `client_request_id` was already used for a report with different fields |
+| 404 | `find_not_found` | `GET /finds/{event_id}`: unknown `event_id` |
+| 403 | `demo_mode_disabled` | `DELETE /finds` without `DEMO_MODE=1` on the server |
 | 422 | `outside_night` | Observation time is not between 12:00 local on the night's date and 12:00 the next day |
 | 422 | `duplicate_crew_id`, `no_collector_origins`, `unknown_level`, `not_a_forward_simulation` | Invalid `/plan` or `/assimilate` input |
 | 501 | `backend_not_available` | `MODEL_BACKEND=real` (or the routing/land-cover equivalent) is set but not implemented yet |
@@ -96,6 +102,7 @@ Switch on `code`, not on `message`. New codes may be added later.
 4. For "Plan interception", call `POST /plan {simulation_id, crews}`. Use the id from step 3 to plan on the shrunk zone, or the id from step 2 to plan on the full zone. Draw the routes, checkpoints, target and KPIs.
 5. For "Cargo found", call `POST /backtrack {find}`. Draw the launch contours and hotspots, which are mostly in Belarus.
 6. History overlay: `GET /finds?night=…`. Validation panel: `POST /validate {simulation_id}`, showing `scored` and `district_lift`.
+7. "Report find" (phone GNSS, or a map click in the laptop demo): `POST /finds`. Draw the returned find, the launch zone (`backtrack`), and refresh the history overlay and `GET /launch-stats`. See [Report find](#report-find-post-finds).
 
 ---
 
@@ -119,7 +126,7 @@ Preset demo data. Load it once at startup. `meta.synthetic` is `true` because th
 
 | Field | Type | Meaning |
 |---|---|---|
-| `nights[]` | `{night: date, label: string, balloons_reported: int \| null, demo_observation: Observation \| null}` | Demo nights. The first is `2025-10-04` ("First Vilnius Airport closure, 25 balloons"). `demo_observation` is the **synthetic** radar contact to send to `/assimilate` in the demo (same shape as the `/assimilate` `observation`). For 2025-10-04 it is in Rūdninkai forest, Šalčininkai district. |
+| `nights[]` | `{night: date, label: string, balloons_reported: int \| null, demo_observation: Observation \| null, demo_find?: FieldFindRequest \| null}` | Demo nights. The first is `2025-10-04` ("First Vilnius Airport closure, 25 balloons"). `demo_observation` is the **synthetic** radar contact to send to `/assimilate` in the demo (same shape as the `/assimilate` `observation`). For 2025-10-04 it is in Rūdninkai forest, Šalčininkai district. `demo_find` (optional, rev 11) is a **synthetic** field report (`position_source: "map_click"`, same shape as the `POST /finds` body) to prefill the "Report find" form: for 2025-10-04, Rūdninkai forest about 1.4 km NW (downwind) of the demo contact, 40 min after it. It has no `client_request_id`; mint one per tap. |
 | `crews[]` | `{id, name, lat, lon, synthetic: true}` | Synthetic patrol crews near Šalčininkai, Varėna, the Vilnius district and Eišiškės. Pass them to `/plan`. |
 | `collector_origins[]` | `{name, lat, lon}` | Likely places the cargo collectors drive from: Vilnius, Šalčininkai, Eišiškės |
 | `airport` | `{name, lat, lon, buffer_km}` | Vilnius Airport, 54.6341 N 25.2858 E, 10 km risk buffer. Draw the buffer as a circle. |
@@ -347,14 +354,15 @@ Finds likely launch areas for a cargo find.
 
 ## `GET /finds`
 
-Historical finds in Lithuania and Latvia as a map overlay, read from `data/history/finds.csv`.
+Historical finds in Lithuania and Latvia as a map overlay, read from `data/history/finds.csv`, **plus** the field reports from `POST /finds` (rev 11), in the same Feature schema. Field reports come first, newest report first, then the historical rows in dataset order.
 
-**Query parameters** (both optional)
+**Query parameters** (all optional)
 
 | Param | Type | Meaning |
 |---|---|---|
-| `night` | date | Only finds with this `night_of` |
-| `type` | string | Only finds of this type, case-insensitive: `balloon`, `drone`, `cache`, `pickup` or `unknown` |
+| `night` | date | Only finds with this `night_of` (both origins) |
+| `type` | string | Only finds of this type, case-insensitive: `balloon`, `drone`, `cache`, `pickup` or `unknown` (both origins) |
+| `origin` | `historical` \| `field_report` \| `all` | Default `all`. Added in rev 11. |
 
 **Response:** a GeoJSON FeatureCollection with an extra `meta` member, so it can be used as a map source directly. Feature `id` is `event_id`.
 
@@ -385,8 +393,105 @@ Filter those out before adding the source, and list them separately (for example
 | `terrain` | string \| null | |
 | `source_url` | string \| null | News or official source |
 | `notes` | string \| null | Free-text notes from the dataset |
-| `geocoded` | bool | **`false` = the point is a mock**, not the real place: the municipality centroid plus a jitter of up to 7 km, or for `district-set` the centroid of the union of the municipalities. Draw it as approximate, for example as a hollow marker. |
+| `geocoded` | bool | **`false` = the point is a mock**, not the real place: the municipality centroid plus a jitter of up to 7 km, or for `district-set` the centroid of the union of the municipalities. Draw it as approximate, for example as a hollow marker. Meaning unchanged: field reports are `true`, because their point is the reported position, not a mock. |
 | `in_aoi` | bool | The position is inside the area of interest. `false` when `geometry` is null. Example: E39 (Klaipėda district) is located but `in_aoi: false`. |
+| `origin` | `"historical"` \| `"field_report"` | Optional in the schema (rev 11), always sent. `historical` = CSV row; `field_report` = `POST /finds` |
+| `position_source` | `"gnss"` \| `"map_click"` \| null | Optional (rev 11). Field reports only; `null` for historical |
+| `accuracy_m` | number \| null | Optional (rev 11). Field reports only: reported GNSS horizontal accuracy in metres |
+| `backtrack_id` | string \| null | Optional (rev 11). Stored backtrack (`GET /finds/{event_id}`); `null` when none, or when the backtrack failed |
+| `position_note` | string \| null | Optional (rev 11). Field reports only: show as **"Position: " + `position_note`**. `"GNSS (Galileo-enabled)"` or `"Map click (demo)"` |
+| `synthetic` | bool | Optional (rev 11). `true` for a `map_click` report; show the "synthetic" label on that marker. `false` for historical rows and `gnss` reports |
+
+For field reports the other properties are: `country: "LT"`, `precision: "point"`, `found_by: "field report"`, `night_of` derived from `time` (see below), `report_date` = Europe/Vilnius date the server received the report, `time_local` = `"HH:MM"` (Europe/Vilnius) of `time`, `municipality: null`, `municipalities: []` (no municipality polygon lookup yet), `place`, `count`, `terrain`: `null`, `source_url: "/api/v1/finds/{event_id}"`, `in_aoi: true`.
+
+`meta.synthetic` is `true` when any returned feature has `synthetic: true`.
+
+## Report find (`POST /finds`)
+
+A border guard finds the cargo and taps **"Report find"** on the phone. The position comes from the phone's GNSS fix (browser Geolocation API); in the laptop demo it comes from a click on the map. The server:
+
+1. validates and **stores** the find (SQLite, survives restarts);
+2. runs a **backtrack** for it through the configured `ModelAdapter` (same as `POST /backtrack`);
+3. returns the find, the launch zone (mostly in Belarus) and the updated launch statistics.
+
+The stored find shows up in `GET /finds` (with `origin: "field_report"`), in `GET /finds/{event_id}`, in `POST /validate` for its night, and in `GET /launch-stats`.
+
+**Request**
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `lat`, `lon` | number | required | EPSG:4326. Must be inside Lithuania (+100 m) **and** inside the AOI |
+| `time` | datetime with offset | required | When the find was made. At most 10 min in the future. For `gnss`, at most 14 days old. `map_click` (demo) may be older so a past demo night can be replayed |
+| `accuracy_m` | number, `0 < x ≤ 5000` | required | GNSS horizontal accuracy in metres: the browser's `coords.accuracy`. For `map_click`, send a nominal value (the demo find uses 15) |
+| `position_source` | `"gnss"` \| `"map_click"` | `"gnss"` | `map_click` marks the report as **synthetic** |
+| `type` | `balloon` \| `drone` \| `cache` \| `pickup` \| `unknown` | `"balloon"` | Same enum as `/finds` |
+| `packs` | int ≥ 0 | null | Cigarette packs |
+| `notes` | string, ≤ 500 chars | null | Free text |
+| `client_request_id` | string, 1–128 chars | null | **Idempotency key.** Generate one per tap (e.g. `crypto.randomUUID()`) and reuse it on retries |
+
+**Validation errors** (shared error shape)
+
+| HTTP | `code` | When |
+|---|---|---|
+| 422 | `outside_lithuania` | Point outside Lithuania (+100 m), for example in Belarus. Checked first |
+| 422 | `outside_aoi` | Point in Lithuania but outside the AOI (lon 23.0–27.5, lat 53.5–56.5), for example Klaipėda |
+| 422 | `validation_error` | Schema errors: `time` without a timezone, `accuracy_m` ≤ 0 or > 5000, `notes` over 500 chars, unknown `type` or `position_source` |
+| 422 | `find_time_in_future` | `time` more than 10 min ahead of the server clock |
+| 422 | `find_time_too_old` | `gnss` report with `time` more than 14 days old |
+| 409 | `client_request_id_conflict` | Same `client_request_id` as a stored report, but different fields |
+
+A rejected request stores nothing. If `accuracy_m > 100`, the report is accepted and `meta.warnings` gets an entry (`"accuracy_m 250 > 100 m: position is approximate; …"`).
+
+**Response `201`** (new report)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `find` | Feature | **The same Feature schema as `GET /finds`**, `id` = `event_id` = `"FR-<10 hex>"` |
+| `backtrack` | object \| null | **The same body as the `POST /backtrack` response** (`find`, `launch_contours`, `launch_points`, `top_hotspots`, `share_in_belarus`, `meta`), or `null` when the backtrack failed |
+| `launch_stats` | `{n_finds_used, top_hotspots[], updated_at}` | The aggregate after this find, see `GET /launch-stats`. `top_hotspots[]` = `{rank, lat, lon, share, radius_km}` |
+| `meta` | Meta | `synthetic` = `position_source == "map_click"`. `source` = the backtrack's source. `warnings` as below |
+
+**Idempotency.** A repeat with the same `client_request_id` and the same fields returns **`200`** with the stored result (same `event_id`, same backtrack, current `launch_stats`) and a `meta.warnings` entry `"repeat of client_request_id: stored report returned"`. It never creates a second record, even for concurrent double taps (reports are processed one at a time). Without `client_request_id`, every request creates a new find.
+
+**Backtrack.** The server calls `ModelAdapter.backtrack(find={lat, lon, time}, n_particles=1000, seed=<derived from event_id>)`. `time` is the **find time, an upper bound on the landing time**: the cargo landed at or before it. If the backtrack fails (for example `501` from the real or cached adapter, or a night without wind data), the find is **still stored** and returned with `backtrack: null`, `find.properties.backtrack_id: null` and a `meta.warnings` entry `"backtrack failed (<code>: …); the find is stored, launch zone unavailable"`. A report is never lost. With `MODEL_BACKEND=cached`, only the cached demo backtrack find (near Varėna) can be served, so the Rūdninkai demo find comes back with `backtrack: null` there.
+
+**`night_of`.** Evening date of the night in Europe/Vilnius: if the local time of `time` is before 12:00, it is the previous date. `2025-10-05T02:00+03:00` → `2025-10-04`.
+
+**Synthetic rules**
+
+| `position_source` | `meta.synthetic` | `find.properties.synthetic` | `position_note` |
+|---|---|---|---|
+| `gnss` | `false` (unless the backtrack itself is synthetic) | `false` | `"GNSS (Galileo-enabled)"` |
+| `map_click` | `true` | `true` | `"Map click (demo)"` |
+
+The backtrack body of a `map_click` report also carries `meta.synthetic: true`.
+
+> **UI wording rule.** Show the position line exactly as **"Position: GNSS (Galileo-enabled)"** (or "Position: Map click (demo)"): `"Position: " + position_note`. **Never write "Galileo verified"** or similar. Modern phones combine Galileo with GPS and other constellations, but the browser Geolocation API does not say which constellation produced a fix, so the server cannot verify it. "Galileo-enabled" describes the receiver, not the fix.
+
+### `GET /finds/{event_id}`
+
+`{ meta, find, backtrack }`. `find` is the same Feature as in `GET /finds`. `backtrack` is the stored `POST /backtrack` body (with the `meta` of the original report) or `null`. For historical rows `backtrack` is `null` (no backtrack is run for them). Unknown id: `404 find_not_found`. For a field report, `meta.warnings` repeats the accuracy and backtrack-failure warnings.
+
+### `DELETE /finds?origin=field_report` (demo reset)
+
+Deletes **all** field reports and their backtracks; historical rows are never touched. Response `{ deleted: int, meta }`. Only enabled when the server runs with `DEMO_MODE=1`; otherwise `403 demo_mode_disabled`. `origin` is required and must be `field_report` (anything else is `422`).
+
+### `GET /launch-stats`
+
+"Every find makes the system better", stated honestly: this is **aggregated launch-area evidence, not model training**. No model parameter is changed by a report.
+
+The server combines the stored backtrack launch-point samples of **every field report with a backtrack**, each find weighted equally (its launch-point weights sum to `1 / n_finds_used`), and runs the same KDE / HPD contour and hotspot code as `/backtrack`. It is recomputed on every new report (and after a demo reset). Historical CSV finds are **not** included: their positions are mock-geocoded and their times are free text, so a backtrack from them would be noise.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `n_finds_used` | int | Field reports in the aggregate (reports with `backtrack: null` are not) |
+| `n_synthetic_finds` | int | Of those, `map_click` reports |
+| `launch_density` | FeatureCollection | Same contour schema as `/backtrack` `launch_contours` (`level` 0.5/0.8/0.95, `area_km2`). Empty `features` when `n_finds_used` is 0 |
+| `top_hotspots[]` | `{rank, lat, lon, share, radius_km}` | Top 3 launch areas of the combined evidence. `share` = share of the combined launch weight within `radius_km` (8) |
+| `updated_at` | datetime (UTC) \| null | When the newest backtrack in the aggregate was stored; `null` when empty |
+| `meta` | Meta | `synthetic: true` when `n_synthetic_finds > 0`. `source: "model"` only when every used backtrack came from the model |
+
+**Launch prior for the model (optional).** With `model.use_launch_prior: true` in `config/params.yaml` (default `false`), `/simulate` passes `params.launch_prior = top_hotspots` to `ModelAdapter.simulate()`. It is **available to the model**, not used: the mock ignores it, and the real model ignores unknown params today. A request that already sets `params.launch_prior` keeps its own value.
 
 ## `POST /validate`
 
@@ -409,6 +514,8 @@ Hit rates on finds that are real landing points with usable precision. A find is
 - `country` is `LT`
 - `precision` is `point`, `village` or `district`
 - it has a geometry, and `in_aoi` is true
+
+Field reports (`POST /finds`) of the simulation's night are included automatically (rev 11), with their reported position: a field-reported `balloon` is `LT`, `point` and in the AOI, so it is always in `scored`. They also appear in the legacy `finds[]` with `geocoded: true`. `meta.synthetic` is `true` when any `map_click` report of that night is included.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -567,3 +674,9 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 9.13 | Regression hardening: link exclusion covers every OSM highway-list member and every incident parallel edge, including slower edges. Mock/loading routes obey the same complete-geometry LT check as OSM. Long edges entering the zone directly across a ring boundary remain cut terminals; collector origins inside a wider ring are included as sources. Multi-crew plans with no admissible roadblock return shared `422 checkpoints_unavailable` rather than silently dropping crews. Demo warm-up prepares staging, cuts and route targets in the background. |
 | 2026-11-28 | 1.0 rev 9.14 | Urban-buffer regression correction: distance is measured to CORINE cell rectangles, including corners and edges, not to cell centers. A point 110.454 m from an urban cell is excluded under the configured 200 m rule. No schema change. |
 | 2026-11-28 | 1.0 rev 10 | Merge of `fix/review-findings` (rev 9.1–9.14) into main (rev 9). No new fields; all rev 9 and rev 9.1–9.14 fields are present. Combined behaviour, `ROUTING_BACKEND=osm`: rev 9 crew feasibility is kept, and a moved checkpoint must pass the shared placement filter; `covers_share` (paths through the returned node only), coverage, both leaks and `sealed` are recomputed on the final staffed set. Slip rule is the union of both: nodes touching any `*_link` edge or a motorway with neither name nor ref are never checkpoints. Min-cut is used whenever an admissible cut exists, returning a staffed subset when it is larger than the crews allow (rev 9.4); this replaces rev 9's "only if it fits in `n_checkpoints`". Ring radii stay in `routing.checkpoints.ring_radii_km` (the rev 9 key; `cut_ring_radii_km` is dropped). Route-hitting path search keeps rev 9's per-origin limits; strict leak keeps rev 9.4's unlimited detours. Warm-up runs in the routing loader before `routing_status: ready` (rev 9.8) and also primes collector times for feasibility. Demo tip updated with the merged Rūdninkai numbers. |
+| 2026-11-28 | 1.0 rev 11 | **Report find.** New endpoints: `POST /finds` (store a field report, backtrack it, return the launch zone; `201`, idempotent `200` on a repeated `client_request_id`), `GET /finds/{event_id}` (`{meta, find, backtrack}`), `DELETE /finds?origin=field_report` (demo reset, needs `DEMO_MODE=1`, else `403`), `GET /launch-stats` (aggregated launch-area evidence over field reports; not model training). Field reports persist in SQLite (`FINDS_DB`, default `data/reports/finds.db`). |
+| 2026-11-28 | 1.0 rev 11 | `GET /finds`: also returns field reports (first, newest first), same Feature schema. New optional query param `origin` (`historical` \| `field_report` \| `all`, default `all`); `night` and `type` apply to both origins. `meta.synthetic` is `true` when any returned feature is synthetic (unchanged `false` without field reports). |
+| 2026-11-28 | 1.0 rev 11 | Additive optional find properties (schema-optional, always sent): `origin`, `position_source`, `accuracy_m`, `backtrack_id`, `position_note` (`"GNSS (Galileo-enabled)"` \| `"Map click (demo)"`, never "Galileo verified"), `synthetic`. Historical rows: `origin: "historical"`, `synthetic: false`, the others `null`. `geocoded` keeps its meaning (false = mock position); field reports are `true`. |
+| 2026-11-28 | 1.0 rev 11 | `POST /validate` includes the night's field reports with their reported position (a field-reported `balloon` is `LT`/`point`/in AOI, so it is in `scored`); `meta.synthetic` is `true` when a `map_click` report is included. No field change. |
+| 2026-11-28 | 1.0 rev 11 | `/scenarios`: additive optional `nights[].demo_find` (synthetic `map_click` report for 2025-10-04 in Rūdninkai forest, same shape as the `POST /finds` body). |
+| 2026-11-28 | 1.0 rev 11 | New error codes: `422 find_time_in_future`, `422 find_time_too_old`, `409 client_request_id_conflict`, `404 find_not_found`, `403 demo_mode_disabled`; `422 outside_lithuania` now also covers `POST /finds`. Optional config `model.use_launch_prior` (default `false`) passes `params.launch_prior` to `ModelAdapter.simulate()`. New examples: `finds_report_gnss`, `finds_report_map_click`, `finds_field_report`, `find_detail`, `launch_stats`; `/finds`, `/scenarios` examples gain the new optional fields. |

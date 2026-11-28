@@ -1,0 +1,15 @@
+{
+  "method": "POST",
+  "path": "/api/v1/finds",
+  "body": {
+    "lat": 54.3312,
+    "lon": 25.2954,
+    "time": "2025-10-05T00:22:00+03:00",
+    "accuracy_m": 6.5,
+    "position_source": "gnss",
+    "type": "balloon",
+    "packs": 1000,
+    "notes": "Box under a pine, balloon torn",
+    "client_request_id": "example-gnss-0001"
+  }
+}

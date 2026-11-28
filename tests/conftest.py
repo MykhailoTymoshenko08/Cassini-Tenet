@@ -10,6 +10,8 @@ import pytest
 
 
 def pytest_configure(config):
+    # never touch the developer's data/reports/finds.db; test_field_finds uses per-test files
+    os.environ.setdefault("FINDS_DB", ":memory:")
     config.addinivalue_line(
         "markers", "mock_only: asserts mock-backend behaviour; skipped unless MODEL_BACKEND=mock"
     )

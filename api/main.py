@@ -18,6 +18,10 @@ DEFAULT_CORS = "http://localhost:3000,http://localhost:5173"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # field reports: open (or create) the SQLite store at FINDS_DB / data/reports/finds.db
+    from api.v1.services.field_finds import get_store
+
+    get_store()
     # ROUTING_BACKEND=osm: load the road graph in the background so the first /plan is fast
     if routing_backend() == "osm":
         svc = get_routing_service()
