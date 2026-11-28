@@ -5,19 +5,22 @@ either a particle set or ready-made contour polygons (or both); everything the A
 returns (contours, heatmap, stats) is derived from whichever is present
 (see api/v1/services/products.py).
 
-Select with env MODEL_BACKEND=mock|real (default mock).
+Select with env MODEL_BACKEND=mock|real|cached (default mock). `cached` serves the precomputed
+real-model demo scenario from demo_cache/ (no ERA5, little RAM): see CachedModelAdapter.
 """
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal, Protocol
 
 import numpy as np
-from shapely.geometry import MultiPolygon, Polygon
+from shapely.geometry import MultiPolygon, Polygon, mapping, shape
 
 from api.v1.schemas import Find, Observation
 from api.v1.services import BackendNotAvailable
@@ -100,7 +103,7 @@ class SimulationResult:
 
 
 class ModelAdapter(Protocol):
-    name: Literal["mock", "real"]
+    name: Literal["mock", "real", "cached"]
 
     def simulate(
         self, night: date, n_particles: int, seed: int, params: dict[str, Any]
@@ -232,6 +235,163 @@ class RealModelAdapter:
         )  # fmt: skip
 
 
+DEMO_CACHE_DIR = Path(os.environ.get("DEMO_CACHE_DIR", Path(__file__).resolve().parents[3] / "demo_cache"))
+CACHE_OBS_TOL_KM = 1.0  # a cached contact matches if within 1 km and 5 min of the request
+CACHE_OBS_TOL_S = 300
+CACHE_FIND_TOL_KM = 1.0
+CACHE_FIND_TOL_S = 3600
+
+
+class CachedModelAdapter:
+    """Precomputed real-model results (model/scripts/export_demo_cache.py), same schemas as `real`.
+
+    Serves one scenario per night folder demo_cache/<yyyymmdd>/: /simulate for that night (any seed
+    or n), /assimilate with the cached radar contacts in order, /backtrack from the cached find.
+    Anything else -> 404 (other night) or 501 (not in the cache). The requests to replay are in
+    manifest.json. `params` gain cached=True and cache_step.
+    """
+
+    name: Literal["cached"] = "cached"
+
+    def simulate(self, night, n_particles, seed, params):
+        sc = _scenario(night)
+        if sc is None:
+            raise NightNotAvailable(f"cached backend has no demo scenario for {night} "
+                                    f"(available: {', '.join(_cached_nights()) or 'none'})")
+        res = _cached_result(sc, "simulate")
+        res.params.update(n_requested=int(n_particles), requested_seed=int(seed))
+        return res
+
+    def assimilate(self, prior, observation):
+        sc = _scenario(prior.night)
+        step = (prior.params or {}).get("cache_step")
+        if sc is None or step is None or not prior.params.get("cached"):
+            raise ModelNotAvailable("cached backend: prior is not a cached demo result; call /simulate first")
+        name = f"assimilate_{int(step) + 1}"
+        st = next((s for s in sc["steps"] if s["name"] == name), None)
+        if st is None:
+            raise ModelNotAvailable(f"cached backend: no radar contact after step {step} in the demo scenario")
+        o = st["request"]["observation"]
+        dt = abs(observation.time.timestamp() - datetime.fromisoformat(o["time"]).timestamp())
+        if _km(observation.lon, observation.lat, o["lon"], o["lat"]) > CACHE_OBS_TOL_KM or dt > CACHE_OBS_TOL_S:
+            raise ModelNotAvailable(f"cached backend: only the demo contact {name} is available: {o}")
+        return _cached_result(sc, name)
+
+    def backtrack(self, find, n_particles, seed):
+        sc = _scenario(_night_of(find.time))
+        st = None if sc is None else next((s for s in sc["steps"] if s["name"] == "backtrack"), None)
+        if st is None:
+            raise ModelNotAvailable("cached backend: no demo backtrack for this night")
+        f = st["request"]["find"]
+        dt = abs(find.time.timestamp() - datetime.fromisoformat(f["time"]).timestamp())
+        if _km(find.lon, find.lat, f["lon"], f["lat"]) > CACHE_FIND_TOL_KM or dt > CACHE_FIND_TOL_S:
+            raise ModelNotAvailable(f"cached backend: only the demo find is available: {f}")
+        return _cached_result(sc, "backtrack")
+
+
+def _km(lon1, lat1, lon2, lat2) -> float:
+    dx = (lon1 - lon2) * 111.32 * np.cos(np.radians((lat1 + lat2) / 2))
+    return float(np.hypot(dx, (lat1 - lat2) * 111.32))
+
+
+def _night_of(t: datetime) -> date:
+    """evening date of the night containing t (local minus 12 h)."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    from core.config import load_params
+
+    return (t.astimezone(ZoneInfo(load_params()["timezone"])) - timedelta(hours=12)).date()
+
+
+def _cached_nights() -> list[str]:
+    if not DEMO_CACHE_DIR.is_dir():
+        return []
+    return sorted(p.name for p in DEMO_CACHE_DIR.iterdir() if (p / "manifest.json").exists())
+
+
+@lru_cache(maxsize=8)
+def _scenario_by_key(key: str) -> dict | None:
+    path = DEMO_CACHE_DIR / key / "manifest.json"
+    return json.loads(path.read_text()) | {"_dir": str(path.parent)} if path.exists() else None
+
+
+def _scenario(night: date) -> dict | None:
+    return _scenario_by_key(night.strftime("%Y%m%d"))
+
+
+@lru_cache(maxsize=16)
+def _load_result_json(path: str) -> dict:
+    return json.loads(Path(path).read_text())
+
+
+def _cached_result(sc: dict, name: str) -> SimulationResult:
+    st = next(s for s in sc["steps"] if s["name"] == name)
+    res = result_from_json(_load_result_json(str(Path(sc["_dir"]) / st["result"])))
+    step = 0 if name == "simulate" else int(name.split("_")[1]) if name.startswith("assimilate_") else None
+    res.params.update(cached=True, cache_step=step)
+    return res
+
+
+def result_to_json(res: SimulationResult) -> dict:
+    """adapter result -> json (full float precision, so cached responses equal the real ones)."""
+    ps = res.particles
+
+    def arr(a, kind=float):
+        if a is None:
+            return None
+        if np.issubdtype(np.asarray(a).dtype, np.datetime64):
+            return np.asarray(a).astype("datetime64[s]").astype("int64").tolist()
+        return np.asarray(a).astype(kind).tolist()
+
+    return {
+        "kind": res.kind, "night": res.night.isoformat(), "seed": res.seed, "n_particles": res.n_particles,
+        "source": res.source, "synthetic": res.synthetic,
+        "particles": None if ps is None else {
+            "lon": arr(ps.lon), "lat": arr(ps.lat), "weight": arr(ps.weight),
+            "landed_at": arr(ps.landed_at), "launched_at": arr(ps.launched_at),
+            "launch_lon": arr(ps.launch_lon), "launch_lat": arr(ps.launch_lat),
+            "crossed_airport": arr(ps.crossed_airport, bool),
+        },
+        "contours": None if not res.contours else {str(k): mapping(g) for k, g in res.contours.items()},
+        "params": json.loads(json.dumps(res.params, default=_json_default)),
+    }  # fmt: skip
+
+
+def _json_default(o):
+    if isinstance(o, np.generic):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    if isinstance(o, (datetime, date)):
+        return o.isoformat()
+    return str(o)
+
+
+def result_from_json(d: dict) -> SimulationResult:
+    p = d.get("particles")
+    ps = None
+    if p is not None:
+        def ts(a):
+            return None if a is None else np.asarray(a, "int64").astype("datetime64[s]")
+
+        def fl(a):
+            return None if a is None else np.asarray(a, float)
+
+        ps = ParticleSet(
+            lon=fl(p["lon"]), lat=fl(p["lat"]), weight=fl(p["weight"]),
+            landed_at=ts(p["landed_at"]), launched_at=ts(p["launched_at"]),
+            launch_lon=fl(p["launch_lon"]), launch_lat=fl(p["launch_lat"]),
+            crossed_airport=None if p["crossed_airport"] is None else np.asarray(p["crossed_airport"], bool),
+        )  # fmt: skip
+    contours = None if not d.get("contours") else {float(k): shape(g) for k, g in d["contours"].items()}
+    return SimulationResult(
+        kind=d["kind"], night=date.fromisoformat(d["night"]), seed=d["seed"], n_particles=d["n_particles"],
+        source=d["source"], synthetic=d["synthetic"], particles=ps, contours=contours,
+        params=dict(d.get("params") or {}),
+    )  # fmt: skip
+
+
 def _particles_from_sim(sim) -> ParticleSet:
     """landed particles of a model SimResult -> ParticleSet (lon/lat = landing points)."""
     from model.postprocess import crossed_airport
@@ -271,13 +431,15 @@ def model_backend() -> str:
     return os.environ.get("MODEL_BACKEND", "mock")
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _adapter(name: str) -> ModelAdapter:
     if name == "mock":
         return MockModelAdapter()
     if name == "real":
         return RealModelAdapter()
-    raise BackendNotAvailable(f"unknown MODEL_BACKEND={name!r} (expected mock|real)")
+    if name == "cached":
+        return CachedModelAdapter()
+    raise BackendNotAvailable(f"unknown MODEL_BACKEND={name!r} (expected mock|real|cached)")
 
 
 def get_model_adapter() -> ModelAdapter:

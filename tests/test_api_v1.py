@@ -3,6 +3,7 @@
 import json
 from datetime import date
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -465,6 +466,53 @@ def test_real_backend_simulate(monkeypatch):
     # no wind cached for this night -> 404
     err = post("/simulate", {"night": "2024-01-10"}, status=404)
     assert err["error"]["code"] == "night_not_available"
+
+
+# --- MODEL_BACKEND=cached: precomputed real-model demo (demo_cache/, no ERA5 needed) ---
+
+DEMO_DIR = Path(__file__).resolve().parents[1] / "demo_cache" / "20251004"
+
+
+def _demo_step(name):
+    m = json.loads((DEMO_DIR / "manifest.json").read_text())
+    st = next(x for x in m["steps"] if x["name"] == name)
+    return st["request"], json.loads((DEMO_DIR / st["response"]).read_text())
+
+
+def test_cached_backend_demo_scenario(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "cached")
+    req, ref = _demo_step("simulate")
+    body = post("/simulate", req)
+    s.SimulationResponse.model_validate(body)
+    assert body["meta"]["source"] == "model"
+    assert strip_meta(body) == strip_meta(ref)  # identical to the real backend's response
+    # any seed / n for the demo night serves the same prior
+    other = post("/simulate", {"night": NIGHT, "n_particles": 300})
+    assert other["stats"] == ref["stats"]
+    parent = body["simulation_id"]
+    for name in ("assimilate_1", "assimilate_2"):
+        req, ref = _demo_step(name)
+        body = post("/assimilate", {**req, "simulation_id": parent})
+        s.AssimilationResponse.model_validate(body)
+        assert strip_meta(body) == strip_meta(ref)
+        parent = body["simulation_id"]
+    assert body["before_after"]["zone80_area_km2_after"] < 1000
+    req, ref = _demo_step("backtrack")
+    body = post("/backtrack", req)
+    s.BacktrackResponse.model_validate(body)
+    assert strip_meta(body) == strip_meta(ref)
+
+
+def test_cached_backend_outside_cache(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "cached")
+    err = post("/simulate", {"night": "2025-10-03"}, status=404)
+    assert err["error"]["code"] == "night_not_available"
+    sim_id = post("/simulate", {"night": NIGHT})["simulation_id"]
+    req, _ = _demo_step("assimilate_1")
+    far = {**req["observation"], "lon": req["observation"]["lon"] + 0.2}
+    post("/assimilate", {"simulation_id": sim_id, "observation": far}, status=501)
+    req, _ = _demo_step("backtrack")
+    post("/backtrack", {"find": {**req["find"], "lat": req["find"]["lat"] + 0.1}}, status=501)
 
 
 def test_simulation_result_from_contours():
