@@ -49,10 +49,14 @@ export function useNarrowAndPlan() {
         apiClient.POST("/api/v1/plan", {
           body: {
             simulation_id: assimilation.simulation_id,
-            crews: crews.map(({ id, lat, lon, synthetic }) => ({ id, lat, lon, synthetic })),
+            // the scenario crew as the api describes it (agency, base, staging radius included)
+            crews: crews.map(({ id, lat, lon, synthetic, agency, base_name, base, stage_radius_km }) => ({
+              id, lat, lon, synthetic, agency, base_name, base, stage_radius_km,
+            })),
             n_checkpoints: nCheckpoints,
             target_level: asTargetLevel(targetLevel),
             staging: "stations",
+            compare_staging: false, // api default; sent because generated types mark defaults required
           },
         }),
       );

@@ -7,6 +7,7 @@ from api.v1.schemas import PlanRequest, PlanResponse
 from api.v1.services import geo, planner
 from api.v1.services.landcover import get_landcover_service, landcover_warnings
 from api.v1.services.routing import Place, get_routing_service
+from api.v1.services.staging import stage_details
 from api.v1.store import store
 from core.config import load_params
 
@@ -43,10 +44,17 @@ def plan(req: PlanRequest, request: Request) -> dict:
     routing = routing.for_request()
     staging_warnings = []
     staging_mode = "stations"
+    stage_stats = None
     if req.staging == "forecast":
-        if routing.name == "osm":
+        if routing.name == "osm" and (hasattr(routing, "ready_graph") or hasattr(routing, "stage")):
             forecast = sim.forecast or sim
-            crews, staging_warnings = routing.stage(forecast.products.particles, crews)
+            if hasattr(routing, "ready_graph"):
+                crews, staging_warnings, stage_stats = stage_details(
+                    routing, routing.ready_graph(), forecast.products.particles, req.crews,
+                    req.reach_min, simulation_id=forecast.simulation_id
+                )
+            else:
+                crews, staging_warnings = routing.stage(forecast.products.particles, crews)
             staging_mode = "forecast"
         else:
             staging_warnings = [
@@ -55,6 +63,31 @@ def plan(req: PlanRequest, request: Request) -> dict:
     body = planner.plan(
         sim.products, req.target_level, crews, origins_p, req.n_checkpoints, routing, lc
     )
+    if req.compare_staging:
+        staged = crews
+        if stage_stats is None and routing.name == "osm":
+            forecast = sim.forecast or sim
+            staged, _, stage_stats = stage_details(
+                routing, routing.ready_graph(), forecast.products.particles, req.crews,
+                req.reach_min, simulation_id=forecast.simulation_id
+            )
+        stations = [Place(lon=c.lon, lat=c.lat, id=c.id) for c in req.crews]
+        other = planner.plan(sim.products, req.target_level,
+                             stations if staging_mode == "forecast" else staged,
+                             origins_p, req.n_checkpoints, routing, lc) if stage_stats else body
+        forecast_plan = body if staging_mode == "forecast" else other
+        station_plan = other if staging_mode == "forecast" else body
+        def comparison(plan_body, coverage):
+            cargo_id = next((f["properties"]["crew_id"] for f in plan_body["routes"]["features"]
+                             if f["properties"]["role"] == "to_cargo"), None)
+            return {"cargo_eta_min": plan_body["kpi"]["crew_eta_min"],
+                    "cargo_crew_id": cargo_id,
+                    "margin_or_window_note": plan_body["kpi"]["margin_min"],
+                    "coverage_reach": coverage}
+        body["staging_comparison"] = {
+            "stations": comparison(station_plan, stage_stats["coverage_reach_stations"] if stage_stats else None),
+            "forecast": comparison(forecast_plan, stage_stats["coverage_reach_forecast"] if stage_stats else None),
+        }
     # routes and checkpoints are only as real as the routing; land cover is reported as a warning
     mock = body.pop("_routing_mock") or "mock" in (sim.result.source, routing.name)
     warnings = [
@@ -75,11 +108,13 @@ def plan(req: PlanRequest, request: Request) -> dict:
                     "crew_id": c.id,
                     "synthetic": original.synthetic or staging_mode == "forecast",
                     "mode": staging_mode,
+                    **(stage_stats["positions"][i] if stage_stats and staging_mode == "forecast" else {}),
                 },
             }
-            for c, original in zip(crews, req.crews, strict=True)
+            for i, (c, original) in enumerate(zip(crews, req.crews, strict=True))
         ],
     }
+    body["staging_used"] = staging_mode
     body["simulation_id"] = req.simulation_id
     body["meta"] = make_meta(
         request, source="mock" if mock else sim.result.source, synthetic=synthetic, warnings=warnings

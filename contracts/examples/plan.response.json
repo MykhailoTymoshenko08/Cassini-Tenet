@@ -6,58 +6,104 @@
       "features": [
         {
           "type": "Feature",
-          "id": "crew-salcininkai",
+          "id": "vsat-tribonys",
           "geometry": {
             "type": "Point",
-            "coordinates": [25.402, 54.318]
+            "coordinates": [25.34199, 54.27594]
           },
           "properties": {
-            "crew_id": "crew-salcininkai",
+            "crew_id": "vsat-tribonys",
             "synthetic": true,
-            "mode": "stations"
+            "mode": "stations",
+            "from_base_km": null,
+            "drive_from_base_min": null,
+            "marginal_share": null
           }
         },
         {
           "type": "Feature",
-          "id": "crew-varena",
+          "id": "vsat-varena",
           "geometry": {
             "type": "Point",
-            "coordinates": [24.598, 54.226]
+            "coordinates": [24.56847, 54.21281]
           },
           "properties": {
-            "crew_id": "crew-varena",
+            "crew_id": "vsat-varena",
             "synthetic": true,
-            "mode": "stations"
+            "mode": "stations",
+            "from_base_km": null,
+            "drive_from_base_min": null,
+            "marginal_share": null
           }
         },
         {
           "type": "Feature",
-          "id": "crew-vilnius",
+          "id": "vsat-druskininkai",
           "geometry": {
             "type": "Point",
-            "coordinates": [25.462, 54.596]
+            "coordinates": [24.00068, 54.02041]
           },
           "properties": {
-            "crew_id": "crew-vilnius",
+            "crew_id": "vsat-druskininkai",
             "synthetic": true,
-            "mode": "stations"
+            "mode": "stations",
+            "from_base_km": null,
+            "drive_from_base_min": null,
+            "marginal_share": null
           }
         },
         {
           "type": "Feature",
-          "id": "crew-eisiskes",
+          "id": "police-pagiriai",
           "geometry": {
             "type": "Point",
-            "coordinates": [25.012, 54.185]
+            "coordinates": [25.20294, 54.57958]
           },
           "properties": {
-            "crew_id": "crew-eisiskes",
+            "crew_id": "police-pagiriai",
             "synthetic": true,
-            "mode": "stations"
+            "mode": "stations",
+            "from_base_km": null,
+            "drive_from_base_min": null,
+            "marginal_share": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "police-lentvaris",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [25.05078, 54.64416]
+          },
+          "properties": {
+            "crew_id": "police-lentvaris",
+            "synthetic": true,
+            "mode": "stations",
+            "from_base_km": null,
+            "drive_from_base_min": null,
+            "marginal_share": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "police-kaisiadorys",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [24.4542, 54.86123]
+          },
+          "properties": {
+            "crew_id": "police-kaisiadorys",
+            "synthetic": true,
+            "mode": "stations",
+            "from_base_km": null,
+            "drive_from_base_min": null,
+            "marginal_share": null
           }
         }
       ]
     },
+    "staging_used": "stations",
+    "staging_comparison": null,
     "simulation_id": "sim_84eb8fac27c9daa9",
     "target": {
       "type": "Feature",
@@ -80,23 +126,22 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [25.402, 54.318],
-              [25.3708, 54.3256],
-              [25.33698, 54.32929],
-              [25.30333, 54.3332],
-              [25.27297, 54.34211],
-              [25.24467, 54.35414],
-              [25.21441, 54.36321],
+              [25.34199, 54.27594],
+              [25.31872, 54.29335],
+              [25.28769, 54.30614],
+              [25.25461, 54.31771],
+              [25.22955, 54.33408],
+              [25.20816, 54.35264],
               [25.18125, 54.36791]
             ]
           },
           "properties": {
-            "crew_id": "crew-salcininkai",
-            "eta_min": 22.1,
+            "crew_id": "vsat-tribonys",
+            "eta_min": 21.4,
             "dispatch_min": 5.0,
-            "drive_min": 17.1,
+            "drive_min": 16.4,
             "walk_min": 0.0,
-            "distance_km": 15.58,
+            "distance_km": 14.81,
             "is_assigned": true,
             "role": "to_cargo",
             "checkpoint_rank": null
@@ -108,31 +153,31 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [24.598, 54.226],
-              [24.63642, 54.23238],
-              [24.67379, 54.2403],
-              [24.70971, 54.25033],
-              [24.74438, 54.26221],
-              [24.77846, 54.27497],
-              [24.81286, 54.28727],
-              [24.8484, 54.29793],
-              [24.88551, 54.30631],
-              [24.92407, 54.31256],
-              [24.96353, 54.31751],
-              [25.00304, 54.32238],
-              [25.04184, 54.32828],
-              [25.07951, 54.33588],
-              [25.11606, 54.34513],
+              [24.56847, 54.21281],
+              [24.60797, 54.22139],
+              [24.6465, 54.23134],
+              [24.68394, 54.24281],
+              [24.72071, 54.25523],
+              [24.75761, 54.2675],
+              [24.79544, 54.27847],
+              [24.83476, 54.2874],
+              [24.87555, 54.29426],
+              [24.91727, 54.29981],
+              [24.95903, 54.30533],
+              [24.9999, 54.31208],
+              [25.03934, 54.32087],
+              [25.07736, 54.33166],
+              [25.11458, 54.34361],
               [25.15196, 54.35535]
             ]
           },
           "properties": {
-            "crew_id": "crew-varena",
-            "eta_min": 38.9,
+            "crew_id": "vsat-varena",
+            "eta_min": 40.5,
             "dispatch_min": 5.0,
-            "drive_min": 33.9,
+            "drive_min": 35.5,
             "walk_min": 0.0,
-            "distance_km": 39.1,
+            "distance_km": 41.39,
             "is_assigned": false,
             "role": "to_checkpoint",
             "checkpoint_rank": 3
@@ -144,29 +189,31 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [25.462, 54.596],
-              [25.44817, 54.57604],
-              [25.43601, 54.55555],
-              [25.42223, 54.53558],
-              [25.40402, 54.51701],
-              [25.38049, 54.50012],
-              [25.35328, 54.48439],
-              [25.32591, 54.46871],
-              [25.30219, 54.45189],
-              [25.28434, 54.43321],
-              [25.27195, 54.41282],
-              [25.26209, 54.39163],
-              [25.25076, 54.37091],
+              [24.00068, 54.02041],
+              [24.08016, 54.04563],
+              [24.15784, 54.0732],
+              [24.23577, 54.10054],
+              [24.31614, 54.12485],
+              [24.40042, 54.14426],
+              [24.48863, 54.15869],
+              [24.57927, 54.17003],
+              [24.66982, 54.18147],
+              [24.75771, 54.19634],
+              [24.84126, 54.21682],
+              [24.92042, 54.24305],
+              [24.99676, 54.273],
+              [25.07296, 54.30323],
+              [25.15173, 54.33021],
               [25.2348, 54.35165]
             ]
           },
           "properties": {
-            "crew_id": "crew-vilnius",
-            "eta_min": 34.3,
+            "crew_id": "vsat-druskininkai",
+            "eta_min": 81.6,
             "dispatch_min": 5.0,
-            "drive_min": 29.3,
+            "drive_min": 76.6,
             "walk_min": 0.0,
-            "distance_km": 31.43,
+            "distance_km": 89.34,
             "is_assigned": false,
             "role": "to_checkpoint",
             "checkpoint_rank": 2
@@ -178,27 +225,96 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [25.012, 54.185],
-              [25.02205, 54.20596],
-              [25.03626, 54.22571],
-              [25.05777, 54.24334],
-              [25.08491, 54.25933],
-              [25.11208, 54.27531],
-              [25.13329, 54.29302],
-              [25.14602, 54.31321],
-              [25.15283, 54.33514],
-              [25.15965, 54.35705],
-              [25.17197, 54.37737],
+              [25.20294, 54.57958],
+              [25.19905, 54.5592],
+              [25.1946, 54.53883],
+              [25.19417, 54.51838],
+              [25.19803, 54.49783],
+              [25.20192, 54.47729],
+              [25.20154, 54.45683],
+              [25.19695, 54.43647],
+              [25.1923, 54.4161],
               [25.19125, 54.39566]
             ]
           },
           "properties": {
-            "crew_id": "crew-eisiskes",
-            "eta_min": 31.2,
+            "crew_id": "police-pagiriai",
+            "eta_min": 26.4,
             "dispatch_min": 5.0,
-            "drive_min": 26.2,
+            "drive_min": 21.4,
             "walk_min": 0.0,
-            "distance_km": 26.79,
+            "distance_km": 20.57,
+            "is_assigned": false,
+            "role": "to_checkpoint",
+            "checkpoint_rank": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 4,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [25.05078, 54.64416],
+              [25.06781, 54.62409],
+              [25.08193, 54.60339],
+              [25.09181, 54.5818],
+              [25.09797, 54.55941],
+              [25.10262, 54.5367],
+              [25.10884, 54.51433],
+              [25.11927, 54.49286],
+              [25.13505, 54.47253],
+              [25.15528, 54.45315],
+              [25.17736, 54.43416],
+              [25.19801, 54.41487],
+              [25.21467, 54.39474],
+              [25.22651, 54.37357],
+              [25.2348, 54.35165]
+            ]
+          },
+          "properties": {
+            "crew_id": "police-lentvaris",
+            "eta_min": 36.6,
+            "dispatch_min": 5.0,
+            "drive_min": 31.6,
+            "walk_min": 0.0,
+            "distance_km": 35.08,
+            "is_assigned": false,
+            "role": "to_checkpoint",
+            "checkpoint_rank": 2
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 5,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [24.4542, 54.86123],
+              [24.5114, 54.83437],
+              [24.56274, 54.80438],
+              [24.60676, 54.7705],
+              [24.64486, 54.73349],
+              [24.68075, 54.69532],
+              [24.719, 54.65844],
+              [24.76331, 54.62482],
+              [24.81524, 54.59528],
+              [24.87366, 54.56922],
+              [24.93529, 54.54489],
+              [24.99601, 54.52007],
+              [25.05237, 54.49295],
+              [25.10283, 54.46271],
+              [25.14822, 54.4298],
+              [25.19125, 54.39566]
+            ]
+          },
+          "properties": {
+            "crew_id": "police-kaisiadorys",
+            "eta_min": 66.0,
+            "dispatch_min": 5.0,
+            "drive_min": 61.0,
+            "walk_min": 0.0,
+            "distance_km": 71.2,
             "is_assigned": false,
             "role": "to_checkpoint",
             "checkpoint_rank": 1
@@ -215,20 +331,19 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [25.402, 54.318],
-              [25.3708, 54.3256],
-              [25.33698, 54.32929],
-              [25.30333, 54.3332],
-              [25.27297, 54.34211],
-              [25.24467, 54.35414],
-              [25.21441, 54.36321],
+              [25.34199, 54.27594],
+              [25.31872, 54.29335],
+              [25.28769, 54.30614],
+              [25.25461, 54.31771],
+              [25.22955, 54.33408],
+              [25.20816, 54.35264],
               [25.18125, 54.36791]
             ]
           },
           "properties": {
-            "crew_id": "crew-salcininkai",
+            "crew_id": "vsat-tribonys",
             "mode": "drive",
-            "minutes": 17.1
+            "minutes": 16.4
           }
         },
         {
@@ -237,28 +352,28 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [24.598, 54.226],
-              [24.63642, 54.23238],
-              [24.67379, 54.2403],
-              [24.70971, 54.25033],
-              [24.74438, 54.26221],
-              [24.77846, 54.27497],
-              [24.81286, 54.28727],
-              [24.8484, 54.29793],
-              [24.88551, 54.30631],
-              [24.92407, 54.31256],
-              [24.96353, 54.31751],
-              [25.00304, 54.32238],
-              [25.04184, 54.32828],
-              [25.07951, 54.33588],
-              [25.11606, 54.34513],
+              [24.56847, 54.21281],
+              [24.60797, 54.22139],
+              [24.6465, 54.23134],
+              [24.68394, 54.24281],
+              [24.72071, 54.25523],
+              [24.75761, 54.2675],
+              [24.79544, 54.27847],
+              [24.83476, 54.2874],
+              [24.87555, 54.29426],
+              [24.91727, 54.29981],
+              [24.95903, 54.30533],
+              [24.9999, 54.31208],
+              [25.03934, 54.32087],
+              [25.07736, 54.33166],
+              [25.11458, 54.34361],
               [25.15196, 54.35535]
             ]
           },
           "properties": {
-            "crew_id": "crew-varena",
+            "crew_id": "vsat-varena",
             "mode": "drive",
-            "minutes": 33.9
+            "minutes": 35.5
           }
         },
         {
@@ -267,26 +382,28 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [25.462, 54.596],
-              [25.44817, 54.57604],
-              [25.43601, 54.55555],
-              [25.42223, 54.53558],
-              [25.40402, 54.51701],
-              [25.38049, 54.50012],
-              [25.35328, 54.48439],
-              [25.32591, 54.46871],
-              [25.30219, 54.45189],
-              [25.28434, 54.43321],
-              [25.27195, 54.41282],
-              [25.26209, 54.39163],
-              [25.25076, 54.37091],
+              [24.00068, 54.02041],
+              [24.08016, 54.04563],
+              [24.15784, 54.0732],
+              [24.23577, 54.10054],
+              [24.31614, 54.12485],
+              [24.40042, 54.14426],
+              [24.48863, 54.15869],
+              [24.57927, 54.17003],
+              [24.66982, 54.18147],
+              [24.75771, 54.19634],
+              [24.84126, 54.21682],
+              [24.92042, 54.24305],
+              [24.99676, 54.273],
+              [25.07296, 54.30323],
+              [25.15173, 54.33021],
               [25.2348, 54.35165]
             ]
           },
           "properties": {
-            "crew_id": "crew-vilnius",
+            "crew_id": "vsat-druskininkai",
             "mode": "drive",
-            "minutes": 29.3
+            "minutes": 76.6
           }
         },
         {
@@ -295,24 +412,81 @@
           "geometry": {
             "type": "LineString",
             "coordinates": [
-              [25.012, 54.185],
-              [25.02205, 54.20596],
-              [25.03626, 54.22571],
-              [25.05777, 54.24334],
-              [25.08491, 54.25933],
-              [25.11208, 54.27531],
-              [25.13329, 54.29302],
-              [25.14602, 54.31321],
-              [25.15283, 54.33514],
-              [25.15965, 54.35705],
-              [25.17197, 54.37737],
+              [25.20294, 54.57958],
+              [25.19905, 54.5592],
+              [25.1946, 54.53883],
+              [25.19417, 54.51838],
+              [25.19803, 54.49783],
+              [25.20192, 54.47729],
+              [25.20154, 54.45683],
+              [25.19695, 54.43647],
+              [25.1923, 54.4161],
               [25.19125, 54.39566]
             ]
           },
           "properties": {
-            "crew_id": "crew-eisiskes",
+            "crew_id": "police-pagiriai",
             "mode": "drive",
-            "minutes": 26.2
+            "minutes": 21.4
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 4,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [25.05078, 54.64416],
+              [25.06781, 54.62409],
+              [25.08193, 54.60339],
+              [25.09181, 54.5818],
+              [25.09797, 54.55941],
+              [25.10262, 54.5367],
+              [25.10884, 54.51433],
+              [25.11927, 54.49286],
+              [25.13505, 54.47253],
+              [25.15528, 54.45315],
+              [25.17736, 54.43416],
+              [25.19801, 54.41487],
+              [25.21467, 54.39474],
+              [25.22651, 54.37357],
+              [25.2348, 54.35165]
+            ]
+          },
+          "properties": {
+            "crew_id": "police-lentvaris",
+            "mode": "drive",
+            "minutes": 31.6
+          }
+        },
+        {
+          "type": "Feature",
+          "id": 5,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [24.4542, 54.86123],
+              [24.5114, 54.83437],
+              [24.56274, 54.80438],
+              [24.60676, 54.7705],
+              [24.64486, 54.73349],
+              [24.68075, 54.69532],
+              [24.719, 54.65844],
+              [24.76331, 54.62482],
+              [24.81524, 54.59528],
+              [24.87366, 54.56922],
+              [24.93529, 54.54489],
+              [24.99601, 54.52007],
+              [25.05237, 54.49295],
+              [25.10283, 54.46271],
+              [25.14822, 54.4298],
+              [25.19125, 54.39566]
+            ]
+          },
+          "properties": {
+            "crew_id": "police-kaisiadorys",
+            "mode": "drive",
+            "minutes": 61.0
           }
         }
       ]
@@ -379,9 +553,9 @@
       "checkpoints_needed_to_seal": null,
       "staffed_checkpoints": 3,
       "leak_share_strict": null,
-      "crew_eta_min": 22.1,
+      "crew_eta_min": 21.4,
       "collector_eta_min": 16.3,
-      "margin_min": -5.8,
+      "margin_min": -5.1,
       "checkpoints_coverage": 0.4722,
       "checkpoints_leak_share": null,
       "leak_share_fast": null,
@@ -390,10 +564,11 @@
     },
     "meta": {
       "warnings": [
+        "Forecast staging unavailable without ready OSM routing; using stations",
         "land-cover shares use mock classes (no CORINE raster on this server)"
       ],
       "request_id": "example-plan",
-      "generated_at": "2026-11-28T22:34:22.954562Z",
+      "generated_at": "2026-11-28T22:39:58.087284Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

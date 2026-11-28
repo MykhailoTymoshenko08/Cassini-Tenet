@@ -1,8 +1,14 @@
 import { Layer, Source } from "react-map-gl/maplibre";
 import type { LandcoverLayer as LandcoverConfig } from "@/shared/api";
+import { env } from "@/shared/config";
 
 function tileUrl(config: LandcoverConfig): string | null {
-  if (config.type === "xyz") return config.url;
+  if (config.type === "xyz") {
+    // The API may return its own host behind the dev proxy. Keep local tiles on the app origin.
+    return env.apiBaseUrl
+      ? config.url
+      : config.url.replace(/^https?:\/\/[^/]+(?=\/api\/v1\/tiles\/landcover\/)/, "");
+  }
   if (config.type === "wms") {
     const params = new URLSearchParams({
       SERVICE: "WMS",

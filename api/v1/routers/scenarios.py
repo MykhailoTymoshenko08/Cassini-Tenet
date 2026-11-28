@@ -33,6 +33,7 @@ def scenarios(request: Request) -> dict:
         nights.append({
             **n,
             "demo_observation": track[0] if track else None,
+            "demo_observation_inland": sc.get("demo_observations_inland", {}).get(n["night"]),
             "demo_observations": track,
             "demo_find": sc.get("demo_finds", {}).get(n["night"]),
         })  # fmt: skip

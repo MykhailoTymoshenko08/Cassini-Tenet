@@ -11,6 +11,7 @@ from api.v1.routers import (
     plan,
     scenarios,
     simulate,
+    stage,
 )
 from api.v1.schemas import ErrorResponse
 
@@ -20,5 +21,5 @@ ERRORS = {
 }
 
 router = APIRouter(responses=ERRORS)
-for m in (health, scenarios, simulate, assimilate, plan, backtrack, finds, layers):
+for m in (health, scenarios, simulate, assimilate, stage, plan, backtrack, finds, layers):
     router.include_router(m.router)

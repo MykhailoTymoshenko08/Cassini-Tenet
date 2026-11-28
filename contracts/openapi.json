@@ -230,6 +230,57 @@
         }
       }
     },
+    "/api/v1/stage": {
+      "post": {
+        "tags": [
+          "interception"
+        ],
+        "summary": "Stage crews before radar contact",
+        "operationId": "stage_api_v1_stage_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/plan": {
       "post": {
         "tags": [
@@ -1582,6 +1633,42 @@
             "title": "Synthetic",
             "description": "True for made-up demo crews",
             "default": true
+          },
+          "agency": {
+            "type": "string",
+            "enum": [
+              "VSAT",
+              "police"
+            ],
+            "title": "Agency",
+            "default": "VSAT"
+          },
+          "base_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Name"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatLon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage_radius_km": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Stage Radius Km",
+            "default": 40
           }
         },
         "type": "object",
@@ -2793,6 +2880,28 @@
         "title": "LandcoverShares",
         "description": "Shares of the area by land-cover class; they sum to 1."
       },
+      "LatLon": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "title": "LatLon"
+      },
       "LaunchPointCollection": {
         "properties": {
           "type": {
@@ -3520,7 +3629,7 @@
             ],
             "title": "Staging",
             "description": "Forecast stages before the night using only the original /simulate particles",
-            "default": "stations"
+            "default": "forecast"
           },
           "simulation_id": {
             "type": "string",
@@ -3568,6 +3677,24 @@
             "title": "Target Level",
             "description": "Contour to plan on",
             "default": 0.8
+          },
+          "compare_staging": {
+            "type": "boolean",
+            "title": "Compare Staging",
+            "default": false
+          },
+          "reach_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach Min",
+            "description": "Forecast staging reach window"
           }
         },
         "type": "object",
@@ -3583,6 +3710,31 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/StagingCollection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "staging_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stations",
+                  "forecast"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staging Used"
+          },
+          "staging_comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StagingComparison"
               },
               {
                 "type": "null"
@@ -3951,6 +4103,42 @@
             "type": "boolean",
             "title": "Synthetic",
             "default": true
+          },
+          "agency": {
+            "type": "string",
+            "enum": [
+              "VSAT",
+              "police"
+            ],
+            "title": "Agency",
+            "default": "VSAT"
+          },
+          "base_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Name"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatLon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage_radius_km": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Stage Radius Km",
+            "default": 40
           }
         },
         "type": "object",
@@ -4033,6 +4221,16 @@
               }
             ],
             "description": "SYNTHETIC radar contact to use for /assimilate in the demo; null if none (the first of demo_observations)"
+          },
+          "demo_observation_inland": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Observation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "demo_observations": {
             "anyOf": [
@@ -4341,6 +4539,149 @@
         ],
         "title": "SimulationStats"
       },
+      "StageKpi": {
+        "properties": {
+          "coverage_reach_stations": {
+            "type": "number",
+            "title": "Coverage Reach Stations"
+          },
+          "coverage_reach_forecast": {
+            "type": "number",
+            "title": "Coverage Reach Forecast"
+          },
+          "mean_eta_min_stations": {
+            "type": "number",
+            "title": "Mean Eta Min Stations"
+          },
+          "mean_eta_min_forecast": {
+            "type": "number",
+            "title": "Mean Eta Min Forecast"
+          },
+          "reach_min": {
+            "type": "number",
+            "title": "Reach Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coverage_reach_stations",
+          "coverage_reach_forecast",
+          "mean_eta_min_stations",
+          "mean_eta_min_forecast",
+          "reach_min"
+        ],
+        "title": "StageKpi"
+      },
+      "StagePosition": {
+        "properties": {
+          "crew_id": {
+            "type": "string",
+            "title": "Crew Id"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "from_base_km": {
+            "type": "number",
+            "title": "From Base Km"
+          },
+          "drive_from_base_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drive From Base Min"
+          },
+          "marginal_share": {
+            "type": "number",
+            "title": "Marginal Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "crew_id",
+          "lat",
+          "lon",
+          "from_base_km",
+          "drive_from_base_min",
+          "marginal_share"
+        ],
+        "title": "StagePosition"
+      },
+      "StageRequest": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id"
+          },
+          "crews": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Crew"
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crews"
+          },
+          "reach_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id"
+        ],
+        "title": "StageRequest"
+      },
+      "StageResponse": {
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "staging_positions": {
+            "items": {
+              "$ref": "#/components/schemas/StagePosition"
+            },
+            "type": "array",
+            "title": "Staging Positions"
+          },
+          "kpi": {
+            "$ref": "#/components/schemas/StageKpi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meta",
+          "staging_positions",
+          "kpi"
+        ],
+        "title": "StageResponse"
+      },
       "StagingCollection": {
         "properties": {
           "type": {
@@ -4363,6 +4704,64 @@
           "features"
         ],
         "title": "StagingCollection"
+      },
+      "StagingComparison": {
+        "properties": {
+          "stations": {
+            "$ref": "#/components/schemas/StagingComparisonMode"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/StagingComparisonMode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stations",
+          "forecast"
+        ],
+        "title": "StagingComparison"
+      },
+      "StagingComparisonMode": {
+        "properties": {
+          "cargo_eta_min": {
+            "type": "number",
+            "title": "Cargo Eta Min"
+          },
+          "cargo_crew_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cargo Crew Id"
+          },
+          "margin_or_window_note": {
+            "type": "number",
+            "title": "Margin Or Window Note"
+          },
+          "coverage_reach": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Reach"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cargo_eta_min",
+          "margin_or_window_note"
+        ],
+        "title": "StagingComparisonMode"
       },
       "StagingFeature": {
         "properties": {
@@ -4417,6 +4816,39 @@
               "forecast"
             ],
             "title": "Mode"
+          },
+          "from_base_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Base Km"
+          },
+          "drive_from_base_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drive From Base Min"
+          },
+          "marginal_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marginal Share"
           }
         },
         "type": "object",

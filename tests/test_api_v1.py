@@ -116,7 +116,9 @@ def test_scenarios():
     nights = {str(n.night): n for n in sc.nights}
     assert "2025-10-04" in nights and len(nights) >= 2
     assert nights["2025-10-04"].balloons_reported == 25
-    assert 3 <= len(sc.crews) <= 4 and all(c.synthetic for c in sc.crews)
+    assert len(sc.crews) == 6 and all(c.synthetic for c in sc.crews)
+    assert [c.agency for c in sc.crews].count("VSAT") == 3
+    assert [c.agency for c in sc.crews].count("police") == 3
     assert {o.name for o in sc.collector_origins} >= {"Vilnius", "Šalčininkai", "Eišiškės"}
     assert (sc.airport.lat, sc.airport.lon, sc.airport.buffer_km) == (54.6341, 25.2858, 10)
     assert sc.meta.synthetic is True
@@ -263,7 +265,7 @@ def test_plan(assimilated, crews):
     assert [f.properties.crew_id for f in p.routes.features] == [c["id"] for c in crews]
     assert [f.properties.rank for f in p.checkpoints.features] == [1, 2, 3]
 
-    # roles: one crew to the cargo, the other three to checkpoints 1..3
+    # roles: one crew to cargo, remaining crews to checkpoints 1..3
     cargo = [f for f in p.routes.features if f.properties.role == "to_cargo"]
     assert len(cargo) == 1
     a = cargo[0].properties
@@ -271,7 +273,7 @@ def test_plan(assimilated, crews):
     assert cargo[0].geometry.coordinates[-1] == p.target.geometry.coordinates
     others = [f for f in p.routes.features if f.properties.role == "to_checkpoint"]
     assert not any(f.properties.is_assigned for f in others)
-    assert sorted(f.properties.checkpoint_rank for f in others) == [1, 2, 3]
+    assert set(f.properties.checkpoint_rank for f in others) == {1, 2, 3}
     cp_xy = {f.properties.rank: f.geometry.coordinates for f in p.checkpoints.features}
     for f in others:
         assert f.geometry.coordinates[-1] == cp_xy[f.properties.checkpoint_rank]

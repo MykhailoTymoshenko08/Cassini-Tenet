@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stage crews before radar contact */
+        post: operations["stage_api_v1_stage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plan": {
         parameters: {
             query?: never;
@@ -492,6 +509,20 @@ export interface components {
              * @default true
              */
             synthetic: boolean;
+            /**
+             * Agency
+             * @default VSAT
+             * @enum {string}
+             */
+            agency: "VSAT" | "police";
+            /** Base Name */
+            base_name?: string | null;
+            base?: components["schemas"]["LatLon"] | null;
+            /**
+             * Stage Radius Km
+             * @default 40
+             */
+            stage_radius_km: number;
         };
         /** DeleteFindsResponse */
         DeleteFindsResponse: {
@@ -975,6 +1006,13 @@ export interface components {
             /** Other */
             other: number;
         };
+        /** LatLon */
+        LatLon: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+        };
         /** LaunchPointCollection */
         LaunchPointCollection: {
             /**
@@ -1303,7 +1341,7 @@ export interface components {
             /**
              * Staging
              * @description Forecast stages before the night using only the original /simulate particles
-             * @default stations
+             * @default forecast
              * @enum {string}
              */
             staging: "stations" | "forecast";
@@ -1331,10 +1369,23 @@ export interface components {
              * @enum {number}
              */
             target_level: 0.5 | 0.8 | 0.95;
+            /**
+             * Compare Staging
+             * @default false
+             */
+            compare_staging: boolean;
+            /**
+             * Reach Min
+             * @description Forecast staging reach window
+             */
+            reach_min?: number | null;
         };
         /** PlanResponse */
         PlanResponse: {
             staging_positions?: components["schemas"]["StagingCollection"] | null;
+            /** Staging Used */
+            staging_used?: ("stations" | "forecast") | null;
+            staging_comparison?: components["schemas"]["StagingComparison"] | null;
             /** Simulation Id */
             simulation_id: string;
             target: components["schemas"]["TargetFeature"];
@@ -1503,6 +1554,20 @@ export interface components {
              * @default true
              */
             synthetic: boolean;
+            /**
+             * Agency
+             * @default VSAT
+             * @enum {string}
+             */
+            agency: "VSAT" | "police";
+            /** Base Name */
+            base_name?: string | null;
+            base?: components["schemas"]["LatLon"] | null;
+            /**
+             * Stage Radius Km
+             * @default 40
+             */
+            stage_radius_km: number;
         };
         /** ScenarioDefaults */
         ScenarioDefaults: {
@@ -1534,6 +1599,7 @@ export interface components {
             balloons_reported: number | null;
             /** @description SYNTHETIC radar contact to use for /assimilate in the demo; null if none (the first of demo_observations) */
             demo_observation?: components["schemas"]["Observation"] | null;
+            demo_observation_inland?: components["schemas"]["Observation"] | null;
             /**
              * Demo Observations
              * @description SYNTHETIC radar track for the demo, in order: chain each /assimilate on the previous result; the last one may have last_contact=true. Null if none
@@ -1664,6 +1730,50 @@ export interface components {
              */
             share_outside_lithuania: number;
         };
+        /** StageKpi */
+        StageKpi: {
+            /** Coverage Reach Stations */
+            coverage_reach_stations: number;
+            /** Coverage Reach Forecast */
+            coverage_reach_forecast: number;
+            /** Mean Eta Min Stations */
+            mean_eta_min_stations: number;
+            /** Mean Eta Min Forecast */
+            mean_eta_min_forecast: number;
+            /** Reach Min */
+            reach_min: number;
+        };
+        /** StagePosition */
+        StagePosition: {
+            /** Crew Id */
+            crew_id: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** From Base Km */
+            from_base_km: number;
+            /** Drive From Base Min */
+            drive_from_base_min: number | null;
+            /** Marginal Share */
+            marginal_share: number;
+        };
+        /** StageRequest */
+        StageRequest: {
+            /** Simulation Id */
+            simulation_id: string;
+            /** Crews */
+            crews?: components["schemas"]["Crew"][] | null;
+            /** Reach Min */
+            reach_min?: number | null;
+        };
+        /** StageResponse */
+        StageResponse: {
+            meta: components["schemas"]["Meta"];
+            /** Staging Positions */
+            staging_positions: components["schemas"]["StagePosition"][];
+            kpi: components["schemas"]["StageKpi"];
+        };
         /** StagingCollection */
         StagingCollection: {
             /**
@@ -1674,6 +1784,22 @@ export interface components {
             type: "FeatureCollection";
             /** Features */
             features: components["schemas"]["StagingFeature"][];
+        };
+        /** StagingComparison */
+        StagingComparison: {
+            stations: components["schemas"]["StagingComparisonMode"];
+            forecast: components["schemas"]["StagingComparisonMode"];
+        };
+        /** StagingComparisonMode */
+        StagingComparisonMode: {
+            /** Cargo Eta Min */
+            cargo_eta_min: number;
+            /** Cargo Crew Id */
+            cargo_crew_id?: string | null;
+            /** Margin Or Window Note */
+            margin_or_window_note: number;
+            /** Coverage Reach */
+            coverage_reach?: number | null;
         };
         /** StagingFeature */
         StagingFeature: {
@@ -1702,6 +1828,12 @@ export interface components {
              * @enum {string}
              */
             mode: "stations" | "forecast";
+            /** From Base Km */
+            from_base_km?: number | null;
+            /** Drive From Base Min */
+            drive_from_base_min?: number | null;
+            /** Marginal Share */
+            marginal_share?: number | null;
         };
         /** TargetFeature */
         TargetFeature: {
@@ -1982,6 +2114,48 @@ export interface operations {
             };
             /** @description Backend not implemented yet */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stage_api_v1_stage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

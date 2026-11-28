@@ -15,6 +15,15 @@
           "synthetic": true,
           "last_contact": false
         },
+        "demo_observation_inland": {
+          "lat": 54.8061,
+          "lon": 24.44319,
+          "time": "2025-10-04T23:40:00+03:00",
+          "altitude_m": null,
+          "sigma_km": 1.5,
+          "synthetic": true,
+          "last_contact": false
+        },
         "demo_observations": [
           {
             "lat": 54.3695,
@@ -43,6 +52,7 @@
         "label": "Second airport closure, several dozen balloons",
         "balloons_reported": null,
         "demo_observation": null,
+        "demo_observation_inland": null,
         "demo_observations": null,
         "demo_find": null
       },
@@ -51,6 +61,7 @@
         "label": "Up to 66 balloons on radar, shoot-down authorised",
         "balloons_reported": null,
         "demo_observation": null,
+        "demo_observation_inland": null,
         "demo_observations": null,
         "demo_find": null
       },
@@ -59,6 +70,7 @@
         "label": "Record ~60 balloons on radar, airport shut 8 h",
         "balloons_reported": null,
         "demo_observation": null,
+        "demo_observation_inland": null,
         "demo_observations": null,
         "demo_find": null
       },
@@ -67,38 +79,95 @@
         "label": "Most intense wave of 2026, landing in Vilnius (Žirmūnai)",
         "balloons_reported": null,
         "demo_observation": null,
+        "demo_observation_inland": null,
         "demo_observations": null,
         "demo_find": null
       }
     ],
     "crews": [
       {
-        "lat": 54.318,
-        "lon": 25.402,
-        "id": "crew-salcininkai",
-        "name": "Šalčininkai crew",
-        "synthetic": true
+        "lat": 54.27594,
+        "lon": 25.34199,
+        "id": "vsat-tribonys",
+        "name": "Tribonys VSAT",
+        "synthetic": true,
+        "agency": "VSAT",
+        "base_name": "Tribonys",
+        "base": {
+          "lat": 54.27594,
+          "lon": 25.34199
+        },
+        "stage_radius_km": 40.0
       },
       {
-        "lat": 54.226,
-        "lon": 24.598,
-        "id": "crew-varena",
-        "name": "Varėna crew",
-        "synthetic": true
+        "lat": 54.21281,
+        "lon": 24.56847,
+        "id": "vsat-varena",
+        "name": "Varėna VSAT",
+        "synthetic": true,
+        "agency": "VSAT",
+        "base_name": "Varėna",
+        "base": {
+          "lat": 54.21281,
+          "lon": 24.56847
+        },
+        "stage_radius_km": 40.0
       },
       {
-        "lat": 54.596,
-        "lon": 25.462,
-        "id": "crew-vilnius",
-        "name": "Vilnius district crew",
-        "synthetic": true
+        "lat": 54.02041,
+        "lon": 24.00068,
+        "id": "vsat-druskininkai",
+        "name": "Druskininkai VSAT",
+        "synthetic": true,
+        "agency": "VSAT",
+        "base_name": "Druskininkai",
+        "base": {
+          "lat": 54.02041,
+          "lon": 24.00068
+        },
+        "stage_radius_km": 40.0
       },
       {
-        "lat": 54.185,
-        "lon": 25.012,
-        "id": "crew-eisiskes",
-        "name": "Eišiškės crew",
-        "synthetic": true
+        "lat": 54.57958,
+        "lon": 25.20294,
+        "id": "police-pagiriai",
+        "name": "Pagiriai police",
+        "synthetic": true,
+        "agency": "police",
+        "base_name": "Pagiriai",
+        "base": {
+          "lat": 54.57958,
+          "lon": 25.20294
+        },
+        "stage_radius_km": 60.0
+      },
+      {
+        "lat": 54.64416,
+        "lon": 25.05078,
+        "id": "police-lentvaris",
+        "name": "Lentvaris police",
+        "synthetic": true,
+        "agency": "police",
+        "base_name": "Lentvaris",
+        "base": {
+          "lat": 54.64416,
+          "lon": 25.05078
+        },
+        "stage_radius_km": 60.0
+      },
+      {
+        "lat": 54.86123,
+        "lon": 24.4542,
+        "id": "police-kaisiadorys",
+        "name": "Kaišiadorys police",
+        "synthetic": true,
+        "agency": "police",
+        "base_name": "Kaišiadorys",
+        "base": {
+          "lat": 54.86123,
+          "lon": 24.4542
+        },
+        "stage_radius_km": 60.0
       }
     ],
     "collector_origins": [
@@ -140,7 +209,7 @@
     "meta": {
       "warnings": null,
       "request_id": "example-scenarios",
-      "generated_at": "2026-11-28T22:34:22.753809Z",
+      "generated_at": "2026-11-28T22:39:57.894328Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

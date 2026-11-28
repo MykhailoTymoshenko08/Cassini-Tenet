@@ -312,7 +312,7 @@ def test_plan_osm_integration(monkeypatch, capsys):
         sim = client.post("/api/v1/simulate", json=body).json()
         t0 = time.perf_counter()
         r = client.post(
-            "/api/v1/plan", json={"simulation_id": sim["simulation_id"], "crews": crews}
+            "/api/v1/plan", json={"simulation_id": sim["simulation_id"], "crews": crews, "staging": "stations"}
         )
         return r, time.perf_counter() - t0
 

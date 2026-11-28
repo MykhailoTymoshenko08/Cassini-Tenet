@@ -48,8 +48,8 @@ export function MapView({ children, fitTo, attribution, onClick, cursor }: MapVi
         cursor={cursor}
         onError={(e) => {
           console.warn("Map error", e.error);
-          // Only a failed style means no background; a single missing tile is not worth a notice.
-          if (!e.target.isStyleLoaded()) setBaseMapFailed(true);
+          // Style loading can still be in progress when an overlay tile fails.
+          if (String(e.error).includes(env.mapStyleUrl)) setBaseMapFailed(true);
         }}
         onClick={onClick ? (e: MapLayerMouseEvent) => onClick(e.lngLat) : undefined}
         onLoad={() => {
