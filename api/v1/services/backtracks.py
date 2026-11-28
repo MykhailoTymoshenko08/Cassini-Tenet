@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from api.v1.mocks.borders import in_belarus
-from api.v1.schemas import Find
+from api.v1.schemas import BacktrackFind, Find
 from api.v1.services import planner
 from api.v1.services.model_adapter import ModelAdapter, SimulationResult
 from api.v1.services.products import build_products, contours_fc, launch_points_fc
 
 
 def run(
-    adapter: ModelAdapter, find: Find, n_particles: int, seed: int
+    adapter: ModelAdapter, find: Find | BacktrackFind, n_particles: int, seed: int
 ) -> tuple[dict, SimulationResult]:
     """(body without `meta`, adapter result). Raises whatever the adapter raises."""
     result = adapter.backtrack(find, n_particles, seed)

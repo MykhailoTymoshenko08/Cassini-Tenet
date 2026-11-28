@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Scenarios, SimulationResponse } from "@/shared/api";
 import { localTimeToIso, vilniusZoneName } from "@/shared/lib/format";
+import { useSession } from "@/entities/session";
 import { Button, ErrorAlert, SyntheticBadge } from "@/shared/ui";
 import { draftPosition, useContactDraft } from "../model/draft";
 import { useNarrowAndPlan } from "../model/use-narrow-and-plan";
@@ -27,13 +28,25 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
   const [formError, setFormError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  const assimilation = useSession((s) => s.assimilation);
+  const chainRoot = useSession((s) => s.chainRoot);
+  const nContacts = useSession((s) => s.nContacts);
+  const clearIntercept = useSession((s) => s.clearIntercept);
+  // contacts chain on the previous result of this night's forecast
+  const chained = !!simulation && !!assimilation && chainRoot === simulation.simulation_id;
+  const step = chained ? nContacts : 0;
+  const lostAlready = chained && !!assimilation?.observation.last_contact;
+
   const defaultSigma = scenarios?.defaults.sigma_km ?? 1.5;
   useEffect(() => {
-    if (simulation && draft.prefilledFor !== simulation.simulation_id) {
-      const demo = scenarios?.nights.find((n) => n.night === simulation.night)?.demo_observation;
-      draft.prefill(simulation, defaultSigma, demo);
+    if (!simulation) return;
+    const key = `${simulation.simulation_id}#${step}`;
+    if (draft.prefilledFor !== key) {
+      const night = scenarios?.nights.find((n) => n.night === simulation.night);
+      const track = night?.demo_observations ?? (night?.demo_observation ? [night.demo_observation] : []);
+      draft.prefill(simulation, defaultSigma, track[step], key);
     }
-  }, [simulation, scenarios, defaultSigma, draft]);
+  }, [simulation, scenarios, defaultSigma, draft, step]);
 
   const zone = simulation ? vilniusZoneName(new Date(`${simulation.night}T22:00:00Z`)) : "local";
 
@@ -52,8 +65,17 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
     setFormError(null);
     mutation.mutate(
       {
-        simulationId: simulation.simulation_id,
-        observation: { ...pos, time, altitude_m: altitude, sigma_km: draft.sigmaKm, synthetic: true, last_contact: false },
+        simulationId: chained && assimilation ? assimilation.simulation_id : simulation.simulation_id,
+        chainRoot: simulation.simulation_id,
+        nContacts: step + 1,
+        observation: {
+          ...pos,
+          time,
+          altitude_m: altitude,
+          sigma_km: draft.sigmaKm,
+          synthetic: true,
+          last_contact: draft.lastContact,
+        },
         crews: scenarios.crews,
         nCheckpoints: scenarios.defaults.n_checkpoints,
         targetLevel: scenarios.defaults.target_level,
@@ -67,7 +89,7 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
   return (
     <form ref={formRef} className={styles.form} onSubmit={submit} noValidate>
       <div className={styles.head}>
-        <h1 className={styles.title}>Radar contact</h1>
+        <h1 className={styles.title}>{step === 0 ? "Radar contact" : `Radar contact ${step + 1}`}</h1>
         <SyntheticBadge />
       </div>
       <div className={styles.grid}>
@@ -124,7 +146,15 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
           onChange={(e) => draft.set({ sigmaKm: Number(e.target.value) })}
         />
       </label>
-      <span className={styles.hint}>Click the map to place the contact.</span>
+      <label className={styles.check}>
+        <input type="checkbox" checked={draft.lastContact} onChange={(e) => draft.set({ lastContact: e.target.checked })} />
+        Contact lost here: the balloon started descending
+      </label>
+      <span className={styles.hint}>
+        {chained
+          ? `${nContacts} contact${nContacts === 1 ? "" : "s"} applied. Each new contact narrows the current zone.`
+          : "Click the map to place the contact."}
+      </span>
       {formError && (
         <p role="alert" className={styles.formError}>
           {formError}
@@ -138,9 +168,14 @@ export function RadarContactForm({ simulation, scenarios, onDone }: Props) {
           retrying={mutation.isPending}
         />
       )}
-      <Button type="submit" disabled={!ready || mutation.isPending}>
-        {mutation.isPending ? "Narrowing the zone…" : "Narrow the zone and plan"}
+      <Button type="submit" disabled={!ready || mutation.isPending || lostAlready}>
+        {mutation.isPending ? "Narrowing the zone…" : step === 0 ? "Narrow the zone and plan" : "Add contact and re-plan"}
       </Button>
+      {chained && (
+        <button type="button" className={styles.reset} onClick={clearIntercept} disabled={mutation.isPending}>
+          Start over from the forecast
+        </button>
+      )}
     </form>
   );
 }

@@ -22,7 +22,9 @@ def backtrack(req: BacktrackRequest, request: Request) -> dict:
     seed = (
         req.seed
         if req.seed is not None
-        else adapter.default_seed("backtrack", f.lat, f.lon, f.time.isoformat())
+        else adapter.default_seed(
+            "backtrack", f.lat, f.lon, f.time.isoformat() if f.time else f"night {f.night}"
+        )
     )
     body, result = backtracks.run(adapter, f, req.n_particles, seed)
     body["meta"] = make_meta(request, source=result.source, synthetic=result.synthetic)

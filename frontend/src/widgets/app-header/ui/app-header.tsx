@@ -18,12 +18,16 @@ function ApiStatus() {
   let hint: string | undefined;
   let dot = styles.dot;
   if (data) {
-    label = data.model_backend === "mock" ? "Demo data" : "Live";
+    // driven by meta.source: what the server's trajectory results really are
+    const source = data.meta.source;
+    label = source === "mock" ? "Mock data" : source === "demo_cached" ? "Precomputed demo" : "ERA5 model";
     hint =
-      data.model_backend === "mock"
-        ? "The server is running on demo data, not a real forecast."
-        : `Connected to the server (v${data.version}).`;
-    dot = `${styles.dot} ${data.model_backend === "mock" ? styles.mock : styles.online}`;
+      source === "mock"
+        ? "The server is running on mock data, not a real forecast."
+        : source === "demo_cached"
+          ? `Precomputed ERA5 model run for the demo night (v${data.version}).`
+          : `ERA5 model on the server (v${data.version}).`;
+    dot = `${styles.dot} ${source === "mock" ? styles.mock : styles.online}`;
   } else if (isError) {
     label = "No connection";
     hint = "We can’t reach the server. We’ll keep trying every 30 seconds.";

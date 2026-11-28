@@ -23,7 +23,7 @@ from api.v1.schemas import (
 from api.v1.services import BackendNotAvailable, backtracks
 from api.v1.services import field_finds as ffs
 from api.v1.services import finds as fsvc
-from api.v1.services.model_adapter import NightNotAvailable, get_model_adapter
+from api.v1.services.model_adapter import NightNotAvailable, backend_source, get_model_adapter
 from api.v1.store import store
 from core.history.finds import load_finds
 
@@ -110,7 +110,7 @@ def _error_text(e: Exception) -> str:
 def _meta_source(bt: dict | None) -> str:
     if bt is not None:
         return bt["meta"]["source"]
-    return "mock" if get_model_adapter().name == "mock" else "model"
+    return backend_source(get_model_adapter().name)
 
 
 def _stats_summary(st: dict) -> dict:

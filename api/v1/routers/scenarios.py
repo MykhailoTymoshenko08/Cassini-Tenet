@@ -1,7 +1,10 @@
+from datetime import date
+
 from fastapi import APIRouter, Request
 
 from api.v1.meta import make_meta
 from api.v1.schemas import Scenarios
+from api.v1.services.model_adapter import get_model_adapter
 from api.v1.services.products import contour_levels
 from core.config import load_params
 
@@ -13,15 +16,28 @@ def scenarios(request: Request) -> dict:
     p = load_params()
     sc = p["scenario"]
     ap = p["airport"]
+    adapter = get_model_adapter()
+
+    def demo_track(night: str) -> list[dict] | None:
+        # model backends serve the demo scenario's radar track; mock keeps its single contact
+        if hasattr(adapter, "demo_observations"):
+            track = adapter.demo_observations(date.fromisoformat(night))
+            if track:
+                return track
+        one = sc.get("demo_observations", {}).get(night)
+        return [one] if one else None
+
+    nights = []
+    for n in p["demo_nights"]:
+        track = demo_track(n["night"])
+        nights.append({
+            **n,
+            "demo_observation": track[0] if track else None,
+            "demo_observations": track,
+            "demo_find": sc.get("demo_finds", {}).get(n["night"]),
+        })  # fmt: skip
     return {
-        "nights": [
-            {
-                **n,
-                "demo_observation": sc.get("demo_observations", {}).get(n["night"]),
-                "demo_find": sc.get("demo_finds", {}).get(n["night"]),
-            }
-            for n in p["demo_nights"]
-        ],
+        "nights": nights,
         "crews": [{**c, "synthetic": True} for c in sc["crews"]],
         "collector_origins": sc["collector_origins"],
         "airport": {k: ap[k] for k in ("name", "lat", "lon", "buffer_km")},

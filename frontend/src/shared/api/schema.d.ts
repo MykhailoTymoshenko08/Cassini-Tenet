@@ -113,8 +113,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Historical finds as GeoJSON (mock geocoding) */
+        /** Historical finds (mock geocoding) and field reports as GeoJSON */
         get: operations["finds_api_v1_finds_get"];
+        put?: never;
+        /** Report a find from the field: store it, backtrack it, return the launch zone */
+        post: operations["report_find_api_v1_finds_post"];
+        /** Demo reset: delete all field reports (needs DEMO_MODE=1) */
+        delete: operations["delete_finds_api_v1_finds_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finds/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One find (field report or historical) with its stored backtrack */
+        get: operations["find_detail_api_v1_finds__event_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/launch-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Launch-area evidence aggregated over every field-reported find's backtrack */
+        get: operations["launch_stats_api_v1_launch_stats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -256,9 +292,26 @@ export interface components {
             observation: components["schemas"]["Observation"];
             before_after: components["schemas"]["BeforeAfter"];
         };
+        /** BacktrackFind */
+        BacktrackFind: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /**
+             * Time
+             * @description When the cargo was found, with offset; landings are taken before it. Null: landing times are sampled over the incident night (17:00-04:00 local)
+             */
+            time?: string | null;
+            /**
+             * Night
+             * @description Incident night (evening date) when time is null; default: demo night
+             */
+            night?: string | null;
+        };
         /** BacktrackRequest */
         BacktrackRequest: {
-            find: components["schemas"]["Find"];
+            find: components["schemas"]["BacktrackFind"];
             /**
              * N Particles
              * @default 1000
@@ -272,7 +325,7 @@ export interface components {
         };
         /** BacktrackResponse */
         BacktrackResponse: {
-            find: components["schemas"]["Find"];
+            find: components["schemas"]["BacktrackFind"];
             launch_contours: components["schemas"]["ContourCollection"];
             launch_points: components["schemas"]["LaunchPointCollection"];
             /** Top Hotspots */
@@ -425,6 +478,15 @@ export interface components {
              */
             synthetic: boolean;
         };
+        /** DeleteFindsResponse */
+        DeleteFindsResponse: {
+            /**
+             * Deleted
+             * @description Field reports removed
+             */
+            deleted: number;
+            meta: components["schemas"]["Meta"];
+        };
         /** DistrictLift */
         DistrictLift: {
             /**
@@ -497,8 +559,8 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorInfo"];
         };
-        /** Find */
-        Find: {
+        /** FieldFindRequest */
+        FieldFindRequest: {
             /** Lat */
             lat: number;
             /** Lon */
@@ -506,9 +568,55 @@ export interface components {
             /**
              * Time
              * Format: date-time
-             * @description When the cargo was found (or landed), with offset
+             * @description When the find was made, with offset. At most 10 min in the future; at most 14 days old for gnss (map_click demo replays may be older)
              */
             time: string;
+            /**
+             * Accuracy M
+             * @description GNSS horizontal accuracy (browser coords.accuracy), metres
+             */
+            accuracy_m: number;
+            /**
+             * Position Source
+             * @description gnss: phone fix; map_click: demo click on the map (synthetic)
+             * @default gnss
+             * @enum {string}
+             */
+            position_source: "gnss" | "map_click";
+            /**
+             * Type
+             * @default balloon
+             * @enum {string}
+             */
+            type: "balloon" | "drone" | "cache" | "pickup" | "unknown";
+            /**
+             * Packs
+             * @description Number of cigarette packs
+             */
+            packs?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Client Request Id
+             * @description Idempotency key: a repeat with the same key returns the stored report (200)
+             */
+            client_request_id?: string | null;
+        };
+        /** FieldFindResponse */
+        FieldFindResponse: {
+            meta: components["schemas"]["Meta"];
+            /** @description Same Feature schema as GET /finds */
+            find: components["schemas"]["FindFeature"];
+            /** @description Same body as POST /backtrack; null when the backtrack failed (see warnings) */
+            backtrack: components["schemas"]["BacktrackResponse"] | null;
+            launch_stats: components["schemas"]["LaunchStatsSummary"];
+        };
+        /** FindDetailResponse */
+        FindDetailResponse: {
+            meta: components["schemas"]["Meta"];
+            find: components["schemas"]["FindFeature"];
+            /** @description Stored backtrack; null for historical finds and failed backtracks */
+            backtrack: components["schemas"]["BacktrackResponse"] | null;
         };
         /** FindFeature */
         FindFeature: {
@@ -621,6 +729,37 @@ export interface components {
              * @description Position is inside the area of interest; false when null
              */
             in_aoi: boolean;
+            /**
+             * Origin
+             * @description historical: row of data/history/finds.csv; field_report: POST /finds
+             * @enum {string}
+             */
+            origin?: "historical" | "field_report";
+            /**
+             * Position Source
+             * @description field_report only: gnss (phone fix) or map_click (demo); else null
+             */
+            position_source?: ("gnss" | "map_click") | null;
+            /**
+             * Accuracy M
+             * @description field_report only: reported GNSS horizontal accuracy, metres
+             */
+            accuracy_m?: number | null;
+            /**
+             * Backtrack Id
+             * @description Stored backtrack for this find (GET /finds/{event_id}); null if none
+             */
+            backtrack_id?: string | null;
+            /**
+             * Position Note
+             * @description UI text after 'Position: ': 'GNSS (Galileo-enabled)' or 'Map click (demo)'. Never claims the fix was Galileo-verified
+             */
+            position_note?: string | null;
+            /**
+             * Synthetic
+             * @description True for a map_click (demo) report; show a 'synthetic' label
+             */
+            synthetic?: boolean;
         };
         /**
          * FindsResponse
@@ -862,6 +1001,50 @@ export interface components {
             /** Flight Duration Min */
             flight_duration_min: number | null;
         };
+        /** LaunchStatsResponse */
+        LaunchStatsResponse: {
+            /**
+             * N Finds Used
+             * @description Finds whose backtrack is in the aggregate
+             */
+            n_finds_used: number;
+            /**
+             * Top Hotspots
+             * @description Peaks of the combined launch evidence
+             */
+            top_hotspots: components["schemas"]["Hotspot"][];
+            /**
+             * Updated At
+             * @description UTC; null when no find is used yet
+             */
+            updated_at: string | null;
+            /**
+             * N Synthetic Finds
+             * @description Of n_finds_used, map_click (demo) reports
+             */
+            n_synthetic_finds: number;
+            /** @description Combined launch-area contours (same schema as backtrack launch_contours); empty when n_finds_used = 0 */
+            launch_density: components["schemas"]["ContourCollection"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** LaunchStatsSummary */
+        LaunchStatsSummary: {
+            /**
+             * N Finds Used
+             * @description Finds whose backtrack is in the aggregate
+             */
+            n_finds_used: number;
+            /**
+             * Top Hotspots
+             * @description Peaks of the combined launch evidence
+             */
+            top_hotspots: components["schemas"]["Hotspot"][];
+            /**
+             * Updated At
+             * @description UTC; null when no find is used yet
+             */
+            updated_at: string | null;
+        };
         /** LegendItem */
         LegendItem: {
             /**
@@ -916,10 +1099,10 @@ export interface components {
             generated_at: string;
             /**
              * Source
-             * @description 'mock' = placeholder data, never present it as a forecast
+             * @description 'era5_backtest' = trajectory model on ERA5; 'demo_cached' = precomputed demo scenario from that model; 'model' = other real data (land cover, OSM routing); 'mock' = placeholder data, never present it as a forecast
              * @enum {string}
              */
-            source: "mock" | "model";
+            source: "mock" | "model" | "era5_backtest" | "demo_cached";
             /**
              * Api Version
              * @default 1.0
@@ -1334,8 +1517,15 @@ export interface components {
              * @description Reported count, null when unknown
              */
             balloons_reported: number | null;
-            /** @description SYNTHETIC radar contact to use for /assimilate in the demo; null if none */
+            /** @description SYNTHETIC radar contact to use for /assimilate in the demo; null if none (the first of demo_observations) */
             demo_observation?: components["schemas"]["Observation"] | null;
+            /**
+             * Demo Observations
+             * @description SYNTHETIC radar track for the demo, in order: chain each /assimilate on the previous result; the last one may have last_contact=true. Null if none
+             */
+            demo_observations?: components["schemas"]["Observation"][] | null;
+            /** @description SYNTHETIC field report (position_source map_click) to prefill the 'Report find' form and send to POST /finds in the demo; null if none */
+            demo_find?: components["schemas"]["FieldFindRequest"] | null;
         };
         /** Scenarios */
         Scenarios: {
@@ -1904,6 +2094,8 @@ export interface operations {
                 night?: string | null;
                 /** @description Only this type (case-insensitive) */
                 type?: string | null;
+                /** @description historical, field_report or all */
+                origin?: "historical" | "field_report" | "all";
             };
             header?: never;
             path?: never;
@@ -1940,6 +2132,212 @@ export interface operations {
             };
             /** @description finds.csv has wrong columns or values */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_find_api_v1_finds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldFindRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent repeat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldFindResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldFindResponse"];
+                };
+            };
+            /** @description client_request_id reused with another report */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_finds_api_v1_finds_delete: {
+        parameters: {
+            query: {
+                /** @description Only field_report can be deleted */
+                origin: "field_report";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteFindsResponse"];
+                };
+            };
+            /** @description DEMO_MODE=1 is not set */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    find_detail_api_v1_finds__event_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindDetailResponse"];
+                };
+            };
+            /** @description Unknown event_id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description finds.csv has wrong columns or values */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    launch_stats_api_v1_launch_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchStatsResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

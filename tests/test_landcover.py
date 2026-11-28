@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
+from api.v1.services.model_adapter import backend_source
 import rasterio
 from fastapi.testclient import TestClient
 from pyproj import Transformer
@@ -154,7 +156,10 @@ def test_missing_or_broken_raster_falls_back(monkeypatch, tmp_path):
         assert client.get("/api/v1/health").json()["landcover_backend"] == "mock"
         response = client.post("/api/v1/simulate", json={"night": "2025-10-04", "n_particles": 100})
         assert response.status_code == 200
-        assert response.json()["meta"]["source"] == "mock"
+        # land cover fell back to mock: a warning, while source stays the trajectory model's
+        meta = response.json()["meta"]
+        assert meta["source"] == backend_source()
+        assert any("land-cover" in w for w in meta["warnings"])
         assert sum(response.json()["landcover_summary"].values()) == pytest.approx(1)
         assert (
             client.get("/api/v1/landcover/point?lat=54.687&lon=25.279").json()["source_dataset"]

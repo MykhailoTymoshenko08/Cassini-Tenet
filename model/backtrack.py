@@ -104,20 +104,28 @@ def _reverse_tracks(tracks, times, idx, landing_time, launch_time, k=N_TRACKS, s
     return out
 
 
-def backtrack(lon: float, lat: float, t_find: float, n: int = 5000, seed: int = 0,
-              wind: WindField | None = None) -> BacktrackResult:
-    """n reverse trajectories from the find; keeps launches inside belarus."""
+def backtrack(lon: float, lat: float, t_find: float | None, n: int = 5000, seed: int = 0,
+              wind: WindField | None = None, night: str | None = None,
+              land_window: tuple[float, float] | None = None, n_tracks: int = N_TRACKS) -> BacktrackResult:
+    """n reverse trajectories from the find; keeps launches inside belarus.
+    t_find: when the cargo was found (landing happened before it). with t_find None, pass `night`
+    and `land_window` (unix s): landing times are then sampled uniformly inside that window."""
     t0_run = _time.perf_counter()
     wf = wind or get_wind_field()
     rng = np.random.default_rng(seed)
-    night = night_of(t_find)
+    if t_find is None and (night is None or land_window is None):
+        raise ValueError("without a find time, pass night and land_window")
+    night = night or night_of(t_find)
     w0, w1 = launch_window_utc(night)
     dt = float(cfg.DT_S)
     stride = int(cfg.TRACK_STRIDE)
 
     # landing time prior: uniform between window start + 30 min and the latest possible landing
-    t_lo = w0 + MIN_FLIGHT_AFTER_WINDOW_S
-    t_hi = min(t_find, w1 + cfg.MAX_FLIGHT_S, wf.t_max)
+    if land_window is not None:
+        t_lo, t_hi = land_window[0], min(land_window[1], wf.t_max)
+    else:
+        t_lo = w0 + MIN_FLIGHT_AFTER_WINDOW_S
+        t_hi = min(t_find, w1 + cfg.MAX_FLIGHT_S, wf.t_max)
     if t_hi <= max(t_lo, wf.t_min):
         raise FindOutsideWind(
             f"no wind for the night of the find ({night}): cached ERA5 "
@@ -177,15 +185,17 @@ def backtrack(lon: float, lat: float, t_find: float, n: int = 5000, seed: int = 
         params["warning"] = f"only {by.size} of {n} back-trajectories reach the ground in Belarus"
     if by.size == 0:
         return BacktrackResult(night, (lon, lat, t_find), n, seed, *(np.empty(0),) * 5, {}, params, [],
-                               _time.perf_counter() - t0_run)
+                               _time.perf_counter() - t0_run)  # fmt: skip
 
     w = w_raw[by] / w_raw[by].sum()
     blon, blat = st.lon[by], st.lat[by]
     by_m = _by_metric()
     cm = {lv: pp._as_area(g.intersection(by_m)) for lv, g in pp.contours_points_metric(blon, blat, w).items()}
     clon, clat = float(w @ blon), float(w @ blat)
+    dlon, dlat = _densest_centre(cm[0.5], clon, clat)
     params.update(
         launch_centroid=[round(clon, 5), round(clat, 5)],
+        launch_centre_dense=[round(dlon, 5), round(dlat, 5)],
         area80_km2=round(pp.area_km2(cm[0.8]), 1),
         area_km2={str(lv): round(pp.area_km2(g), 1) for lv, g in cm.items()},
         centroid_to_border_km=round(float(border_distance_km(np.array([clon]), np.array([clat]))[0]), 1),
@@ -195,6 +205,121 @@ def backtrack(lon: float, lat: float, t_find: float, n: int = 5000, seed: int = 
     return BacktrackResult(
         night=night, find=(lon, lat, t_find), n=n, seed=seed, launch_lon=blon, launch_lat=blat,
         launch_time=launch_t[by], landing_time=t_land[by], weight=w, contours_m=cm, params=params,
-        tracks_sample=_reverse_tracks(tracks, rec_times, by, t_land, launch_t, seed=seed),
+        tracks_sample=_reverse_tracks(tracks, rec_times, by, t_land, launch_t, k=n_tracks, seed=seed),
         runtime_s=_time.perf_counter() - t0_run,
     )
+
+
+def _densest_centre(core_m, lon0: float, lat0: float) -> tuple[float, float]:
+    """centre of the densest launch area: centroid of the largest part of the 50% zone
+    (falls back to the weighted mean when the zone is empty)."""
+    parts = list(getattr(core_m, "geoms", [core_m]))
+    parts = [p for p in parts if not p.is_empty]
+    if not parts:
+        return lon0, lat0
+    c = pp.geom_to_lonlat(max(parts, key=lambda p: p.area).centroid)
+    return float(c.x), float(c.y)
+
+
+# --- dict / geojson entry point (POST /finds) ----------------------------------------
+
+FIND_N_TRACKS = 30
+NIGHT_LAND_LOCAL = ("17:00", "04:00")  # landing-time window when the find has no time
+
+
+def _parse_time(s: str) -> float:
+    return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+
+
+def night_land_window(night: str) -> tuple[float, float]:
+    """17:00 local of `night` -> 04:00 local next day, as unix seconds."""
+    tz = ZoneInfo(cfg.LOCAL_TZ)
+    d = date.fromisoformat(night)
+    (h0, m0), (h1, m1) = (map(int, x.split(":")) for x in NIGHT_LAND_LOCAL)
+    a = datetime(d.year, d.month, d.day, h0, m0, tzinfo=tz)
+    b = datetime(d.year, d.month, d.day, h1, m1, tzinfo=tz) + timedelta(days=1)
+    return a.timestamp(), b.timestamp()
+
+
+def default_night(wf: WindField | None = None) -> str | None:
+    """incident night for a find without a time: the first demo night (params.yaml) whose landing
+    window is inside the loaded era5, else the first such night among era5.dates."""
+    from core.config import load_params
+
+    wf = wf or get_wind_field()
+    cands = [n["night"] for n in load_params().get("demo_nights", [])] + list(cfg.DATES)
+    for night in cands:
+        a, b = night_land_window(night)
+        if wf.t_min <= a and b <= wf.t_max:
+            return night
+    for night in cands:  # partial cover: landing window at least starts inside the wind
+        a, _ = night_land_window(night)
+        if wf.t_min <= a <= wf.t_max:
+            return night
+    return None
+
+
+def _empty_find_result(n: int, warning: str, **meta) -> dict:
+    return {"launch_heatmap": {"type": "FeatureCollection", "features": []},
+            "launch_contours": {"type": "FeatureCollection", "features": []},
+            "launch_centroid": None, "tracks_sample": [],
+            "meta": {"n": n, "n_in_belarus": 0, "n_lost": n, "warning": warning, **meta}}
+
+
+def backtrack_find(find: dict, n: int = 800, seed: int = 42) -> dict:
+    """launch areas for a found cargo, as geojson-ready dicts ([lon, lat] coordinates).
+
+    find: {"lon": float, "lat": float, "time": iso 8601 utc string or None, "night": optional
+    yyyy-mm-dd}. with time None, landing times are uniform over 17:00-04:00 local of the night
+    (`night`, else default_night()). reuses backtrack(): reverse integration (dt = -60 s) with the
+    forward model's float altitude U(4000, 6000) m, ascent/float/descent durations and wind noise.
+    meta: n, n_in_belarus, n_lost (left the era5 region or time range), n_elsewhere (reverse run
+    reached the ground outside belarus), night, landing_window, runtime_s, warning."""
+    from shapely.geometry import mapping
+
+    from model.simulate import LANDED_LT, LANDED_OTHER
+
+    lon, lat = float(find["lon"]), float(find["lat"])
+    t_find = _parse_time(find["time"]) if find.get("time") else None
+    wf = get_wind_field()
+    if not (cfg.LON_MIN <= lon <= cfg.LON_MAX and cfg.LAT_MIN <= lat <= cfg.LAT_MAX):
+        return _empty_find_result(n, f"find outside the era5 region {cfg.REGION}")
+    night = find.get("night") or (night_of(t_find) if t_find is not None else default_night(wf))
+    if night is None:
+        return _empty_find_result(n, "no night in the loaded era5 covers a 17:00-04:00 landing window")
+    land_window = None if t_find is not None else night_land_window(night)
+    try:
+        bt = backtrack(lon, lat, t_find, n=n, seed=seed, wind=wf, night=night, land_window=land_window,
+                       n_tracks=FIND_N_TRACKS)
+    except FindOutsideWind as e:
+        return _empty_find_result(n, str(e), night=night)
+
+    p = bt.params
+    c = p["reverse_status_counts"]
+    n_lost = c[REV_NAMES[LEFT_REGION]] + c[REV_NAMES[OUT_OF_TIME]] + c[REV_NAMES[MAX_FLIGHT]]
+    meta = {"n": n, "n_in_belarus": int(p["n_launch_in_by"]), "n_lost": int(n_lost),
+            "n_elsewhere": int(c[REV_NAMES[LANDED_LT]] + c[REV_NAMES[LANDED_OTHER]]),
+            "status_counts": c, "night": night, "landing_window": p["landing_window"],
+            "find_time": find.get("time"), "runtime_s": round(bt.runtime_s, 2)}
+    if "warning" in p:
+        meta["warning"] = p["warning"]
+    if bt.launch_lon.size == 0:
+        return _empty_find_result(n, p.get("warning", "no launch inside belarus"), **{k: v for k, v in meta.items()
+                                                                                  if k not in ("n", "warning")})
+
+    heat = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(float(x), 5), round(float(y), 5)]},
+             "properties": {"w": round(float(w), 6)}}
+            for x, y, w in zip(bt.launch_lon, bt.launch_lat, bt.weight)]
+    cl = bt.contours_lonlat()
+    contours = [{"type": "Feature", "geometry": mapping(cl[lv]),
+                 "properties": {"level": int(round(lv * 100)), "area_km2": round(pp.area_km2(bt.contours_m[lv]), 1)}}
+                for lv in (0.5, 0.8)]
+    dx, dy = p["launch_centre_dense"]
+    tracks = [[[round(float(a), 5), round(float(b), 5)] for a, b in t["coordinates"][::-1]] for t in bt.tracks_sample]
+    return {
+        "launch_heatmap": {"type": "FeatureCollection", "features": heat},
+        "launch_contours": {"type": "FeatureCollection", "features": contours},
+        "launch_centroid": {"lon": dx, "lat": dy},
+        "tracks_sample": tracks,  # each ordered from the find back to the launch
+        "meta": meta,
+    }

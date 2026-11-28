@@ -218,14 +218,15 @@ def night_of(t: datetime) -> date:
 
 
 def backtrack(find: Find, n: int, seed: int) -> SimulationResult:
-    night = night_of(find.time)
+    t = find.time or _night_midpoint(getattr(find, "night", None))  # no find time: mid-night landing
+    night = night_of(t)
     sc = scenario(night)
     r = np.random.default_rng(seed)
     fx, fy = xy(find.lon, find.lat)
     back = np.radians(sc["bearing_deg"] + 180 + r.normal(0, 7, n))
     dist = r.triangular(28_000, 50_000, 95_000, n)
     lx, ly = fx + dist * np.sin(back), fy + dist * np.cos(back)
-    t_find = to_datetime64(find.time).astype("int64")
+    t_find = to_datetime64(t).astype("int64")
     launched = (t_find - _flight_seconds(dist, sc["speed_ms"], r)).astype("int64")
     lon, lat = lonlat(lx, ly)
     ps = ParticleSet(
@@ -237,6 +238,15 @@ def backtrack(find: Find, n: int, seed: int) -> SimulationResult:
     return SimulationResult.from_particles(
         ps, kind="backtrack", night=night, seed=seed, source="mock", synthetic=False
     )
+
+
+def _night_midpoint(night: date | None) -> datetime:
+    """23:00 local of `night` (default: the first demo night)."""
+    from zoneinfo import ZoneInfo
+
+    p = load_params()
+    d = night or date.fromisoformat(p["demo_nights"][0]["night"])
+    return datetime(d.year, d.month, d.day, 23, 0, tzinfo=ZoneInfo(p["timezone"]))
 
 
 def demo_observation(sim: SimulationResult) -> dict:

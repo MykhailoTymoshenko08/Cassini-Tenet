@@ -204,3 +204,11 @@ def get_landcover_service() -> LandCoverService:
     if isinstance(service, CorineLandCoverService):
         service.begin_request()
     return service
+
+
+def landcover_warnings(lc) -> list[str]:
+    """land-cover provenance goes into meta.warnings, never into meta.source (that is the
+    trajectory model's provenance)."""
+    if lc.request_source == "mock":
+        return ["land-cover shares use mock classes (no CORINE raster on this server)"]
+    return []

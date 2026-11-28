@@ -150,8 +150,19 @@ class Find(LatLon):
     time: AwareDatetime = Field(description="When the cargo was found (or landed), with offset")
 
 
+class BacktrackFind(LatLon):
+    time: AwareDatetime | None = Field(
+        None,
+        description="When the cargo was found, with offset; landings are taken before it. "
+        "Null: landing times are sampled over the incident night (17:00-04:00 local)",
+    )
+    night: date | None = Field(
+        None, description="Incident night (evening date) when time is null; default: demo night"
+    )
+
+
 class BacktrackRequest(BaseModel):
-    find: Find
+    find: BacktrackFind
     n_particles: int = Field(1000, ge=100, le=20000)
     seed: int | None = Field(None, ge=0, description="Default: derived from the find")
 
@@ -178,7 +189,7 @@ class Hotspot(LatLon):
 
 
 class BacktrackResponse(BaseModel):
-    find: Find
+    find: BacktrackFind
     launch_contours: ContourCollection
     launch_points: LaunchPointCollection
     top_hotspots: list[Hotspot]

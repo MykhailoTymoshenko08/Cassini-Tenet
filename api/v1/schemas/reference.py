@@ -34,7 +34,13 @@ class ScenarioNight(BaseModel):
     balloons_reported: int | None = Field(description="Reported count, null when unknown")
     demo_observation: Observation | None = Field(
         None,
-        description="SYNTHETIC radar contact to use for /assimilate in the demo; null if none",
+        description="SYNTHETIC radar contact to use for /assimilate in the demo; null if none "
+        "(the first of demo_observations)",
+    )
+    demo_observations: list[Observation] | None = Field(
+        None,
+        description="SYNTHETIC radar track for the demo, in order: chain each /assimilate on the "
+        "previous result; the last one may have last_contact=true. Null if none",
     )
     demo_find: FieldFindRequest | None = Field(
         None,

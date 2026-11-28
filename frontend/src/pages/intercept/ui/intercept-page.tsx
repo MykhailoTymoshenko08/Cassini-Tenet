@@ -68,8 +68,11 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
 
   const traceLaunch = () => {
     const [lon, lat] = plan.target.geometry.coordinates;
+    // the cargo is found when the assigned crew gets there: last contact + its ETA (landing comes before)
+    const lead = plan.routes.features.find((f) => f.properties.is_assigned)?.properties.eta_min ?? 0;
+    const foundAt = new Date(Date.parse(assimilation.observation.time) + lead * 60_000).toISOString();
     setBacktrack({
-      find: { lat, lon, time: assimilation.observation.time },
+      find: { lat, lon, time: foundAt },
       label: "sector 1 (synthetic cargo)",
       exact: true,
       synthetic: true,
@@ -149,15 +152,32 @@ function Orders({ plan, scenarios, assimilation }: { plan: PlanResponse; scenari
   );
 }
 
-function SearchArea({ a, plan }: { a: AssimilationResponse; plan: PlanResponse | null }) {
-  const { before_after: ba } = a;
+function SearchArea({
+  a,
+  plan,
+  forecastArea,
+  nContacts,
+}: {
+  a: AssimilationResponse;
+  plan: PlanResponse | null;
+  /** 80% zone of the forecast the contact chain started from. */
+  forecastArea: number;
+  nContacts: number;
+}) {
+  const after = a.before_after.zone80_area_km2_after;
+  const reduction = forecastArea > 0 ? (100 * (forecastArea - after)) / forecastArea : 0;
   return (
     <PanelSection title="Search area, 80% zone">
       <div className={styles.areaRow}>
-        <span className={styles.areaBefore}>{formatArea(ba.zone80_area_km2_before)}</span>
-        <span className={styles.areaAfter}>{formatArea(ba.zone80_area_km2_after)}</span>
-        <span className={styles.mono}>−{ba.reduction_pct.toFixed(1)}%</span>
+        <span className={styles.areaBefore}>{formatArea(forecastArea)}</span>
+        <span className={styles.areaAfter}>{formatArea(after)}</span>
+        <span className={styles.mono}>−{reduction.toFixed(1)}%</span>
       </div>
+      {nContacts > 1 && (
+        <Muted size={12}>
+          After {nContacts} contacts; the last one took it from {formatArea(a.before_after.zone80_area_km2_before)}.
+        </Muted>
+      )}
       <Muted>
         Mostly {dominantLandcover(a.landcover_summary)}.
         {plan &&
@@ -171,13 +191,16 @@ export function InterceptPage() {
   const { scenarios, simulation: sim, regionBBox } = useNightSimulation();
   const assimilation = useSession((s) => s.assimilation);
   const plan = useSession((s) => s.plan);
+  const chainRoot = useSession((s) => s.chainRoot);
+  const nContacts = useSession((s) => s.nContacts);
   const draft = useContactDraft();
   const [view, setView] = useState<View>("after");
   const planning = useIsMutating({ mutationKey: NARROW_AND_PLAN }) > 0;
 
   const s = scenarios.data;
   // Results belong to the simulation they were made from; a new night clears them.
-  const current = assimilation && sim.data && assimilation.parent_simulation_id === sim.data.simulation_id ? assimilation : null;
+  // results belong to the forecast their contact chain started from; a new night clears them
+  const current = assimilation && sim.data && chainRoot === sim.data.simulation_id ? assimilation : null;
   const after = view === "after" && !!current;
   const currentPlan = current ? plan : null;
 
@@ -271,7 +294,7 @@ export function InterceptPage() {
         )}
         {!planning && after && current && (
           <>
-            <SearchArea a={current} plan={currentPlan} />
+            <SearchArea a={current} plan={currentPlan} forecastArea={sim.data.stats.zone80_area_km2} nContacts={nContacts} />
             {currentPlan && <Orders plan={currentPlan} scenarios={s} assimilation={current} />}
           </>
         )}

@@ -49,6 +49,7 @@ def get(path, status=200):
     return r.json()
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_report_gnss_stored_backtracked_and_listed():
     assert get("/launch-stats")["n_finds_used"] == 0
     raw = report(packs=500, notes="box in the forest")
@@ -149,6 +150,7 @@ def test_report_time_limits():
     )
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_accuracy_warning():
     assert not report(accuracy_m=100)["meta"].get("warnings")
     raw = report(accuracy_m=250)
@@ -156,6 +158,7 @@ def test_accuracy_warning():
     assert raw["find"]["properties"]["accuracy_m"] == 250
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_position_notes_and_synthetic_labels():
     g = report()
     assert g["find"]["properties"]["position_note"] == "GNSS (Galileo-enabled)"
@@ -171,6 +174,7 @@ def test_position_notes_and_synthetic_labels():
         assert "verified" not in json.dumps(body).lower()
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_idempotent_double_tap():
     first = client.post(
         V1 + "/finds",
@@ -206,6 +210,7 @@ def test_concurrent_double_tap_creates_one_record():
     assert len(get("/finds?origin=field_report")["features"]) == 1
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_backtrack_failure_keeps_the_report(monkeypatch):
     def boom(self, find, n, seed):
         raise ModelNotAvailable("real backtrack not available")
@@ -221,6 +226,7 @@ def test_backtrack_failure_keeps_the_report(monkeypatch):
     assert [f["id"] for f in get("/finds?origin=field_report")["features"]] == [b.find.id]
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_unexpected_backtrack_error_keeps_the_report(monkeypatch):
     def boom(self, find, n, seed):
         raise RuntimeError("bug")
@@ -231,6 +237,7 @@ def test_unexpected_backtrack_error_keeps_the_report(monkeypatch):
     assert any("internal_error" in w for w in raw["meta"]["warnings"])
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_backtrack_uses_find_time_and_deterministic_seed(monkeypatch):
     seen = []
     orig = MockModelAdapter.backtrack
@@ -247,6 +254,7 @@ def test_backtrack_uses_find_time_and_deterministic_seed(monkeypatch):
     assert ft == datetime.fromisoformat(t) and seed == ffs.seed_for(eid)
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_persistence_across_restart(db):
     eid = report()["find"]["id"]
     ffs.reset_store()  # server restart: the next request reopens the same file
@@ -258,6 +266,7 @@ def test_persistence_across_restart(db):
     assert db.exists()
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_find_detail():
     raw = report()
     d = s.FindDetailResponse.model_validate(get(f"/finds/{raw['find']['id']}"))
@@ -326,6 +335,7 @@ def test_scenarios_demo_find_is_a_valid_map_click_report():
     assert raw["find"]["properties"]["synthetic"] is True and raw["backtrack"] is not None
 
 
+@pytest.mark.mock_only  # mock adapter: backtracks a find from any night
 def test_launch_prior_passed_to_simulate_only_when_enabled(monkeypatch):
     seen = []
     orig = MockModelAdapter.simulate

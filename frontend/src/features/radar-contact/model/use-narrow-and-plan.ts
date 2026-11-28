@@ -12,7 +12,12 @@ import {
 } from "@/shared/api";
 
 type Input = {
+  /** Previous result in the chain (a forecast for the first contact, then the last assimilation). */
   simulationId: string;
+  /** Forecast simulation the chain started from. */
+  chainRoot: string;
+  /** Contacts in the chain after this one. */
+  nContacts: number;
   observation: Observation;
   crews: ScenarioCrew[];
   nCheckpoints: number;
@@ -33,12 +38,12 @@ export function useNarrowAndPlan() {
 
   return useMutation({
     mutationKey: NARROW_AND_PLAN,
-    mutationFn: async ({ simulationId, observation, crews, nCheckpoints, targetLevel }: Input) => {
+    mutationFn: async ({ simulationId, chainRoot, nContacts, observation, crews, nCheckpoints, targetLevel }: Input) => {
       const assimilation = await unwrapAs<AssimilationResponse>(
         apiClient.POST("/api/v1/assimilate", { body: { simulation_id: simulationId, observation } }),
       );
       // Keep the narrowed zone even if planning fails.
-      setIntercept(assimilation, null);
+      setIntercept(assimilation, null, chainRoot, nContacts);
 
       const plan = await unwrapAs<PlanResponse>(
         apiClient.POST("/api/v1/plan", {
@@ -51,7 +56,7 @@ export function useNarrowAndPlan() {
           },
         }),
       );
-      setIntercept(assimilation, plan);
+      setIntercept(assimilation, plan, chainRoot, nContacts);
       return { assimilation, plan };
     },
     onError: (error) => {

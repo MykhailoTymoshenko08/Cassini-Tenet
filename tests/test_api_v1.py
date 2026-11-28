@@ -630,7 +630,7 @@ def test_real_backend_backtrack(monkeypatch):
     find = {"lat": 54.38, "lon": 24.43, "time": "2025-10-04T19:00:00Z"}
     body = post("/backtrack", {"find": find})
     s.BacktrackResponse.model_validate(body)
-    assert body["meta"]["source"] == "model"
+    assert body["meta"]["source"] == "era5_backtest"
     assert_geojson_fc(body["launch_contours"], {"Polygon", "MultiPolygon"}, in_aoi=False)
     assert_nested_contours(body["launch_contours"])
     assert body["share_in_belarus"] >= 0.9  # model keeps belarus launches (coarse api outline)
@@ -638,6 +638,22 @@ def test_real_backend_backtrack(monkeypatch):
     # find on a night without cached wind -> 404
     err = post("/backtrack", {"find": {**find, "time": "2024-01-10T19:00:00Z"}}, status=404)
     assert err["error"]["code"] == "night_not_available"
+    # the find time bounds the landings: a later find widens the landing window
+    early = store_free_backtrack({**find, "time": "2025-10-04T18:30:00Z"})
+    late = store_free_backtrack({**find, "time": "2025-10-05T03:00:00Z"})
+    assert early["launch_contours"] != late["launch_contours"]
+    # no find time: landings sampled over the incident night
+    no_time = post("/backtrack", {"find": {"lat": 54.38, "lon": 24.43, "time": None, "night": NIGHT}})
+    assert no_time["find"]["time"] is None and no_time["share_in_belarus"] >= 0.9
+    # any point inside the era5 region works; outside -> clear 422
+    other = post("/backtrack", {"find": {"lat": 54.9, "lon": 25.9, "time": "2025-10-04T22:00:00Z"}})
+    assert other["meta"]["source"] == "era5_backtest" and other["launch_contours"]["features"]
+    err = post("/backtrack", {"find": {"lat": 57.2, "lon": 25.0, "time": "2025-10-04T22:00:00Z"}}, status=422)
+    assert err["error"]["code"] == "outside_aoi"
+
+
+def store_free_backtrack(find):
+    return post("/backtrack", {"find": find, "seed": 3})
 
 
 @pytest.mark.skipif(
@@ -647,7 +663,7 @@ def test_real_backend_simulate(monkeypatch):
     monkeypatch.setenv("MODEL_BACKEND", "real")
     body = post("/simulate", {"night": NIGHT, "n_particles": 500})
     s.SimulationResponse.model_validate(body)
-    assert body["meta"]["source"] == "model" and body["meta"]["synthetic"] is False
+    assert body["meta"]["source"] == "era5_backtest" and body["meta"]["synthetic"] is False
     assert_geojson_fc(body["contours"], {"Polygon", "MultiPolygon"})
     assert_nested_contours(body["contours"])
     res = store.get(body["simulation_id"]).result
@@ -682,6 +698,16 @@ def test_real_backend_simulate(monkeypatch):
 DEMO_DIR = Path(__file__).resolve().parents[1] / "demo_cache" / "20251004"
 
 
+def strip_ids(obj):
+    """meta and simulation ids differ between the live run and the cache (ids hash the source)."""
+    drop = {"meta", "simulation_id", "parent_simulation_id"}
+    if isinstance(obj, dict):
+        return {k: strip_ids(v) for k, v in obj.items() if k not in drop}
+    if isinstance(obj, list):
+        return [strip_ids(v) for v in obj]
+    return obj
+
+
 def _demo_step(name):
     m = json.loads((DEMO_DIR / "manifest.json").read_text())
     st = next(x for x in m["steps"] if x["name"] == name)
@@ -696,42 +722,70 @@ def test_cached_backend_demo_scenario(monkeypatch):
     body = post("/simulate", req)
     s.SimulationResponse.model_validate(body)
     res = store.get(body["simulation_id"]).result
-    assert res.source == "model"
-    assert body["meta"]["source"] == "mock"  # mock land cover marks the response mock
+    assert res.source == "demo_cached" and body["meta"]["source"] == "demo_cached"
+    # mock land cover is a warning, it does not turn model results into "mock"
+    assert any("land-cover" in w for w in body["meta"]["warnings"])
     # shares over all launched balloons (result.params), not over the lt-conditioned particles
     assert body["stats"]["share_in_lithuania"] == res.params["share_in_lithuania_launched"] < 0.9
-    assert strip_meta(body) == strip_meta(ref)  # identical to the real backend's response
+    assert strip_ids(body) == strip_ids(ref)  # identical to the real backend's response
     # any seed / n for the demo night serves the same prior
     other = post("/simulate", {"night": NIGHT, "n_particles": 300})
     assert other["stats"] == ref["stats"]
     parent = body["simulation_id"]
-    m = json.loads((DEMO_DIR / "manifest.json").read_text())
-    names = [x["name"] for x in m["steps"] if x["name"].startswith("assimilate_")]
-    assert len(names) == 3  # marks 1, 2 and last contact
-    for name in names:
-        req, ref = _demo_step(name)
-        body = post("/assimilate", {**req, "simulation_id": parent})
+    # the ui flow: the demo radar track comes from /scenarios, chained contact by contact
+    track = get("/scenarios")["nights"][0]["demo_observations"]
+    assert len(track) == 3 and track[-1]["last_contact"] is True  # marks 1, 2 and contact lost
+    for i, obs in enumerate(track, 1):
+        _, ref = _demo_step(f"assimilate_{i}")
+        body = post("/assimilate", {"simulation_id": parent, "observation": obs})
         s.AssimilationResponse.model_validate(body)
-        assert strip_meta(body) == strip_meta(ref)
+        assert body["meta"]["source"] == "demo_cached"
+        assert strip_ids(body) == strip_ids(ref)
         parent = body["simulation_id"]
-    assert req["observation"]["last_contact"] is True
     assert body["before_after"]["zone80_area_km2_after"] < 200  # last contact: tens of km²
     req, ref = _demo_step("backtrack")
     body = post("/backtrack", req)
     s.BacktrackResponse.model_validate(body)
-    assert strip_meta(body) == strip_meta(ref)
+    assert body["meta"]["source"] == "demo_cached"
+    assert strip_ids(body) == strip_ids(ref)
 
 
-def test_cached_backend_outside_cache(monkeypatch):
+def test_cached_backend_without_era5(monkeypatch):
+    """a lean deploy (no ERA5): inputs outside the demo cache get a clear 422, never a 501."""
+    from api.v1.services import model_adapter
+
     monkeypatch.setenv("MODEL_BACKEND", "cached")
+    monkeypatch.setattr(model_adapter, "_era5_available", lambda: False)
     err = post("/simulate", {"night": "2025-10-03"}, status=404)
     assert err["error"]["code"] == "night_not_available"
     sim_id = post("/simulate", {"night": NIGHT})["simulation_id"]
     req, _ = _demo_step("assimilate_1")
     far = {**req["observation"], "lon": req["observation"]["lon"] + 0.2}
-    post("/assimilate", {"simulation_id": sim_id, "observation": far}, status=501)
+    err = post("/assimilate", {"simulation_id": sim_id, "observation": far}, status=422)
+    assert err["error"]["code"] == "not_in_demo_cache" and len(err["error"]["details"]["demo_contacts"]) == 3
     req, _ = _demo_step("backtrack")
-    post("/backtrack", {"find": {**req["find"], "lat": req["find"]["lat"] + 0.1}}, status=501)
+    err = post("/backtrack", {"find": {**req["find"], "lat": req["find"]["lat"] + 0.1}}, status=422)
+    assert err["error"]["code"] == "not_in_demo_cache" and err["error"]["details"]["demo_find"]
+
+
+@pytest.mark.skipif(
+    not _era5_cached(), reason="needs ERA5 in data/era5 (model/scripts/download_era5.py)"
+)
+def test_cached_backend_misses_run_live_with_era5(monkeypatch):
+    """with ERA5 on the server, a contact or find outside the cache is computed live."""
+    monkeypatch.setenv("MODEL_BACKEND", "cached")
+    sim_id = post("/simulate", {"night": NIGHT})["simulation_id"]
+    req, _ = _demo_step("assimilate_1")
+    a1 = post("/assimilate", {"simulation_id": sim_id, "observation": req["observation"]})
+    assert a1["meta"]["source"] == "demo_cached"
+    # a different second contact: the cached chain is replayed live, then this contact applied
+    other = {**req["observation"], "time": "2025-10-04T18:00:00Z", "lat": 54.12, "lon": 24.38}
+    a2 = post("/assimilate", {"simulation_id": a1["simulation_id"], "observation": other})
+    assert a2["meta"]["source"] == "era5_backtest"
+    assert a2["before_after"]["zone80_area_km2_before"] == a1["before_after"]["zone80_area_km2_after"]
+    req, _ = _demo_step("backtrack")
+    bt = post("/backtrack", {"find": {**req["find"], "lat": req["find"]["lat"] + 0.1}})
+    assert bt["meta"]["source"] == "era5_backtest" and bt["launch_contours"]["features"]
 
 
 def test_simulation_result_from_contours():

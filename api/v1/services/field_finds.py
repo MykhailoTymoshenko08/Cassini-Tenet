@@ -382,7 +382,9 @@ def compute_launch_stats(rows: list[dict]) -> dict:
     ps = ParticleSet(
         lon=np.concatenate(lons), lat=np.concatenate(lats), weight=np.concatenate(ws) / n
     )
-    source = "model" if sources == {"model"} else "mock"
+    # one provenance for the aggregate: mock if any part is mock, demo_cached only if all are
+    source = ("mock" if "mock" in sources or not sources
+              else "demo_cached" if sources == {"demo_cached"} else "era5_backtest")  # fmt: skip
     res = SimulationResult.from_particles(
         ps, kind="backtrack", night=date.fromisoformat(max(nights)), seed=0,
         source=source, synthetic=n_syn > 0,

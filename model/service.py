@@ -207,16 +207,17 @@ def assimilate(prior_state: ModelState, obs: pf.Obs):
 _BT: OrderedDict[tuple, object] = OrderedDict()
 
 
-def backtrack(lon: float, lat: float, t_find: float, n: int, seed: int):
-    """cached model.backtrack.backtrack (small lru)."""
+def backtrack(lon: float, lat: float, t_find: float | None, n: int, seed: int,
+              night: str | None = None, land_window: tuple[float, float] | None = None):
+    """cached model.backtrack.backtrack (small lru). t_find None: pass night + land_window."""
     from model.backtrack import backtrack as _bt
 
-    key = (round(float(lon), 6), round(float(lat), 6), float(t_find), int(n), int(seed))
+    key = (round(float(lon), 6), round(float(lat), 6), t_find, int(n), int(seed), night, land_window)
     with _LOCK:
         hit = _BT.get(key)
     if hit is not None:
         return hit
-    res = _bt(lon, lat, t_find, n=n, seed=seed)
+    res = _bt(lon, lat, t_find, n=n, seed=seed, night=night, land_window=land_window)
     with _LOCK:
         _BT[key] = res
         while len(_BT) > 4:

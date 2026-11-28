@@ -1114,10 +1114,58 @@
         ],
         "title": "AssimilationResponse"
       },
+      "BacktrackFind": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "When the cargo was found, with offset; landings are taken before it. Null: landing times are sampled over the incident night (17:00-04:00 local)"
+          },
+          "night": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Night",
+            "description": "Incident night (evening date) when time is null; default: demo night"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "title": "BacktrackFind"
+      },
       "BacktrackRequest": {
         "properties": {
           "find": {
-            "$ref": "#/components/schemas/Find"
+            "$ref": "#/components/schemas/BacktrackFind"
           },
           "n_particles": {
             "type": "integer",
@@ -1149,7 +1197,7 @@
       "BacktrackResponse": {
         "properties": {
           "find": {
-            "$ref": "#/components/schemas/Find"
+            "$ref": "#/components/schemas/BacktrackFind"
           },
           "launch_contours": {
             "$ref": "#/components/schemas/ContourCollection"
@@ -1799,35 +1847,6 @@
           "launch_stats"
         ],
         "title": "FieldFindResponse"
-      },
-      "Find": {
-        "properties": {
-          "lat": {
-            "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
-            "title": "Lat"
-          },
-          "lon": {
-            "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
-            "title": "Lon"
-          },
-          "time": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Time",
-            "description": "When the cargo was found (or landed), with offset"
-          }
-        },
-        "type": "object",
-        "required": [
-          "lat",
-          "lon",
-          "time"
-        ],
-        "title": "Find"
       },
       "FindDetailResponse": {
         "properties": {
@@ -3041,10 +3060,12 @@
             "type": "string",
             "enum": [
               "mock",
-              "model"
+              "model",
+              "era5_backtest",
+              "demo_cached"
             ],
             "title": "Source",
-            "description": "'mock' = placeholder data, never present it as a forecast"
+            "description": "'era5_backtest' = trajectory model on ERA5; 'demo_cached' = precomputed demo scenario from that model; 'model' = other real data (land cover, OSM routing); 'mock' = placeholder data, never present it as a forecast"
           },
           "api_version": {
             "type": "string",
@@ -3973,7 +3994,22 @@
                 "type": "null"
               }
             ],
-            "description": "SYNTHETIC radar contact to use for /assimilate in the demo; null if none"
+            "description": "SYNTHETIC radar contact to use for /assimilate in the demo; null if none (the first of demo_observations)"
+          },
+          "demo_observations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo Observations",
+            "description": "SYNTHETIC radar track for the demo, in order: chain each /assimilate on the previous result; the last one may have last_contact=true. Null if none"
           },
           "demo_find": {
             "anyOf": [

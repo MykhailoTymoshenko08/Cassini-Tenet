@@ -17,6 +17,7 @@ import {
   Muted,
   PanelSection,
   ShareBar,
+  SOURCE_LABEL,
   Stat,
   SwapLabel,
   SyntheticBadge,
@@ -45,7 +46,9 @@ function warningText(sim: SimulationResponse, scenarios: Scenarios): string {
     `TENET balloon forecast, night ${formatNightRange(sim.night)}.`,
     `${formatPct(risk.probability)} of ${sim.n_particles} simulated tracks cross the ${risk.buffer_km} km zone around ${airport.name} airport.`,
     `80% of landings inside ${formatArea(sim.stats.zone80_area_km2)}.`,
-    sim.meta.source === "mock" ? "NOTE: mock model output, not a forecast." : `Simulation ${sim.simulation_id}.`,
+    sim.meta.source === "mock"
+      ? "NOTE: mock model output, not a forecast."
+      : `Source: ${SOURCE_LABEL[sim.meta.source]}. Simulation ${sim.simulation_id}.`,
   ].join("\n");
 }
 

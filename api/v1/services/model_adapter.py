@@ -25,7 +25,7 @@ from shapely.geometry import MultiPolygon, Polygon, mapping, shape
 from api.v1.schemas import Find, Observation
 from api.v1.services import BackendNotAvailable
 
-Source = Literal["mock", "model"]
+from api.v1.schemas.common import Source  # noqa: E402  (single provenance vocabulary)
 
 
 @dataclass
@@ -173,6 +173,11 @@ class RealModelAdapter:
     def default_seed(self, endpoint, *key):
         return _params_seed(endpoint)
 
+    def demo_observations(self, night: date) -> list[dict] | None:
+        """demo radar contacts of the night (the same scenario the demo cache holds)."""
+        sc = _scenario(night)
+        return None if sc is None else _demo_obs(sc)
+
     def simulate(self, night, n_particles, seed, params):
         from model import config as mcfg
         from model import service
@@ -184,7 +189,7 @@ class RealModelAdapter:
             raise NightNotAvailable(str(e)) from e
         ps = _particles_from_sim(sim)
         return SimulationResult(
-            kind="forward", night=night, seed=seed, n_particles=len(ps), source="model",
+            kind="forward", night=night, seed=seed, n_particles=len(ps), source="era5_backtest",
             synthetic=False, particles=ps, contours=contours,
             params={**dict(params or {}), **extra, "n_requested": int(n_particles)},
             model_state=state,
@@ -215,7 +220,7 @@ class RealModelAdapter:
         post, contours, extra, new_state = service.assimilate(state, obs)
         return SimulationResult(
             kind="forward", night=prior.night, seed=prior.seed, n_particles=prior.n_particles,
-            source="model", synthetic=prior.synthetic or obs.synthetic,
+            source="era5_backtest", synthetic=prior.synthetic or obs.synthetic,
             particles=_particles_from_sim(post), contours=contours,
             params={**prior.params, **extra}, model_state=new_state,
         )  # fmt: skip
@@ -235,8 +240,19 @@ class RealModelAdapter:
         from model.backtrack import FindOutsideWind
 
         n = max(int(n_particles), mcfg.N_DEFAULT)
+        t_find = None if find.time is None else find.time.timestamp()
+        night = getattr(find, "night", None)
         try:
-            bt = service.backtrack(find.lon, find.lat, find.time.timestamp(), n, seed)
+            if t_find is None:  # no find time: landings uniform over the incident night
+                from model.backtrack import default_night, night_land_window
+
+                night = night.isoformat() if night else default_night()
+                if night is None:
+                    raise FindOutsideWind("no night in the loaded ERA5 covers a find without a time")
+                bt = service.backtrack(find.lon, find.lat, None, n, seed, night=night,
+                                       land_window=night_land_window(night))
+            else:
+                bt = service.backtrack(find.lon, find.lat, t_find, n, seed)
         except FindOutsideWind as e:
             raise NightNotAvailable(str(e)) from e
         if bt.launch_lon.size == 0:
@@ -254,7 +270,7 @@ class RealModelAdapter:
         )  # fmt: skip
         return SimulationResult(
             kind="backtrack", night=date.fromisoformat(bt.night), seed=seed, n_particles=n,
-            source="model", synthetic=False, particles=ps, contours=bt.contours_lonlat(),
+            source="era5_backtest", synthetic=False, particles=ps, contours=bt.contours_lonlat(),
             params={**bt.params, "n_requested": int(n_particles)}, model_state=bt,
         )  # fmt: skip
 
@@ -262,6 +278,8 @@ class RealModelAdapter:
 DEMO_CACHE_DIR = Path(
     os.environ.get("DEMO_CACHE_DIR", Path(__file__).resolve().parents[3] / "demo_cache")
 )
+
+
 CACHE_OBS_TOL_KM = 1.0  # a cached contact matches if within 1 km and 5 min of the request
 CACHE_OBS_TOL_S = 300
 CACHE_FIND_TOL_KM = 1.0
@@ -269,12 +287,14 @@ CACHE_FIND_TOL_S = 3600
 
 
 class CachedModelAdapter:
-    """Precomputed real-model results (model/scripts/export_demo_cache.py), same schemas as `real`.
+    """Precomputed real-model demo (model/scripts/export_demo_cache.py), same schemas as `real`.
 
-    Serves one scenario per night folder demo_cache/<yyyymmdd>/: /simulate for that night (any seed
-    or n), /assimilate with the cached radar contacts in order, /backtrack from the cached find.
-    Anything else -> 404 (other night) or 501 (not in the cache). The requests to replay are in
-    manifest.json. `params` gain cached=True and cache_step.
+    demo_cache/<yyyymmdd>/ holds one scenario: /simulate for that night (any seed or n), the
+    radar contacts in order (marks 1, 2 and last contact) and the backtrack from the demo find.
+    Cache hits are served as source "demo_cached". A miss (another contact, another find) is
+    computed live with the real model when ERA5 is on this server (source "era5_backtest"),
+    replaying the cached contacts first so a chain stays consistent; without ERA5 a miss is a
+    422 "not_in_demo_cache" that lists the demo inputs.
     """
 
     name: Literal["cached"] = "cached"
@@ -282,9 +302,16 @@ class CachedModelAdapter:
     def default_seed(self, endpoint, *key):
         return _params_seed(endpoint)
 
+    def demo_observations(self, night: date) -> list[dict] | None:
+        """the demo radar contacts of this night, in order (for /scenarios)."""
+        sc = _scenario(night)
+        return None if sc is None else _demo_obs(sc)
+
     def simulate(self, night, n_particles, seed, params):
         sc = _scenario(night)
         if sc is None:
+            if _era5_available():
+                return RealModelAdapter().simulate(night, n_particles, seed, params)
             raise NightNotAvailable(
                 f"cached backend has no demo scenario for {night} "
                 f"(available: {', '.join(_cached_nights()) or 'none'})"
@@ -294,41 +321,83 @@ class CachedModelAdapter:
         return res
 
     def assimilate(self, prior, observation):
+        if prior.source == "era5_backtest":  # a live chain continues live
+            return RealModelAdapter().assimilate(prior, observation)
         sc = _scenario(prior.night)
         step = (prior.params or {}).get("cache_step")
-        if sc is None or step is None or not prior.params.get("cached"):
-            raise ModelNotAvailable(
-                "cached backend: prior is not a cached demo result; call /simulate first"
-            )
-        name = f"assimilate_{int(step) + 1}"
-        st = next((s for s in sc["steps"] if s["name"] == name), None)
-        if st is None:
-            raise ModelNotAvailable(
-                f"cached backend: no radar contact after step {step} in the demo scenario"
-            )
-        o = st["request"]["observation"]
-        dt = abs(observation.time.timestamp() - datetime.fromisoformat(o["time"]).timestamp())
-        if (
-            _km(observation.lon, observation.lat, o["lon"], o["lat"]) > CACHE_OBS_TOL_KM
-            or dt > CACHE_OBS_TOL_S
-        ):
-            raise ModelNotAvailable(
-                f"cached backend: only the demo contact {name} is available: {o}"
-            )
-        return _cached_result(sc, name)
+        if sc is not None and step is not None:
+            name = f"assimilate_{int(step) + 1}"
+            o = next((x["request"]["observation"] for x in sc["steps"] if x["name"] == name), None)
+            if o is not None and _same_obs(observation, o):
+                return _cached_result(sc, name)
+        return self._live_assimilate(prior, observation, sc)
 
     def backtrack(self, find, n_particles, seed):
-        sc = _scenario(_night_of(find.time))
-        st = (
-            None if sc is None else next((s for s in sc["steps"] if s["name"] == "backtrack"), None)
-        )
-        if st is None:
-            raise ModelNotAvailable("cached backend: no demo backtrack for this night")
-        f = st["request"]["find"]
-        dt = abs(find.time.timestamp() - datetime.fromisoformat(f["time"]).timestamp())
-        if _km(find.lon, find.lat, f["lon"], f["lat"]) > CACHE_FIND_TOL_KM or dt > CACHE_FIND_TOL_S:
-            raise ModelNotAvailable(f"cached backend: only the demo find is available: {f}")
-        return _cached_result(sc, "backtrack")
+        night = getattr(find, "night", None) or (_night_of(find.time) if find.time else None)
+        sc = _scenario(night) if night else None
+        st = None if sc is None else next((x for x in sc["steps"] if x["name"] == "backtrack"), None)
+        if st is not None and find.time is not None:
+            f = st["request"]["find"]
+            dt = abs(find.time.timestamp() - datetime.fromisoformat(f["time"]).timestamp())
+            if _km(find.lon, find.lat, f["lon"], f["lat"]) <= CACHE_FIND_TOL_KM and dt <= CACHE_FIND_TOL_S:
+                return _cached_result(sc, "backtrack")
+        self._need_era5("find", {"demo_find": None if st is None else st["request"]["find"]})
+        return RealModelAdapter().backtrack(find, n_particles, seed)
+
+    def _live_assimilate(self, prior, observation, sc):
+        """recompute the prior's chain with the real model, then apply the new contact."""
+        self._need_era5("radar contact", {"demo_contacts": None if sc is None else _demo_obs(sc)})
+        real = RealModelAdapter()
+        cur = real.simulate(prior.night, prior.n_particles, prior.seed, {})
+        for o in prior.params.get("observations", []):
+            cur = real.assimilate(cur, Observation(**o))
+        return real.assimilate(cur, observation)
+
+    @staticmethod
+    def _need_era5(what: str, details: dict) -> None:
+        if _era5_available():
+            return
+        from api.v1.errors import ApiError
+
+        raise ApiError(
+            422, "not_in_demo_cache",
+            f"this {what} is not in the precomputed demo and the server has no ERA5 to compute it; "
+            "use the demo inputs listed in details (GET /scenarios has the demo contacts)",
+            details,
+        )  # fmt: skip
+
+
+CACHE_OBS_TOL_KM = 1.0  # a request matches a cached contact within 1 km and 5 min
+CACHE_OBS_TOL_S = 300
+CACHE_FIND_TOL_KM = 1.0  # and a cached find within 1 km and 5 min
+CACHE_FIND_TOL_S = 300
+
+
+def _same_obs(obs, o: dict) -> bool:
+    dt = abs(obs.time.timestamp() - datetime.fromisoformat(o["time"]).timestamp())
+    return (
+        _km(obs.lon, obs.lat, o["lon"], o["lat"]) <= CACHE_OBS_TOL_KM
+        and dt <= CACHE_OBS_TOL_S
+        and bool(getattr(obs, "last_contact", False)) == bool(o.get("last_contact", False))
+    )
+
+
+def _demo_obs(sc: dict) -> list[dict]:
+    steps = sorted((x for x in sc["steps"] if x["name"].startswith("assimilate_")),
+                   key=lambda x: int(x["name"].split("_")[1]))
+    return [x["request"]["observation"] for x in steps]
+
+
+@lru_cache(maxsize=1)
+def _era5_available() -> bool:
+    """true when the real model can run here (ERA5 files load)."""
+    try:
+        from model.wind import get_wind_field
+
+        get_wind_field()
+        return True
+    except Exception:  # noqa: BLE001 - any failure means: no live model on this server
+        return False
 
 
 def _km(lon1, lat1, lon2, lat2) -> float:
@@ -377,7 +446,9 @@ def _cached_result(sc: dict, name: str) -> SimulationResult:
         if name.startswith("assimilate_")
         else None
     )
-    res.params.update(cached=True, cache_step=step)
+    obs = _demo_obs(sc)[: step or 0] if step is not None else []
+    res.source = "demo_cached"
+    res.params.update(cached=True, cache_step=step, observations=obs)
     return res
 
 
@@ -480,6 +551,14 @@ def warm_up_real_model() -> None:
 
 def model_backend() -> str:
     return os.environ.get("MODEL_BACKEND", "mock")
+
+
+BACKEND_SOURCE: dict[str, Source] = {"mock": "mock", "real": "era5_backtest", "cached": "demo_cached"}
+
+
+def backend_source(name: str | None = None) -> Source:
+    """meta.source of trajectory results from a model backend (default: the configured one)."""
+    return BACKEND_SOURCE.get(name or model_backend(), "mock")
 
 
 @lru_cache(maxsize=3)

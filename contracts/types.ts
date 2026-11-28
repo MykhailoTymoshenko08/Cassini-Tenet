@@ -292,9 +292,26 @@ export interface components {
             observation: components["schemas"]["Observation"];
             before_after: components["schemas"]["BeforeAfter"];
         };
+        /** BacktrackFind */
+        BacktrackFind: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /**
+             * Time
+             * @description When the cargo was found, with offset; landings are taken before it. Null: landing times are sampled over the incident night (17:00-04:00 local)
+             */
+            time?: string | null;
+            /**
+             * Night
+             * @description Incident night (evening date) when time is null; default: demo night
+             */
+            night?: string | null;
+        };
         /** BacktrackRequest */
         BacktrackRequest: {
-            find: components["schemas"]["Find"];
+            find: components["schemas"]["BacktrackFind"];
             /**
              * N Particles
              * @default 1000
@@ -308,7 +325,7 @@ export interface components {
         };
         /** BacktrackResponse */
         BacktrackResponse: {
-            find: components["schemas"]["Find"];
+            find: components["schemas"]["BacktrackFind"];
             launch_contours: components["schemas"]["ContourCollection"];
             launch_points: components["schemas"]["LaunchPointCollection"];
             /** Top Hotspots */
@@ -593,19 +610,6 @@ export interface components {
             /** @description Same body as POST /backtrack; null when the backtrack failed (see warnings) */
             backtrack: components["schemas"]["BacktrackResponse"] | null;
             launch_stats: components["schemas"]["LaunchStatsSummary"];
-        };
-        /** Find */
-        Find: {
-            /** Lat */
-            lat: number;
-            /** Lon */
-            lon: number;
-            /**
-             * Time
-             * Format: date-time
-             * @description When the cargo was found (or landed), with offset
-             */
-            time: string;
         };
         /** FindDetailResponse */
         FindDetailResponse: {
@@ -1095,10 +1099,10 @@ export interface components {
             generated_at: string;
             /**
              * Source
-             * @description 'mock' = placeholder data, never present it as a forecast
+             * @description 'era5_backtest' = trajectory model on ERA5; 'demo_cached' = precomputed demo scenario from that model; 'model' = other real data (land cover, OSM routing); 'mock' = placeholder data, never present it as a forecast
              * @enum {string}
              */
-            source: "mock" | "model";
+            source: "mock" | "model" | "era5_backtest" | "demo_cached";
             /**
              * Api Version
              * @default 1.0
@@ -1513,8 +1517,13 @@ export interface components {
              * @description Reported count, null when unknown
              */
             balloons_reported: number | null;
-            /** @description SYNTHETIC radar contact to use for /assimilate in the demo; null if none */
+            /** @description SYNTHETIC radar contact to use for /assimilate in the demo; null if none (the first of demo_observations) */
             demo_observation?: components["schemas"]["Observation"] | null;
+            /**
+             * Demo Observations
+             * @description SYNTHETIC radar track for the demo, in order: chain each /assimilate on the previous result; the last one may have last_contact=true. Null if none
+             */
+            demo_observations?: components["schemas"]["Observation"][] | null;
             /** @description SYNTHETIC field report (position_source map_click) to prefill the 'Report find' form and send to POST /finds in the demo; null if none */
             demo_find?: components["schemas"]["FieldFindRequest"] | null;
         };

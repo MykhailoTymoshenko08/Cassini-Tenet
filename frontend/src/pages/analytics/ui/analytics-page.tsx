@@ -249,15 +249,15 @@ export function AnalyticsPage() {
       target ? [target.find.lon, target.find.lat, target.find.lon, target.find.lat] : null,
     ) ?? regionBBox;
 
-  const findTime = target ? new Date(target.find.time) : null;
+  const findTime = target?.find.time ? new Date(target.find.time) : null;
 
   const map = (
     <MapView fitTo={fitTo} attribution="C3S ERA5, reversed · finds geocoded approximately">
       {bt && <BacktrackLayers data={bt} />}
       {finds.data && <FindMarkers finds={finds.data.features} hideId={target?.eventId} />}
-      {target && findTime && (
+      {target && (
         <Marker longitude={target.find.lon} latitude={target.find.lat} anchor="center">
-          <FindSymbol exact={target.exact} selected label={`Find · ${formatClock(findTime)}`} />
+          <FindSymbol exact={target.exact} selected label={findTime ? `Find · ${formatClock(findTime)}` : "Find · time unknown"} />
         </Marker>
       )}
       <MapOverlay corner="bottom-left">

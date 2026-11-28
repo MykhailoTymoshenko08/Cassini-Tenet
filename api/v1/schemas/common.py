@@ -9,7 +9,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.schemas.geojson import Lat, Lon
 
-Source = Literal["mock", "model"]
+# provenance of a response:
+# era5_backtest = trajectory model run live on ERA5 (past night), demo_cached = precomputed demo
+# scenario from the same model, model = other real data (land-cover raster, OSM routing),
+# mock = placeholder data, never present it as a forecast
+Source = Literal["mock", "model", "era5_backtest", "demo_cached"]
 
 # Response-only models: fields with defaults are still always sent, so OpenAPI marks them required
 OUTPUT_CONFIG = ConfigDict(json_schema_serialization_defaults_required=True)
@@ -28,7 +32,11 @@ class Meta(BaseModel):
 
     request_id: str = Field(description="Echoed in the X-Request-ID response header")
     generated_at: datetime = Field(description="UTC, ISO 8601")
-    source: Source = Field(description="'mock' = placeholder data, never present it as a forecast")
+    source: Source = Field(
+        description="'era5_backtest' = trajectory model on ERA5; 'demo_cached' = precomputed demo "
+        "scenario from that model; 'model' = other real data (land cover, OSM routing); "
+        "'mock' = placeholder data, never present it as a forecast"
+    )
     api_version: Literal["1.0"] = "1.0"
     synthetic: bool = Field(
         description="True when built on fake inputs (synthetic radar observation or crews). "

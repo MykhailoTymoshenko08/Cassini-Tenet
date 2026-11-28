@@ -5,7 +5,7 @@ from api.v1.meta import make_meta
 from api.v1.routers._common import NOT_FOUND, NOT_IMPLEMENTED, check_in_aoi, check_in_lithuania
 from api.v1.schemas import PlanRequest, PlanResponse
 from api.v1.services import geo, planner
-from api.v1.services.landcover import get_landcover_service
+from api.v1.services.landcover import get_landcover_service, landcover_warnings
 from api.v1.services.routing import Place, get_routing_service
 from api.v1.store import store
 from core.config import load_params
@@ -55,12 +55,12 @@ def plan(req: PlanRequest, request: Request) -> dict:
     body = planner.plan(
         sim.products, req.target_level, crews, origins_p, req.n_checkpoints, routing, lc
     )
-    mock = body.pop("_routing_mock") or "mock" in (
-        sim.result.source,
-        routing.name,
-        lc.request_source,
-    )
-    warnings = [*getattr(routing, "warnings", ()), *staging_warnings, *body.pop("_warnings", [])]
+    # routes and checkpoints are only as real as the routing; land cover is reported as a warning
+    mock = body.pop("_routing_mock") or "mock" in (sim.result.source, routing.name)
+    warnings = [
+        *getattr(routing, "warnings", ()), *staging_warnings, *body.pop("_warnings", []),
+        *landcover_warnings(lc),
+    ]  # fmt: skip
     synthetic = (
         sim.result.synthetic or any(c.synthetic for c in req.crews) or staging_mode == "forecast"
     )
@@ -82,6 +82,6 @@ def plan(req: PlanRequest, request: Request) -> dict:
     }
     body["simulation_id"] = req.simulation_id
     body["meta"] = make_meta(
-        request, source="mock" if mock else "model", synthetic=synthetic, warnings=warnings
+        request, source="mock" if mock else sim.result.source, synthetic=synthetic, warnings=warnings
     )
     return body

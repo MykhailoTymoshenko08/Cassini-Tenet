@@ -24,7 +24,8 @@ export type PlanResponse = S["PlanResponse"];
 export type RouteProps = S["RouteProps"];
 export type CheckpointFeature = S["CheckpointFeature"];
 
-export type Find = S["Find"];
+/** A find for /backtrack; time is optional (null: landings are sampled over the incident night). */
+export type Find = S["BacktrackFind"];
 export type FindFeature = S["FindFeature"];
 export type FindsResponse = S["FindsResponse"];
 export type BacktrackResponse = S["BacktrackResponse"];
