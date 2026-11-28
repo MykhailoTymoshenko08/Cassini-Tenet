@@ -319,6 +319,11 @@ export interface components {
              * @enum {string}
              */
             road_class: "motorway" | "trunk" | "primary" | "secondary" | "tertiary" | "unclassified" | "track";
+            /**
+             * Method
+             * @description How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of likely collector routes; min_cut = exact minimum node cut around a small zone. null for the mock.
+             */
+            method?: ("route_hitting" | "min_cut") | null;
         };
         /** ContourCollection */
         ContourCollection: {
@@ -607,7 +612,7 @@ export interface components {
              * Routing Backend
              * @enum {string}
              */
-            routing_backend: "mock" | "real";
+            routing_backend: "mock" | "real" | "osm";
             /**
              * Landcover Backend
              * @enum {string}
@@ -956,6 +961,11 @@ export interface components {
              * @description Share of collector routes through at least one checkpoint
              */
             checkpoints_coverage: number;
+            /**
+             * Checkpoints Leak Share
+             * @description Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock
+             */
+            checkpoints_leak_share?: number | null;
         };
         /** PlanRequest */
         PlanRequest: {
@@ -993,6 +1003,7 @@ export interface components {
             routes: components["schemas"]["RouteCollection"];
             /** @description The same routes split by travel mode: a drive leg, then a walk leg if any */
             route_segments: components["schemas"]["RouteSegmentCollection"];
+            /** @description Up to n_checkpoints points (fewer when the road network needs fewer) */
             checkpoints: components["schemas"]["CheckpointCollection"];
             /** Collector Eta Min */
             collector_eta_min: number;

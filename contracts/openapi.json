@@ -930,6 +930,22 @@
               "track"
             ],
             "title": "Road Class"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "route_hitting",
+                  "min_cut"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy coverage of likely collector routes; min_cut = exact minimum node cut around a small zone. null for the mock."
           }
         },
         "type": "object",
@@ -1585,7 +1601,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "real"
+              "real",
+              "osm"
             ],
             "title": "Routing Backend"
           },
@@ -2375,6 +2392,20 @@
             "minimum": 0.0,
             "title": "Checkpoints Coverage",
             "description": "Share of collector routes through at least one checkpoint"
+          },
+          "checkpoints_leak_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoints Leak Share",
+            "description": "Share of collector route weight that still reaches the zone when the checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock"
           }
         },
         "type": "object",
@@ -2461,7 +2492,8 @@
             "description": "The same routes split by travel mode: a drive leg, then a walk leg if any"
           },
           "checkpoints": {
-            "$ref": "#/components/schemas/CheckpointCollection"
+            "$ref": "#/components/schemas/CheckpointCollection",
+            "description": "Up to n_checkpoints points (fewer when the road network needs fewer)"
           },
           "collector_eta_min": {
             "type": "number",

@@ -117,6 +117,39 @@ interception:
     drivable_only: true
     expected_points: [2, 4]
 
+# --- Road routing: ROUTING_BACKEND=osm (§5.6-5.7) ------------------------------
+routing:
+  graph_path: data/roads/demo_roads.pkl       # built by scripts/build_road_graph.py
+  demo_bbox: [24.0, 53.85, 26.3, 55.0]        # left, bottom, right, top (lon/lat)
+  speeds_kmh:                                 # free-flow, edges without maxspeed; *_link = parent
+    motorway: 110
+    trunk: 90
+    primary: 80
+    secondary: 70
+    tertiary: 60
+    unclassified: 45
+    residential: 40
+    living_street: 20
+    service: 20
+    track: 20
+  fallback_kmh: 30
+  walk_kmh: 4
+  walk_max_km: 2.0                            # beyond: access_type offroad
+  offroad_walk_km: 0.5                        # walk above this -> offroad
+  approach_kmh: 20                            # crew start -> nearest graph node, off the graph
+  dijkstra_cutoff_min: 180
+  checkpoints:
+    zone_buffer_m: 300
+    max_targets: 30
+    ring_km: [15, 30]
+    ring_nodes: 16
+    weight_town: 3
+    weight_ring: 1
+    candidate_max_km: 3
+    merge_m: 150
+    min_cut_max_area_km2: 40
+    min_cut_band_km: 5
+
 # --- Wind data (§5.1, §9) -----------------------------------------------------
 era5:                     # backtest, calibration, back-trajectories
   pressure_levels_dataset: reanalysis-era5-pressure-levels

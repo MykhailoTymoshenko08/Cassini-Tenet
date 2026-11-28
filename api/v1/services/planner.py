@@ -91,8 +91,11 @@ def plan(
     cargo_routes = [routing.route(c, target) for c in crews]
     coll = [routing.route(o, target, dispatch=False) for o in origins]
     collector_eta = round(min(r.eta_min for r in coll), 1)
-    cp = routing.checkpoints(pr.contours_ll[level], origins, k)
+    cp = routing.checkpoints(pr.contours_ll[level], origins, k, density=sectors(pr))
     assigned = _assign(crews, cargo_routes, cp.checkpoints, routing)
+    road_access = next((r.access_type for r in cargo_routes if r.access_type), None)
+    if road_access:  # the road network knows better than land cover
+        t["access_type"] = road_access
     crew_eta = round(next(r.eta_min for _, r, role, _ in assigned if role == "to_cargo"), 1)
 
     route_feats = [
@@ -126,7 +129,7 @@ def plan(
             "geometry": {"type": "Point", "coordinates": geo.point_coords(c.lon, c.lat)},
             "properties": {
                 "rank": c.rank, "covers_share": c.covers_share,
-                "road_name": c.road_name, "road_class": c.road_class,
+                "road_name": c.road_name, "road_class": c.road_class, "method": c.method,
             },
         }
         for c in cp.checkpoints
@@ -146,6 +149,7 @@ def plan(
             "collector_eta_min": collector_eta,
             "margin_min": round(collector_eta - crew_eta, 1),
             "checkpoints_coverage": cp.coverage,
+            "checkpoints_leak_share": cp.leak_share,
         },
     }  # fmt: skip
 

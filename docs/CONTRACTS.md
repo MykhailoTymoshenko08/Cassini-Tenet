@@ -22,8 +22,8 @@ The trajectory model, road routing and land-cover raster do not exist yet. Every
 | Particles, contours, heatmap, stats | `mocks/trajectories.py`: elongated cloud drifting SE→NW from Belarus toward Vilnius | ML model through `RealModelAdapter` (`MODEL_BACKEND=real`) |
 | Radar assimilation | Mock particle filter: weights by distance, zone shrinks downwind of the contact | Real particle filter in the model |
 | Backtrack | Upwind cone from the find | ERA5 back-trajectories |
-| Routes | Wiggly polyline, speed depends on trip length | OSM shortest path (osmnx) |
-| Checkpoints | Angular sectors on a ring 1.5 km outside the zone, greedy max coverage. `road_name` ends with `(mock)` | `networkx.minimum_node_cut` on the OSM graph |
+| Routes | Wiggly polyline, speed depends on trip length. **`ROUTING_BACKEND=osm`: real OSM shortest paths and ETAs** (see below). | — |
+| Checkpoints | Angular sectors on a ring 1.5 km outside the zone, greedy max coverage. `road_name` ends with `(mock)`. **`ROUTING_BACKEND=osm`: route-hitting on the OSM graph, min-cut for small zones.** | — |
 | Finds positions (`/finds`, `/validate`) | Municipality centroid plus deterministic jitter; for `district-set`, the centroid of the union of the municipalities (`geocoded: false`). The CSV rows themselves are real data. | Geocode `place` (OSM), real municipality polygons |
 | Land cover (summary, target access) | Hashed 2 km patches, urban around Vilnius | CORINE CLC2018 raster |
 | Land-cover map layer | Placeholder URL, `placeholder: true` | CORINE WMS or XYZ tiles |
@@ -104,7 +104,7 @@ Liveness check and the active backends.
 |---|---|---|
 | `status` | `"ok"` | |
 | `model_backend` | `"mock"` \| `"real"` | `MODEL_BACKEND` env var |
-| `routing_backend` | `"mock"` \| `"real"` | `ROUTING_BACKEND` env var |
+| `routing_backend` | `"mock"` \| `"real"` \| `"osm"` | `ROUTING_BACKEND` env var. With `osm` but no road graph on disk, `/plan` falls back to the mock and its `meta.source` is `"mock"`. |
 | `landcover_backend` | `"mock"` \| `"real"` | `LANDCOVER_BACKEND` env var |
 | `version` | string | Backend package version |
 | `meta` | Meta | |
@@ -234,7 +234,7 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | `target.properties.access_type` | `"road"` \| `"track"` \| `"offroad"` | How the crew reaches the target |
 | `routes` | FeatureCollection of LineString | **One per crew**, in request order. The `to_cargo` crew ends at the target; `to_checkpoint` crews end at their checkpoint. When `walk_min > 0`, the last segment is on foot. |
 | `route_segments` | FeatureCollection of LineString | The same routes split by travel mode: per crew, one `drive` leg, then a `walk` leg if there is one. Properties below. |
-| `checkpoints` | FeatureCollection of Point | `n_checkpoints` points, in rank order |
+| `checkpoints` | FeatureCollection of Point | **Up to** `n_checkpoints` points, in rank order. Fewer when the road network needs fewer (a min-cut of 2 nodes, or no path left to cover). |
 | `collector_eta_min` | number | Fastest collector ETA to the target, minutes from now |
 | `kpi` | object | See below |
 | `meta` | Meta | `synthetic` is true if any crew is synthetic or the simulation came from a synthetic observation |
@@ -272,7 +272,8 @@ The legs join end to end: the walk leg starts at the last point of the drive leg
 | `rank` | int | Greedy pick order. 1 adds the most coverage. |
 | `covers_share` | 0–1 | Share of likely collector routes that pass this point |
 | `road_name` | string | Road name. Mock names look like "Road towards Vilnius (mock)". |
-| `road_class` | `motorway` \| `trunk` \| `primary` \| `secondary` \| `tertiary` \| `unclassified` \| `track` | OSM road class |
+| `road_class` | `motorway` \| `trunk` \| `primary` \| `secondary` \| `tertiary` \| `unclassified` \| `track` | OSM road class. `*_link` maps to its parent; `residential`, `living_street` and `service` map to `unclassified`. |
+| `method` | `"route_hitting"` \| `"min_cut"` \| null | How the point was found. `null` for the mock. See "Real routing" below. |
 
 `kpi`:
 
@@ -282,6 +283,17 @@ The legs join end to end: the walk leg starts at the last point of the drive leg
 | `collector_eta_min` | number | Same as the top-level `collector_eta_min` |
 | `margin_min` | number | `collector_eta_min − crew_eta_min`. **A value above 0 means the crew arrives first.** |
 | `checkpoints_coverage` | 0–1 | Share of collector routes that pass at least one checkpoint (union, not a sum) |
+| `checkpoints_leak_share` | 0–1 \| null | **Leak test.** The checkpoint nodes are removed from the road graph and collectors re-route: the share of route weight that still reaches the zone. 0 = complete cut; 1 = every collector has a way around. `null` for the mock. Show it next to the coverage. |
+
+### Real routing (`ROUTING_BACKEND=osm`)
+
+Same response shape; the values come from the OSM road graph (`scripts/build_road_graph.py`; forest and farm tracks included).
+
+- **Snapping.** The target snaps to the nearest road node. The walk leg is the straight line from that node, at 4 km/h. `access_type` is `offroad` when the walk is over 500 m, `track` when the nearest road is a track, service or unclassified road, otherwise `road`.
+- **ETAs.** One Dijkstra on the reversed graph from the target gives every crew's and collector's drive time. `eta_min = dispatch_min + drive_min + walk_min`. Collectors have no dispatch delay. A crew that starts off the graph drives the straight gap to the nearest node at 20 km/h.
+- **Checkpoints, `method: "route_hitting"`.** Up to 30 nodes inside the zone (target contour + 300 m) are sampled by forecast probability. Shortest paths come from the collector origins (weight 3) and from ring nodes on tertiary-or-bigger roads 15–30 km out (weight 1). Path nodes outside the zone and within 3 km of it are candidates. Greedy max coverage picks them; ties go to the bigger road, then the point nearer the zone. `covers_share` is the marginal share.
+- **Checkpoints, `method: "min_cut"`.** When the zone is at most 40 km², the exact minimum node cut between the zone and the edge of a 5 km band around it is computed. If it needs at most `n_checkpoints` nodes, those are returned instead, with `covers_share` summing to 1.
+- **Fallback.** Without a graph, or if a computation fails, the mock answers and `meta.source` is `"mock"`.
 
 ## `POST /backtrack`
 
@@ -448,7 +460,7 @@ Legend: `forest` `#4DA64D`, `agricultural` `#FFE64D`, `wetland` `#A6A6FF`, `urba
 | Radar contact | your own point from `observation` | Marker plus a σ circle (`sigma_km`). Show the "synthetic" label. |
 | Routes | `routes` or `route_segments` | `routes`: one line per crew. `to_cargo` solid and thick, `to_checkpoint` thin, coloured by `checkpoint_rank`. Label with `eta_min`. To style driving and walking differently, draw `route_segments` instead, with `walk` dotted. |
 | Target | `target` | Prominent marker. Icon by `access_type`. |
-| Checkpoints | `checkpoints` | Symbol with the `rank` number. Tooltip shows `road_name` and `covers_share` as a percentage. |
+| Checkpoints | `checkpoints` | Symbol with the `rank` number. Tooltip shows `road_name` and `covers_share` as a percentage. Show `kpi.checkpoints_leak_share` (when not null) as "X % of collectors can still get around". |
 | Land cover | `/layers/landcover` | Raster under the vector layers at `opacity`. Skip it while `placeholder: true`. Legend from `legend`. |
 | Finds | `/finds` | `circle` layer, skipping null geometries. Hollow or semi-transparent while `geocoded: false`. Size by `count`, colour by `type`. A `district-set` point is a rough centre of several municipalities: draw it larger and fainter. |
 | Backtrack | `launch_contours`, `top_hotspots` | Same contour style in another hue. Hotspot markers with `share` and a `radius_km` circle. |
@@ -475,3 +487,4 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 | 2026-11-28 | 1.0 rev 3 | Additive, `/finds` properties for the final finds dataset: added `country` (`LT` \| `LV`), `report_date`, `time_local`, `found_by`, `notes` and `municipalities` (array). `type` and `precision` are now enums (`balloon` \| `drone` \| `cache` \| `pickup` \| `unknown`; `point` \| `village` \| `district` \| `district-set` \| `none`), a narrowing of the earlier free strings, and `type` is no longer null. Geometry is `null` for an empty municipality or `precision: "none"`. `district-set` finds sit at the centroid of the union of their municipalities. The mock geocoder now knows the Latvian municipalities Augšdaugava, Krāslava, Daugavpils and Ludza. Invalid enum values in the CSV return `503 finds_dataset_invalid`. |
 | 2026-11-28 | 1.0 rev 4 | Additive. `/validate`: new `scored` block (balloon, LT, precision point/village/district, located, in the AOI) and new `district_lift` block (`p_mass`, `area_share`, `lift` per district or district-set balloon find, plus `mean_lift`). New optional request field `types`, which filters only the legacy fields; leaving it out keeps the old behaviour. The existing top-level fields are unchanged and now documented as legacy: **the UI and the pitch should show `scored` and `district_lift`**. `/finds`: new property `in_aoi`. |
 | 2026-11-28 | 1.0 rev 5 | Additive. `/validate` `district_lift`: new `n_entries`, `share_lift_gt1` and `median_lift`. `mean_lift` is unchanged. The UI and the pitch should show "lift > 1 in X of N municipalities" and the median, not the mean. |
+| 2026-11-28 | 1.0 rev 6 | Additive. `ROUTING_BACKEND=osm` (real road routing). New optional `checkpoints[].properties.method` (`route_hitting` \| `min_cut`; null for the mock) and `kpi.checkpoints_leak_share` (null for the mock). `/health` `routing_backend` can be `"osm"`. `checkpoints` is documented as **up to** `n_checkpoints` (the real backend can return fewer). Mock responses unchanged apart from the two new null fields. |

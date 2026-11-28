@@ -1,6 +1,8 @@
 """FastAPI entry point. Run: uv run uvicorn api.main:app --reload"""
 
 import os
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,11 +11,23 @@ from fastapi.middleware.gzip import GZipMiddleware
 from api.v1 import PREFIX, SERVICE_VERSION, errors
 from api.v1.meta import request_id_from
 from api.v1.routers import router as v1_router
+from api.v1.services.routing import get_routing_service, routing_backend
 
 VERSION = SERVICE_VERSION
 DEFAULT_CORS = "http://localhost:3000,http://localhost:5173"
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # ROUTING_BACKEND=osm: load the road graph in the background so the first /plan is fast
+    if routing_backend() == "osm":
+        svc = get_routing_service()
+        threading.Thread(target=svc.ensure_loaded, name="road-graph-load", daemon=True).start()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="DriftWatch API",
     version=VERSION,
     description="Contraband balloon landing zones, interception planning, back-tracking. "

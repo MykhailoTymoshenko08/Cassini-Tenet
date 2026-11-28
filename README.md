@@ -50,7 +50,7 @@ Port 8000 taken? Add `--port 8010`. Every endpoint is under `/api/v1`. Try `curl
 | Env var | Default | Meaning |
 |---|---|---|
 | `MODEL_BACKEND` | `mock` | `mock` or `real` (`real` returns 501 until the ML model is wired in `api/v1/services/model_adapter.py`) |
-| `ROUTING_BACKEND` | `mock` | Crew routes and checkpoints (only `mock` for now) |
+| `ROUTING_BACKEND` | `mock` | Crew routes and checkpoints: `mock` or `osm` (see "Run with real routing") |
 | `LANDCOVER_BACKEND` | `mock` | Land-cover layer and summary (only `mock` for now) |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated allowed origins; `*` allows any |
 | `CASINNI_PARAMS` | `config/params.yaml` | Alternative parameter file |
@@ -64,6 +64,21 @@ uv run python scripts/export_contracts.py --no-types  # skip TypeScript generati
 ```
 
 Tests fail when `contracts/openapi.json` or the examples are stale.
+
+## Run with real routing
+
+`/plan` can route on the real OSM road network instead of the mock:
+
+```bash
+uv run python scripts/build_road_graph.py               # once: demo bbox lon 24.0-26.3, lat 53.85-55.0
+ROUTING_BACKEND=osm uv run uvicorn api.main:app --reload
+```
+
+- The builder downloads from Overpass (forest/farm tracks included) and writes `data/roads/demo_roads.pkl` (git-ignored). The demo bbox took about 27 min here, almost all of it Overpass download (179k nodes, 409k edges, 90 MB); re-runs reuse the Overpass cache in `data/roads/osmnx_cache/`.
+- `--bbox aoi` builds the full AOI. It is much slower and may hit Overpass limits.
+- If Overpass times out, the builder retries without tracks and prints a warning.
+- The server loads the graph in the background at startup (about 9 s). Until it is loaded, or if the file is missing, `/plan` uses the mock and says so in `meta.source`.
+- Speeds, walking and checkpoint parameters: `routing` in `config/params.yaml`.
 
 ## Test
 

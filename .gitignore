@@ -11,6 +11,11 @@ data/*
 !data/history/
 data/history/*
 !data/history/finds.csv
+# road graphs (scripts/build_road_graph.py); also covered by data/*
+data/roads/
+
+# Local outputs for map checks
+out/
 
 # Secrets
 .env

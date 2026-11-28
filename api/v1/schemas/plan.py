@@ -83,6 +83,12 @@ class CheckpointProps(BaseModel):
     covers_share: Share = Field(description="Share of likely collector routes through this point")
     road_name: str
     road_class: RoadClass
+    method: Literal["route_hitting", "min_cut"] | None = Field(
+        None,
+        description="How the point was found (ROUTING_BACKEND=osm): route_hitting = greedy "
+        "coverage of likely collector routes; min_cut = exact minimum node cut around a "
+        "small zone. null for the mock.",
+    )
 
 
 class CheckpointFeature(Feature[Point, CheckpointProps]):
@@ -100,6 +106,11 @@ class PlanKpi(BaseModel):
     checkpoints_coverage: Share = Field(
         description="Share of collector routes through at least one checkpoint"
     )
+    checkpoints_leak_share: Share | None = Field(
+        None,
+        description="Share of collector route weight that still reaches the zone when the "
+        "checkpoint nodes are removed and collectors re-route; 0 = complete cut. null for the mock",
+    )
 
 
 class PlanResponse(BaseModel):
@@ -111,7 +122,9 @@ class PlanResponse(BaseModel):
     route_segments: RouteSegmentCollection = Field(
         description="The same routes split by travel mode: a drive leg, then a walk leg if any"
     )
-    checkpoints: CheckpointCollection
+    checkpoints: CheckpointCollection = Field(
+        description="Up to n_checkpoints points (fewer when the road network needs fewer)"
+    )
     collector_eta_min: float
     kpi: PlanKpi
     meta: Meta
