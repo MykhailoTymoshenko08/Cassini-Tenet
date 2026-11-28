@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.v1.services import BackendNotAvailable
 from api.v1.services.model_adapter import NightNotAvailable
+from core.history.finds import FindsFormatError
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +53,10 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(NightNotAvailable)
     async def _night(request: Request, exc: NightNotAvailable):
         return _resp(request, 404, error_body("night_not_available", str(exc)))
+
+    @app.exception_handler(FindsFormatError)
+    async def _finds(request: Request, exc: FindsFormatError):
+        return _resp(request, 503, error_body("finds_dataset_invalid", str(exc)))
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):

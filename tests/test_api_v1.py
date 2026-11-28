@@ -143,8 +143,33 @@ def test_simulate(sim):
     zone80 = next(f for f in sim["contours"]["features"] if f["properties"]["level"] == 0.8)
     assert r.stats.zone80_area_km2 == zone80["properties"]["area_km2"]
     assert 150 < r.stats.zone80_area_km2 < 600, "mock prior zone should be a few hundred km2"
-    assert r.stats.share_outside_lithuania >= r.stats.share_back_to_belarus
     assert r.meta.source == "mock" and r.meta.synthetic is False
+
+
+def test_country_shares_are_exclusive_and_sum_to_one(sim, assimilated):
+    for body in (sim, assimilated, post("/simulate", {"night": "2026-01-27"})):
+        st = s.SimulationStats.model_validate(body["stats"])
+        total = st.share_in_lithuania + st.share_back_to_belarus + st.share_outside_lithuania
+        assert abs(total - 1) < 1e-9, st
+    st = sim["stats"]
+    assert st["share_in_lithuania"] > 0.8 and st["share_back_to_belarus"] > 0
+
+
+def test_country_shares_other_countries():
+    """A landing in Latvia counts as 'outside', not as Belarus or Lithuania."""
+    from api.v1.services.model_adapter import ParticleSet, SimulationResult
+    from api.v1.services.products import build_products, stats
+
+    # Vilnius, Lida (BY), Daugavpils (LV), Suwałki (PL)
+    lon, lat = [25.28, 25.30, 26.53, 22.93], [54.687, 53.89, 55.87, 54.10]
+    ps = ParticleSet(lon=lon, lat=lat)
+    res = SimulationResult.from_particles(
+        ps, kind="forward", night=date(2025, 10, 4), seed=1, source="mock", synthetic=False
+    )
+    st = stats(build_products(res))
+    assert (st["share_in_lithuania"], st["share_back_to_belarus"], st["share_outside_lithuania"]) == (
+        0.25, 0.25, 0.5,
+    )  # fmt: skip
 
 
 def test_simulate_caps_particles_and_is_deterministic():
@@ -209,17 +234,62 @@ def test_plan(assimilated, crews):
     )
     p = s.PlanResponse.model_validate(raw)
     assert_geojson_fc(raw["routes"], {"LineString"})
+    assert_geojson_fc(raw["route_segments"], {"LineString"})
     assert_geojson_fc(raw["checkpoints"], {"Point"})
-    assert {f.properties.crew_id for f in p.routes.features} == {c["id"] for c in crews}
-    assigned = [f for f in p.routes.features if f.properties.is_assigned]
-    assert len(assigned) == 1
-    a = assigned[0].properties
-    assert a.eta_min == min(f.properties.eta_min for f in p.routes.features)
-    assert abs(a.eta_min - (a.dispatch_min + a.drive_min + a.walk_min)) < 0.2
+    assert [f.properties.crew_id for f in p.routes.features] == [c["id"] for c in crews]
     assert [f.properties.rank for f in p.checkpoints.features] == [1, 2, 3]
+
+    # roles: one crew to the cargo, the other three to checkpoints 1..3
+    cargo = [f for f in p.routes.features if f.properties.role == "to_cargo"]
+    assert len(cargo) == 1
+    a = cargo[0].properties
+    assert a.is_assigned and a.checkpoint_rank is None
+    assert cargo[0].geometry.coordinates[-1] == p.target.geometry.coordinates
+    others = [f for f in p.routes.features if f.properties.role == "to_checkpoint"]
+    assert not any(f.properties.is_assigned for f in others)
+    assert sorted(f.properties.checkpoint_rank for f in others) == [1, 2, 3]
+    cp_xy = {f.properties.rank: f.geometry.coordinates for f in p.checkpoints.features}
+    for f in others:
+        assert f.geometry.coordinates[-1] == cp_xy[f.properties.checkpoint_rank]
+
+    assert abs(a.eta_min - (a.dispatch_min + a.drive_min + a.walk_min)) < 0.2
     assert p.kpi.crew_eta_min == a.eta_min and p.kpi.collector_eta_min == p.collector_eta_min
     assert abs(p.kpi.margin_min - (p.collector_eta_min - p.kpi.crew_eta_min)) < 0.11
+
+    # segments: per crew, drive (+ walk) legs that rebuild the route and its minutes
+    for r in p.routes.features:
+        segs = [
+            f for f in p.route_segments.features if f.properties.crew_id == r.properties.crew_id
+        ]
+        assert [f.properties.mode for f in segs] in (["drive"], ["drive", "walk"])
+        mins = {f.properties.mode: f.properties.minutes for f in segs}
+        assert mins["drive"] == r.properties.drive_min
+        assert mins.get("walk", 0.0) == r.properties.walk_min
+        joined = list(segs[0].geometry.coordinates)
+        for f in segs[1:]:
+            joined += f.geometry.coordinates[1:]
+        assert joined == r.geometry.coordinates
     assert p.meta.synthetic is True, "default crews are synthetic"
+
+
+def test_route_segments_split_walk_leg():
+    from api.v1.mocks.routing import mock_route
+    from api.v1.services.routing import Place, RouteTarget
+
+    r = mock_route(Place(25.40, 54.32), RouteTarget(25.50, 54.58, "offroad"))
+    (m1, c1, _), (m2, c2, t2) = r.segments()
+    assert (m1, m2) == ("drive", "walk") and t2 > 0 and c1[-1] == c2[0]
+    assert c1 + c2[1:] == r.coords and len(c2) == 2
+
+
+def test_plan_more_crews_than_checkpoints(sim, crews):
+    raw = post("/plan", {"simulation_id": sim["simulation_id"], "crews": crews, "n_checkpoints": 1})
+    roles = [
+        (f["properties"]["role"], f["properties"]["checkpoint_rank"])
+        for f in raw["routes"]["features"]
+    ]
+    assert roles.count(("to_cargo", None)) == 1
+    assert roles.count(("to_checkpoint", 1)) == len(crews) - 1
 
 
 def test_plan_errors(sim, crews):
@@ -245,6 +315,80 @@ def test_backtrack():
     assert [h.rank for h in b.top_hotspots] == [1, 2, 3]
     assert b.top_hotspots[0].share >= b.top_hotspots[-1].share
     assert b.meta.synthetic is False
+
+
+# --- /finds, /validate ---------------------------------------------------------------
+
+SAMPLE_FINDS = "tests/fixtures/finds_sample.csv"
+
+
+def test_finds(monkeypatch):
+    monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
+    raw = get("/finds")
+    fc = s.FindsResponse.model_validate(raw)
+    assert len(fc.features) == 7
+    located = {
+        "type": "FeatureCollection",
+        "features": [f for f in raw["features"] if f["geometry"]],
+    }
+    assert_geojson_fc(located, {"Point"})
+    unknown = next(f for f in fc.features if f.id == "SAMPLE-005")
+    assert unknown.geometry is None, "unknown municipality is not geocoded"
+    assert all(f.properties.geocoded is False for f in fc.features)
+    one = next(f for f in fc.features if f.id == "SAMPLE-006")
+    assert one.properties.count == 12 and one.properties.precision == "village"
+    assert [f.id for f in s.FindsResponse.model_validate(get("/finds?night=2025-10-21")).features] == [
+        "SAMPLE-006", "SAMPLE-007",
+    ]  # fmt: skip
+    assert [f["id"] for f in get("/finds?type=DRONE")["features"]] == ["SAMPLE-007"]
+    assert get("/finds?night=2025-10-21")["meta"]["source"] == "mock"
+    assert strip_meta(raw) == strip_meta(get("/finds")), "mock geocoding is deterministic"
+
+
+def test_finds_bad_csv(monkeypatch, tmp_path):
+    bad = tmp_path / "finds.csv"
+    bad.write_text("date,night,district\n", encoding="utf-8")
+    monkeypatch.setenv("FINDS_CSV", str(bad))
+    assert get("/finds", status=503)["error"]["code"] == "finds_dataset_invalid"
+
+
+def test_geocoding_matches_municipality_names():
+    from api.v1.mocks.geocoding import match_municipality
+
+    assert match_municipality("Vilniaus r.") == ("vilnius_district", "district")
+    assert match_municipality("Vilnius district") == ("vilnius_district", "district")
+    assert match_municipality("Vilniaus m. sav.") == ("vilnius_city", "city")
+    assert match_municipality("Šalčininkų rajonas")[0] == "salcininkai_district"
+    assert match_municipality("Druskininkai") == ("druskininkai", "plain")
+    assert match_municipality("Atlantis") is None
+
+
+def test_validate(monkeypatch, sim):
+    monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
+    v = s.ValidationResponse.model_validate(
+        post("/validate", {"simulation_id": sim["simulation_id"]})
+    )
+    assert str(v.night) == NIGHT and v.n_finds == 5 and v.n_located == 4
+    assert v.sector_km2 == 4.0
+    for rates in (v, v.baseline_single_trajectory):
+        assert rates.hit_rate_top20 is not None and rates.hit_rate_top50 is not None
+        assert rates.hit_rate_top20 <= rates.hit_rate_top50
+    assert {h.event_id for h in v.finds} == {f"SAMPLE-00{i}" for i in range(1, 6)}
+    for h in v.finds:
+        assert h.in_top20 <= h.in_top50
+        assert h.in_top50 == (h.sector_rank is not None and h.sector_rank <= 50)
+    assert v.meta.synthetic is False
+
+
+def test_validate_no_finds(monkeypatch):
+    monkeypatch.setenv("FINDS_CSV", SAMPLE_FINDS)
+    other = post("/simulate", {"night": "2025-11-28", "n_particles": 200})
+    v = post("/validate", {"simulation_id": other["simulation_id"]})
+    assert (v["n_finds"], v["hit_rate_top20"], v["baseline_single_trajectory"]["hit_rate_top50"]) == (
+        0, None, None,
+    )  # fmt: skip
+    err = post("/validate", {"simulation_id": "sim_missing"}, status=404)
+    assert err["error"]["code"] == "simulation_not_found"
 
 
 # --- cross-cutting -------------------------------------------------------------------
@@ -317,6 +461,7 @@ def test_examples_up_to_date_and_valid():
         "health": s.Health, "scenarios": s.Scenarios, "layers_landcover": s.LandcoverLayer,
         "simulate": s.SimulationResponse, "assimilate": s.AssimilationResponse,
         "plan": s.PlanResponse, "backtrack": s.BacktrackResponse,
+        "finds": s.FindsResponse, "validate": s.ValidationResponse,
         "error_404": s.ErrorResponse, "error_422": s.ErrorResponse,
     }  # fmt: skip
     current = build_examples()

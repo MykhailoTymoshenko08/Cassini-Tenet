@@ -362,6 +362,167 @@
         }
       }
     },
+    "/api/v1/finds": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Historical finds as GeoJSON (mock geocoding)",
+        "operationId": "finds_api_v1_finds_get",
+        "parameters": [
+          {
+            "name": "night",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only finds with this night_of",
+              "title": "Night"
+            },
+            "description": "Only finds with this night_of"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this type (case-insensitive)",
+              "title": "Type"
+            },
+            "description": "Only this type (case-insensitive)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "finds.csv has the wrong columns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/validate": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Hit rate of a simulation against that night's finds",
+        "operationId": "validate_api_v1_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server bug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown simulation_id or night",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "finds.csv has the wrong columns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/layers/landcover": {
       "get": {
         "tags": [
@@ -974,6 +1135,253 @@
         ],
         "title": "Find"
       },
+      "FindFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Point"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "properties": {
+            "$ref": "#/components/schemas/FindProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "FindFeature"
+      },
+      "FindHit": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "geocoded": {
+            "type": "boolean",
+            "title": "Geocoded"
+          },
+          "sector_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector Rank",
+            "description": "Rank of the forecast sector the find falls in (1 = most likely); null when not geocoded or outside every sector with probability > 0"
+          },
+          "in_top20": {
+            "type": "boolean",
+            "title": "In Top20"
+          },
+          "in_top50": {
+            "type": "boolean",
+            "title": "In Top50"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "geocoded",
+          "sector_rank",
+          "in_top20",
+          "in_top50"
+        ],
+        "title": "FindHit"
+      },
+      "FindProps": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "As in the dataset, e.g. 'balloon'"
+          },
+          "night_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Night Of",
+            "description": "Evening date of the night"
+          },
+          "municipality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "description": "Village / street as reported"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "Number of balloons"
+          },
+          "packs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packs",
+            "description": "Number of cigarette packs"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision",
+            "description": "Location precision as in the dataset"
+          },
+          "terrain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terrain"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "geocoded": {
+            "type": "boolean",
+            "title": "Geocoded",
+            "description": "False = position is a mock (municipality centroid + jitter), not the place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "type",
+          "night_of",
+          "municipality",
+          "place",
+          "count",
+          "packs",
+          "precision",
+          "terrain",
+          "source_url",
+          "geocoded"
+        ],
+        "title": "FindProps"
+      },
+      "FindsResponse": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FindFeature"
+            },
+            "type": "array",
+            "title": "Features",
+            "description": "geometry is null when the municipality could not be geocoded"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features",
+          "meta"
+        ],
+        "title": "FindsResponse",
+        "description": "GeoJSON FeatureCollection with a `meta` foreign member; usable as a map source as-is."
+      },
       "Health": {
         "properties": {
           "status": {
@@ -1098,6 +1506,44 @@
           "intensity"
         ],
         "title": "HeatmapProps"
+      },
+      "HitRates": {
+        "properties": {
+          "hit_rate_top20": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top20",
+            "description": "Share of finds in the top 20 sectors"
+          },
+          "hit_rate_top50": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top50",
+            "description": "Share of finds in the top 50 sectors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hit_rate_top20",
+          "hit_rate_top50"
+        ],
+        "title": "HitRates"
       },
       "Hotspot": {
         "properties": {
@@ -1824,7 +2270,11 @@
           },
           "routes": {
             "$ref": "#/components/schemas/RouteCollection",
-            "description": "One route per crew, all to the target"
+            "description": "One route per crew: to_cargo crew to the target, the others to checkpoints"
+          },
+          "route_segments": {
+            "$ref": "#/components/schemas/RouteSegmentCollection",
+            "description": "The same routes split by travel mode: a drive leg, then a walk leg if any"
           },
           "checkpoints": {
             "$ref": "#/components/schemas/CheckpointCollection"
@@ -1845,6 +2295,7 @@
           "simulation_id",
           "target",
           "routes",
+          "route_segments",
           "checkpoints",
           "collector_eta_min",
           "kpi",
@@ -2020,7 +2471,28 @@
           "is_assigned": {
             "type": "boolean",
             "title": "Is Assigned",
-            "description": "True for the one crew sent to the target (lowest ETA)"
+            "description": "True for the to_cargo crew (lowest ETA to the target)"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "to_cargo",
+              "to_checkpoint"
+            ],
+            "title": "Role",
+            "description": "to_cargo: drives to the target; to_checkpoint: road block"
+          },
+          "checkpoint_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Rank",
+            "description": "Rank of the checkpoint this crew drives to; null for to_cargo"
           }
         },
         "type": "object",
@@ -2031,9 +2503,98 @@
           "drive_min",
           "walk_min",
           "distance_km",
-          "is_assigned"
+          "is_assigned",
+          "role",
+          "checkpoint_rank"
         ],
         "title": "RouteProps"
+      },
+      "RouteSegmentCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/RouteSegmentFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "RouteSegmentCollection"
+      },
+      "RouteSegmentFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id",
+            "description": "Unique within the collection; integer where possible"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/LineString"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/RouteSegmentProps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "RouteSegmentFeature"
+      },
+      "RouteSegmentProps": {
+        "properties": {
+          "crew_id": {
+            "type": "string",
+            "title": "Crew Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "drive",
+              "walk"
+            ],
+            "title": "Mode"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes",
+            "description": "Travel time of this segment (dispatch delay not included)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "crew_id",
+          "mode",
+          "minutes"
+        ],
+        "title": "RouteSegmentProps"
       },
       "ScenarioCrew": {
         "properties": {
@@ -2301,6 +2862,13 @@
           "airport_risk": {
             "$ref": "#/components/schemas/AirportRisk"
           },
+          "share_in_lithuania": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share In Lithuania",
+            "description": "Share of landings inside Lithuania"
+          },
           "share_back_to_belarus": {
             "type": "number",
             "maximum": 1.0,
@@ -2313,13 +2881,14 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Share Outside Lithuania",
-            "description": "Share of landings outside Lithuania (includes share_back_to_belarus)"
+            "description": "Share of landings in OTHER countries (Latvia, Poland, Russia), excluding Belarus. share_in_lithuania + share_back_to_belarus + share_outside_lithuania = 1"
           }
         },
         "type": "object",
         "required": [
           "zone80_area_km2",
           "airport_risk",
+          "share_in_lithuania",
           "share_back_to_belarus",
           "share_outside_lithuania"
         ],
@@ -2386,6 +2955,103 @@
           "access_type"
         ],
         "title": "TargetProps"
+      },
+      "ValidateRequest": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id",
+            "description": "From /simulate (or /assimilate)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id"
+        ],
+        "title": "ValidateRequest"
+      },
+      "ValidationResponse": {
+        "properties": {
+          "simulation_id": {
+            "type": "string",
+            "title": "Simulation Id"
+          },
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night"
+          },
+          "n_finds": {
+            "type": "integer",
+            "title": "N Finds",
+            "description": "Finds with night_of = night"
+          },
+          "n_located": {
+            "type": "integer",
+            "title": "N Located",
+            "description": "Finds with a position (mock or real); the denominator"
+          },
+          "sector_km2": {
+            "type": "number",
+            "title": "Sector Km2",
+            "description": "Area of one sector"
+          },
+          "hit_rate_top20": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top20",
+            "description": "null when n_located = 0"
+          },
+          "hit_rate_top50": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate Top50"
+          },
+          "baseline_single_trajectory": {
+            "$ref": "#/components/schemas/HitRates",
+            "description": "Same metric for one deterministic trajectory: equal-area disc around its landing point (20 or 50 sectors)"
+          },
+          "finds": {
+            "items": {
+              "$ref": "#/components/schemas/FindHit"
+            },
+            "type": "array",
+            "title": "Finds"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "simulation_id",
+          "night",
+          "n_finds",
+          "n_located",
+          "sector_km2",
+          "hit_rate_top20",
+          "hit_rate_top50",
+          "baseline_single_trajectory",
+          "finds",
+          "meta"
+        ],
+        "title": "ValidationResponse"
       }
     }
   }

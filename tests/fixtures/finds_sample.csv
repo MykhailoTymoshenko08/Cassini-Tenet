@@ -1,0 +1,8 @@
+event_id,type,night_of,municipality,place,count,packs,precision,terrain,source_url
+SAMPLE-001,balloon,2025-10-04,Vilniaus r.,Sample village 1,3,4500,village,field,https://example.invalid/sample-data
+SAMPLE-002,balloon,2025-10-04,Vilniaus m.,Sample street 2,1,1500,street,urban,https://example.invalid/sample-data
+SAMPLE-003,balloon,2025-10-04,Šalčininkų r.,Sample village 3,2,,village,forest,https://example.invalid/sample-data
+SAMPLE-004,balloon,2025-10-04,Trakų r.,,1,,municipality,,https://example.invalid/sample-data
+SAMPLE-005,balloon,2025-10-04,Unknown municipality,Sample place 5,1,,unknown,field,https://example.invalid/sample-data
+SAMPLE-006,balloon,2025-10-21,Vilniaus r.,Sample village 6,~12,,village,forest,https://example.invalid/sample-data
+SAMPLE-007,drone,2025-10-21,Varėnos r.,Sample village 7,1,800,village,forest,https://example.invalid/sample-data

@@ -1,6 +1,15 @@
 """Pydantic v2 models: the source of truth for the frontend contract (docs/CONTRACTS.md)."""
 
 from api.v1.schemas.common import Bounds, ErrorInfo, ErrorResponse, LatLon, Meta, NamedPlace
+from api.v1.schemas.finds import (
+    FindFeature,
+    FindHit,
+    FindProps,
+    FindsResponse,
+    HitRates,
+    ValidateRequest,
+    ValidationResponse,
+)
 from api.v1.schemas.geojson import (
     Feature,
     FeatureCollection,
@@ -20,6 +29,9 @@ from api.v1.schemas.plan import (
     RouteCollection,
     RouteFeature,
     RouteProps,
+    RouteSegmentCollection,
+    RouteSegmentFeature,
+    RouteSegmentProps,
     TargetFeature,
     TargetProps,
 )
@@ -82,10 +94,15 @@ __all__ = [
     "Feature",
     "FeatureCollection",
     "Find",
+    "FindFeature",
+    "FindHit",
+    "FindProps",
+    "FindsResponse",
     "Health",
     "HeatmapCollection",
     "HeatmapFeature",
     "HeatmapProps",
+    "HitRates",
     "Hotspot",
     "LandcoverLayer",
     "LandcoverShares",
@@ -110,6 +127,9 @@ __all__ = [
     "RouteCollection",
     "RouteFeature",
     "RouteProps",
+    "RouteSegmentCollection",
+    "RouteSegmentFeature",
+    "RouteSegmentProps",
     "ScenarioCrew",
     "ScenarioDefaults",
     "ScenarioNight",
@@ -119,4 +139,6 @@ __all__ = [
     "SimulationStats",
     "TargetFeature",
     "TargetProps",
+    "ValidateRequest",
+    "ValidationResponse",
 ]

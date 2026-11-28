@@ -1,0 +1,60 @@
+{
+  "status": 200,
+  "body": {
+    "simulation_id": "sim_21a61dc8c417c570",
+    "night": "2025-10-04",
+    "n_finds": 5,
+    "n_located": 4,
+    "sector_km2": 4.0,
+    "hit_rate_top20": 0.0,
+    "hit_rate_top50": 0.0,
+    "baseline_single_trajectory": {
+      "hit_rate_top20": 0.0,
+      "hit_rate_top50": 0.0
+    },
+    "finds": [
+      {
+        "event_id": "SAMPLE-001",
+        "geocoded": false,
+        "sector_rank": 176,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-002",
+        "geocoded": false,
+        "sector_rank": 89,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-003",
+        "geocoded": false,
+        "sector_rank": null,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-004",
+        "geocoded": false,
+        "sector_rank": null,
+        "in_top20": false,
+        "in_top50": false
+      },
+      {
+        "event_id": "SAMPLE-005",
+        "geocoded": false,
+        "sector_rank": null,
+        "in_top20": false,
+        "in_top50": false
+      }
+    ],
+    "meta": {
+      "request_id": "example-validate",
+      "generated_at": "2026-11-28T14:29:46.983722Z",
+      "source": "mock",
+      "api_version": "1.0",
+      "synthetic": false
+    }
+  }
+}

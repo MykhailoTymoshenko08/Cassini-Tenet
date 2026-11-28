@@ -1,0 +1,117 @@
+{
+  "status": 200,
+  "body": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": "SAMPLE-001",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.31131, 54.81448]
+        },
+        "properties": {
+          "event_id": "SAMPLE-001",
+          "type": "balloon",
+          "night_of": "2025-10-04",
+          "municipality": "Vilniaus r.",
+          "place": "Sample village 1",
+          "count": 3,
+          "packs": 4500,
+          "precision": "village",
+          "terrain": "field",
+          "source_url": "https://example.invalid/sample-data",
+          "geocoded": false
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-002",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.25852, 54.69173]
+        },
+        "properties": {
+          "event_id": "SAMPLE-002",
+          "type": "balloon",
+          "night_of": "2025-10-04",
+          "municipality": "Vilniaus m.",
+          "place": "Sample street 2",
+          "count": 1,
+          "packs": 1500,
+          "precision": "street",
+          "terrain": "urban",
+          "source_url": "https://example.invalid/sample-data",
+          "geocoded": false
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-003",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [25.2259, 54.34265]
+        },
+        "properties": {
+          "event_id": "SAMPLE-003",
+          "type": "balloon",
+          "night_of": "2025-10-04",
+          "municipality": "Šalčininkų r.",
+          "place": "Sample village 3",
+          "count": 2,
+          "packs": null,
+          "precision": "village",
+          "terrain": "forest",
+          "source_url": "https://example.invalid/sample-data",
+          "geocoded": false
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-004",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [24.82651, 54.56031]
+        },
+        "properties": {
+          "event_id": "SAMPLE-004",
+          "type": "balloon",
+          "night_of": "2025-10-04",
+          "municipality": "Trakų r.",
+          "place": null,
+          "count": 1,
+          "packs": null,
+          "precision": "municipality",
+          "terrain": null,
+          "source_url": "https://example.invalid/sample-data",
+          "geocoded": false
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "SAMPLE-005",
+        "geometry": null,
+        "properties": {
+          "event_id": "SAMPLE-005",
+          "type": "balloon",
+          "night_of": "2025-10-04",
+          "municipality": "Unknown municipality",
+          "place": "Sample place 5",
+          "count": 1,
+          "packs": null,
+          "precision": "unknown",
+          "terrain": "field",
+          "source_url": "https://example.invalid/sample-data",
+          "geocoded": false
+        }
+      }
+    ],
+    "meta": {
+      "request_id": "example-finds",
+      "generated_at": "2026-11-28T14:29:46.958673Z",
+      "source": "mock",
+      "api_version": "1.0",
+      "synthetic": false
+    }
+  }
+}

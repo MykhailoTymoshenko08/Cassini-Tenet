@@ -8,7 +8,10 @@
   - [`contracts/examples/`](../contracts/examples/): one real request and response per endpoint.
 - **Regenerate:** `uv run python scripts/export_contracts.py`. A test fails if `openapi.json` or the examples are stale.
 
-The example files come from the actual mocks, not from hand-written JSON. They follow the demo flow: `simulate`, then `assimilate`, then `plan`, then `backtrack`. The ids chain from one call to the next.
+The example files come from the actual mocks, not from hand-written JSON. They follow the demo flow: `simulate`, then `assimilate`, then `plan`, then `backtrack`, then `finds` and `validate`. The ids chain from one call to the next.
+
+- The examples use `n_particles: 200` to keep the files small. The server default stays 2000.
+- `finds` and `validate` read [`tests/fixtures/finds_sample.csv`](../tests/fixtures/finds_sample.csv), which is **sample data** (ids `SAMPLE-…`), not real finds.
 
 ## Status: mock data
 
@@ -21,6 +24,7 @@ The trajectory model, road routing and land-cover raster do not exist yet. Every
 | Backtrack | Upwind cone from the find | ERA5 back-trajectories |
 | Routes | Wiggly polyline, speed depends on trip length | OSM shortest path (osmnx) |
 | Checkpoints | Angular sectors on a ring 1.5 km outside the zone, greedy max coverage. `road_name` ends with `(mock)` | `networkx.minimum_node_cut` on the OSM graph |
+| Finds positions (`/finds`, `/validate`) | Municipality centroid plus deterministic jitter (`geocoded: false`). The CSV rows themselves are real data. | Geocode `place` (OSM) |
 | Land cover (summary, target access) | Hashed 2 km patches, urban around Vilnius | CORINE CLC2018 raster |
 | Land-cover map layer | Placeholder URL, `placeholder: true` | CORINE WMS or XYZ tiles |
 | LT/BY borders (used in stats) | Coarse polygons, accurate to about 5 km | GISCO boundaries |
@@ -70,6 +74,7 @@ Every error uses one shape, with the matching HTTP status:
 | 404 | `simulation_not_found` | Unknown or expired `simulation_id` |
 | 404 | `night_not_available` | Night outside the data range (mock: 2023-01-01 to today + 7 days) |
 | 404 | `not_found` | Unknown URL |
+| 503 | `finds_dataset_invalid` | `data/history/finds.csv` is missing required columns |
 | 405 | `method_not_allowed` | Wrong HTTP method |
 | 422 | `validation_error` | Schema error. `details` is a list of `{loc, msg, type}` |
 | 422 | `outside_aoi` | A point is outside the area of interest (lon 23.0–27.5, lat 53.5–56.5) |
@@ -87,6 +92,7 @@ Switch on `code`, not on `message`. New codes may be added later.
 3. When the user enters a radar contact (map click plus a time), call `POST /assimilate {simulation_id, observation}`. Show the before/after area. The response has a **new** `simulation_id`.
 4. For "Plan interception", call `POST /plan {simulation_id, crews}`. Use the id from step 3 to plan on the shrunk zone, or the id from step 2 to plan on the full zone. Draw the routes, checkpoints, target and KPIs.
 5. For "Cargo found", call `POST /backtrack {find}`. Draw the launch contours and hotspots, which are mostly in Belarus.
+6. History overlay: `GET /finds?night=…`. Validation panel: `POST /validate {simulation_id}`.
 
 ---
 
@@ -168,10 +174,13 @@ Monte-Carlo landing forecast for one night.
 | `zone80_area_km2` | number | Area of the 0.8 contour |
 | `airport_risk.probability` | 0–1 | Share of trajectories that cross the airport buffer |
 | `airport_risk.buffer_km` | number | Buffer radius (10) |
+| `share_in_lithuania` | 0–1 | Share of landings inside Lithuania |
 | `share_back_to_belarus` | 0–1 | Share of landings inside Belarus |
-| `share_outside_lithuania` | 0–1 | Share of landings outside Lithuania. **It includes** `share_back_to_belarus`. |
+| `share_outside_lithuania` | 0–1 | Share of landings in **other countries** (Latvia, Poland, Russia). It **excludes** Belarus. |
 
-The mock prior 0.8 zone is a few hundred km² (329 km² on 2025-10-04).
+The three shares are mutually exclusive and **sum to 1**.
+
+The mock prior 0.8 zone is a few hundred km²: 329 km² on 2025-10-04 with the default 2000 particles, 368 km² in the 200-particle example.
 
 ## `POST /assimilate`
 
@@ -199,7 +208,7 @@ Narrows the zone using one radar observation.
 | `before_after.zone80_area_km2_after` | number | Area of the 0.8 contour after |
 | `before_after.reduction_pct` | number, 0–100 | `100 × (before − after) / before` |
 
-In the mock, the zone shrinks from about 330 km² to 5–20 km² just downwind of the contact. With the demo observation in `contracts/examples/assimilate.request.json` it drops from 329.2 to 9.01 km² (−97.3 %).
+In the mock, the zone shrinks from about 330 km² to 5–20 km² just downwind of the contact. In `contracts/examples/assimilate.response.json` (200 particles) it drops from 368.42 to 10.23 km² (−97.2 %).
 
 ## `POST /plan`
 
@@ -223,7 +232,8 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | `target` | Feature of Point, `id: "target"` | Centroid of the top-priority 1 km sector inside the target contour. Priority = P(landing) × accessibility (land cover) × closeness of the nearest crew. |
 | `target.properties.p` | 0–1 | Landing probability mass in that 1 km sector |
 | `target.properties.access_type` | `"road"` \| `"track"` \| `"offroad"` | How the crew reaches the target |
-| `routes` | FeatureCollection of LineString | **One per crew**, all ending at the target. When `walk_min > 0`, the last segment is on foot. |
+| `routes` | FeatureCollection of LineString | **One per crew**, in request order. The `to_cargo` crew ends at the target; `to_checkpoint` crews end at their checkpoint. When `walk_min > 0`, the last segment is on foot. |
+| `route_segments` | FeatureCollection of LineString | The same routes split by travel mode: per crew, one `drive` leg, then a `walk` leg if there is one. Properties below. |
 | `checkpoints` | FeatureCollection of Point | `n_checkpoints` points, in rank order |
 | `collector_eta_min` | number | Fastest collector ETA to the target, minutes from now |
 | `kpi` | object | See below |
@@ -239,7 +249,21 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 | `drive_min` | number | Driving time |
 | `walk_min` | number | Walk on foot for the last leg. 0 for `road` or `track` targets. |
 | `distance_km` | number | Drive plus walk distance |
-| `is_assigned` | bool | True for exactly one crew, the one with the lowest `eta_min` |
+| `is_assigned` | bool | True for exactly one crew: the `to_cargo` crew |
+| `role` | `"to_cargo"` \| `"to_checkpoint"` | The crew with the lowest ETA to the target goes to the cargo. The others go to checkpoints. |
+| `checkpoint_rank` | int \| null | Rank of the checkpoint this crew drives to. `null` for `to_cargo`. |
+
+Checkpoint assignment: rank 1 gets the remaining crew with the lowest ETA to it, then rank 2, and so on. With more crews than checkpoints, the extra crews double up, starting again at rank 1. For `to_checkpoint` crews, `eta_min` is the ETA to their checkpoint.
+
+`route_segments[].properties`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `crew_id` | string | |
+| `mode` | `"drive"` \| `"walk"` | Travel mode of this leg |
+| `minutes` | number | Travel time of this leg. It equals the route's `drive_min` or `walk_min`. The dispatch delay is not included. |
+
+The legs join end to end: the walk leg starts at the last point of the drive leg.
 
 `checkpoints[].properties`:
 
@@ -254,7 +278,7 @@ Sends the best crew to the top-priority sector and finds road checkpoints that i
 
 | Field | Type | Meaning |
 |---|---|---|
-| `crew_eta_min` | number | ETA of the assigned crew |
+| `crew_eta_min` | number | ETA of the `to_cargo` crew to the target |
 | `collector_eta_min` | number | Same as the top-level `collector_eta_min` |
 | `margin_min` | number | `collector_eta_min − crew_eta_min`. **A value above 0 means the crew arrives first.** |
 | `checkpoints_coverage` | 0–1 | Share of collector routes that pass at least one checkpoint (union, not a sum) |
@@ -282,6 +306,60 @@ Finds likely launch areas for a cargo find.
 | `top_hotspots[]` | `{rank, lat, lon, share, radius_km}` | Top 3 launch areas. `share` is the share of launch points within `radius_km` (8). |
 | `share_in_belarus` | 0–1 | Share of launch points inside Belarus |
 | `meta` | Meta | |
+
+## `GET /finds`
+
+Historical finds as a map overlay, read from `data/history/finds.csv`.
+
+**Query parameters** (both optional)
+
+| Param | Type | Meaning |
+|---|---|---|
+| `night` | date | Only finds with this `night_of` |
+| `type` | string | Only finds of this type (case-insensitive) |
+
+**Response:** a GeoJSON FeatureCollection with an extra `meta` member, so it can be used as a map source directly. Feature `id` is `event_id`.
+
+`features[].geometry` is a Point, or **`null`** when the municipality is unknown to the geocoder. Filter those out before adding the source.
+
+`features[].properties`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `event_id` | string | Dataset id |
+| `type` | string \| null | As in the dataset |
+| `night_of` | date \| null | Evening date of the night |
+| `municipality` | string \| null | |
+| `place` | string \| null | Village or street as reported |
+| `count` | int \| null | Number of balloons (`~12` in the CSV becomes 12) |
+| `packs` | int \| null | Number of cigarette packs |
+| `precision` | string \| null | Location precision as in the dataset |
+| `terrain` | string \| null | |
+| `source_url` | string \| null | News or official source |
+| `geocoded` | bool | **`false` = the point is a mock** (municipality centroid plus jitter of up to 7 km), not the real place. Draw it as approximate, for example as a hollow marker. |
+
+## `POST /validate`
+
+Hit rate of a simulation against the finds of the same night (`night_of`).
+
+**Request:** `{ "simulation_id": "sim_…" }` from `/simulate` or `/assimilate`.
+
+**Response**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `simulation_id` | string | Echo |
+| `night` | date | Night of the simulation |
+| `n_finds` | int | Finds with `night_of` equal to `night` |
+| `n_located` | int | Finds with a position (mock or real). This is the denominator of the rates. |
+| `sector_km2` | number | Area of one sector (2 km × 2 km = 4) |
+| `hit_rate_top20` | 0–1 \| null | Share of located finds inside the 20 most likely sectors. `null` when `n_located` is 0. |
+| `hit_rate_top50` | 0–1 \| null | The same for the top 50 sectors |
+| `baseline_single_trajectory` | `{hit_rate_top20, hit_rate_top50}` | The same metric for one deterministic trajectory: a disc of equal area (20 or 50 sectors) around its landing point. The ensemble should beat it. |
+| `finds[]` | `{event_id, geocoded, sector_rank, in_top20, in_top50}` | Per find. `sector_rank` is 1 for the most likely sector, and `null` when the find is not located or falls where the probability is 0. |
+| `meta` | Meta | `source` is `"mock"` while geocoding is mocked |
+
+Each find event counts once, whatever its balloon count. While both the simulation and the geocoding are mock, the numbers mean nothing; only the shape is final.
 
 ## `GET /layers/landcover`
 
@@ -311,17 +389,18 @@ Legend: `forest` `#4DA64D`, `agricultural` `#FFE64D`, `wetland` `#A6A6FF`, `urba
 | Particles | `particles` | Optional debug layer: `circle` with radius 1–2 px. Size or opacity can follow `weight`. |
 | Airport | `scenarios.airport` | Marker plus a 10 km circle. Show `stats.airport_risk.probability` as a percentage. |
 | Radar contact | your own point from `observation` | Marker plus a σ circle (`sigma_km`). Show the "synthetic" label. |
-| Routes | `routes` | `line`: assigned crew solid and thick, the others thin and dashed. Label with `eta_min`. |
+| Routes | `routes` or `route_segments` | `routes`: one line per crew. `to_cargo` solid and thick, `to_checkpoint` thin, coloured by `checkpoint_rank`. Label with `eta_min`. To style driving and walking differently, draw `route_segments` instead, with `walk` dotted. |
 | Target | `target` | Prominent marker. Icon by `access_type`. |
 | Checkpoints | `checkpoints` | Symbol with the `rank` number. Tooltip shows `road_name` and `covers_share` as a percentage. |
 | Land cover | `/layers/landcover` | Raster under the vector layers at `opacity`. Skip it while `placeholder: true`. Legend from `legend`. |
+| Finds | `/finds` | `circle` layer, skipping null geometries. Hollow or semi-transparent while `geocoded: false`. Size by `count`. |
 | Backtrack | `launch_contours`, `top_hotspots` | Same contour style in another hue. Hotspot markers with `share` and a `radius_km` circle. |
 
 KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs `kpi.collector_eta_min` (show `margin_min`, green when above 0), `kpi.checkpoints_coverage`, `stats.airport_risk`.
 
 ## Compatibility rules
 
-- After 2026-11-28, contract changes are **additive only**: new optional fields, new endpoints, new error codes. No field is renamed, removed or retyped.
+- From revision 2 (below) on, contract changes are **additive only**: new optional fields, new endpoints, new error codes. No field is renamed, removed or retyped, and no field changes meaning.
 - The frontend must ignore unknown fields.
 - A breaking change would mean `/api/v2`.
 
@@ -329,4 +408,10 @@ KPI panel: `before_after` (search area before and after), `kpi.crew_eta_min` vs 
 
 | Date | Version | Change |
 |---|---|---|
-| 2026-11-28 | 1.0 | First v1 contract: `/health`, `/scenarios`, `/simulate`, `/assimilate`, `/plan`, `/backtrack`, `/layers/landcover`. Replaces the earlier unversioned `/api` mock (`/forecast`, `/observe`, `/patrols`, …), which was removed. |
+| 2026-11-28 | 1.0 rev 1 | First v1 contract: `/health`, `/scenarios`, `/simulate`, `/assimilate`, `/plan`, `/backtrack`, `/layers/landcover`. Replaces the earlier unversioned `/api` mock (`/forecast`, `/observe`, `/patrols`, …), which was removed. |
+| 2026-11-28 | 1.0 rev 2 | **Changed meaning (before freeze):** `stats.share_outside_lithuania` now excludes Belarus and counts only other countries (LV, PL, RU). |
+| 2026-11-28 | 1.0 rev 2 | Added `stats.share_in_lithuania`. With `share_back_to_belarus` and `share_outside_lithuania`, the three shares sum to 1. |
+| 2026-11-28 | 1.0 rev 2 | **Changed behaviour (before freeze):** `/plan` routes. Only the fastest crew goes to the target; the others go to checkpoints in rank order. Added `routes[].properties.role` (`to_cargo` \| `to_checkpoint`) and `checkpoint_rank` (null for `to_cargo`). `is_assigned` stays true for the `to_cargo` crew. |
+| 2026-11-28 | 1.0 rev 2 | Added `/plan` `route_segments`: routes split into `drive` and `walk` legs (`crew_id`, `mode`, `minutes`). `routes` is unchanged apart from the row above. |
+| 2026-11-28 | 1.0 rev 2 | Added `GET /finds` (`night`, `type` filters; mock geocoding, `geocoded: false`) and `POST /validate` (`hit_rate_top20`, `hit_rate_top50`, `baseline_single_trajectory`). New error `503 finds_dataset_invalid`. |
+| 2026-11-28 | 1.0 rev 2 | Examples regenerated with `n_particles: 200` (server default unchanged) and demo night labels in `/scenarios` filled in. **Contract frozen from here: additive changes only.** |

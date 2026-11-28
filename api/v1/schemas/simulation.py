@@ -66,9 +66,12 @@ class AirportRisk(BaseModel):
 class SimulationStats(BaseModel):
     zone80_area_km2: float = Field(ge=0, description="Area of the 0.8 contour")
     airport_risk: AirportRisk
+    share_in_lithuania: Share = Field(description="Share of landings inside Lithuania")
     share_back_to_belarus: Share = Field(description="Share of landings inside Belarus")
     share_outside_lithuania: Share = Field(
-        description="Share of landings outside Lithuania (includes share_back_to_belarus)"
+        description="Share of landings in OTHER countries (Latvia, Poland, Russia), "
+        "excluding Belarus. share_in_lithuania + share_back_to_belarus + "
+        "share_outside_lithuania = 1"
     )
 
 

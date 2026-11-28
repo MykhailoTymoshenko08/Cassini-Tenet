@@ -1,0 +1,4 @@
+{
+  "method": "GET",
+  "path": "/api/v1/finds?night=2025-10-04"
+}

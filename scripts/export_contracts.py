@@ -2,7 +2,9 @@
 
 Writes:
   contracts/openapi.json           OpenAPI 3 schema exported from FastAPI
-  contracts/examples/*.json        real request/response pairs (demo flow on 2025-10-04)
+  contracts/examples/*.json        real request/response pairs (demo flow on 2025-10-04,
+                                   n_particles=200 to keep files small; finds from
+                                   tests/fixtures/finds_sample.csv, which is SAMPLE data)
   contracts/types.ts               TypeScript types (needs npx; skipped with --no-types)
 
 Run: uv run python scripts/export_contracts.py [--no-types]
@@ -11,6 +13,7 @@ Run: uv run python scripts/export_contracts.py [--no-types]
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -31,6 +34,8 @@ EXAMPLES = OUT / "examples"
 OPENAPI = OUT / "openapi.json"
 TYPES = OUT / "types.ts"
 DEMO_NIGHT = "2025-10-04"
+EXAMPLE_PARTICLES = 200  # server default stays 2000
+SAMPLE_FINDS = ROOT / "tests" / "fixtures" / "finds_sample.csv"
 
 
 def render_openapi() -> str:
@@ -49,13 +54,28 @@ def _call(client: TestClient, name: str, method: str, path: str, body=None) -> t
 
 def build_examples() -> dict[str, tuple[dict, dict]]:
     """name -> (request, response). Follows the demo flow, so ids chain between calls."""
+    old = os.environ.get("FINDS_CSV")
+    os.environ["FINDS_CSV"] = str(SAMPLE_FINDS)
+    try:
+        return _build_examples()
+    finally:
+        if old is None:
+            os.environ.pop("FINDS_CSV", None)
+        else:
+            os.environ["FINDS_CSV"] = old
+
+
+def _build_examples() -> dict[str, tuple[dict, dict]]:
     client = TestClient(app, raise_server_exceptions=True)
     ex: dict[str, tuple[dict, dict]] = {}
     ex["health"] = _call(client, "health", "GET", "/health")
     ex["scenarios"] = _call(client, "scenarios", "GET", "/scenarios")
     ex["layers_landcover"] = _call(client, "layers_landcover", "GET", "/layers/landcover")
 
-    ex["simulate"] = _call(client, "simulate", "POST", "/simulate", {"night": DEMO_NIGHT})
+    ex["simulate"] = _call(
+        client, "simulate", "POST", "/simulate",
+        {"night": DEMO_NIGHT, "n_particles": EXAMPLE_PARTICLES},
+    )  # fmt: skip
     sim_id = ex["simulate"][1]["body"]["simulation_id"]
 
     obs = {**demo_observation(store.get(sim_id).result), "sigma_km": 1.5, "synthetic": True}
@@ -76,7 +96,11 @@ def build_examples() -> dict[str, tuple[dict, dict]]:
         f["properties"]["landed_at"] for f in ex["assimilate"][1]["body"]["particles"]["features"]
     )
     find = {"lat": lat, "lon": lon, "time": landed[len(landed) // 2]}
-    ex["backtrack"] = _call(client, "backtrack", "POST", "/backtrack", {"find": find})
+    ex["backtrack"] = _call(
+        client, "backtrack", "POST", "/backtrack", {"find": find, "n_particles": EXAMPLE_PARTICLES}
+    )
+    ex["finds"] = _call(client, "finds", "GET", f"/finds?night={DEMO_NIGHT}")
+    ex["validate"] = _call(client, "validate", "POST", "/validate", {"simulation_id": sim_id})
 
     ex["error_404"] = _call(
         client, "error_404", "POST", "/plan", {"simulation_id": "sim_unknown", "crews": crews}

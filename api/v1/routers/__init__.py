@@ -2,7 +2,16 @@
 
 from fastapi import APIRouter
 
-from api.v1.routers import assimilate, backtrack, health, layers, plan, scenarios, simulate
+from api.v1.routers import (
+    assimilate,
+    backtrack,
+    finds,
+    health,
+    layers,
+    plan,
+    scenarios,
+    simulate,
+)
 from api.v1.schemas import ErrorResponse
 
 ERRORS = {
@@ -11,5 +20,5 @@ ERRORS = {
 }
 
 router = APIRouter(responses=ERRORS)
-for m in (health, scenarios, simulate, assimilate, plan, backtrack, layers):
+for m in (health, scenarios, simulate, assimilate, plan, backtrack, finds, layers):
     router.include_router(m.router)

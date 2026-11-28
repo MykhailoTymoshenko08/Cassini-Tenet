@@ -42,6 +42,16 @@ class Route:
     walk_min: float
     drive_km: float
     walk_km: float
+    walk_from: int | None = None  # index in coords where the walk leg starts; None = no walk
+
+    def segments(self) -> list[tuple[str, list[tuple[float, float]], float]]:
+        """[(mode, coords, minutes)]: one 'drive' leg, then a 'walk' leg when there is one."""
+        if self.walk_from is None:
+            return [("drive", self.coords, self.drive_min)]
+        return [
+            ("drive", self.coords[: self.walk_from + 1], self.drive_min),
+            ("walk", self.coords[self.walk_from :], self.walk_min),
+        ]
 
     @property
     def eta_min(self) -> float:

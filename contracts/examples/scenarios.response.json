@@ -9,22 +9,22 @@
       },
       {
         "night": "2025-10-21",
-        "label": "Demo night",
+        "label": "Second airport closure, several dozen balloons",
         "balloons_reported": null
       },
       {
         "night": "2025-10-26",
-        "label": "Demo night",
+        "label": "Up to 66 balloons on radar, shoot-down authorised",
         "balloons_reported": null
       },
       {
         "night": "2025-11-28",
-        "label": "Demo night",
+        "label": "Record ~60 balloons on radar, airport shut 8 h",
         "balloons_reported": null
       },
       {
         "night": "2026-01-27",
-        "label": "Demo night",
+        "label": "Most intense wave of 2026, landing in Vilnius (Žirmūnai)",
         "balloons_reported": null
       }
     ],
@@ -96,7 +96,7 @@
     },
     "meta": {
       "request_id": "example-scenarios",
-      "generated_at": "2026-11-28T14:21:00.694290Z",
+      "generated_at": "2026-11-28T14:29:46.720082Z",
       "source": "mock",
       "api_version": "1.0",
       "synthetic": true

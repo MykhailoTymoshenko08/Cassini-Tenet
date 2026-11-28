@@ -54,6 +54,7 @@ Port 8000 taken? Add `--port 8010`. Every endpoint is under `/api/v1`. Try `curl
 | `LANDCOVER_BACKEND` | `mock` | Land-cover layer and summary (only `mock` for now) |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated allowed origins; `*` allows any |
 | `CASINNI_PARAMS` | `config/params.yaml` | Alternative parameter file |
+| `FINDS_CSV` | `data/history/finds.csv` | Alternative finds dataset (tests and examples use `tests/fixtures/finds_sample.csv`) |
 
 Regenerate the frontend contract files after any schema or mock change:
 

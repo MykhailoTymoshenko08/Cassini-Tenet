@@ -189,13 +189,17 @@ def stats(pr: Products) -> dict:
     else:  # TODO(real): needs trajectories; landings inside the buffer as a lower bound
         d = geo.haversine_km(ps.lon, ps.lat, ap["lon"], ap["lat"])
         risk = float(ps.weight @ (d <= ap["buffer_km"]).astype(float))
-    by = float(ps.weight @ in_belarus(ps.lon, ps.lat).astype(float))
-    out_lt = float(ps.weight @ (~in_lithuania(ps.lon, ps.lat)).astype(float))
+    lt_mask = in_lithuania(ps.lon, ps.lat)
+    by_mask = in_belarus(ps.lon, ps.lat) & ~lt_mask
+    lt = round(float(ps.weight @ lt_mask.astype(float)), 4)
+    by = round(float(ps.weight @ by_mask.astype(float)), 4)
+    other = round(max(0.0, 1.0 - lt - by), 4)  # LV, PL, RU, ...: the three shares sum to 1
     return {
         "zone80_area_km2": round(pr.area_km2(0.8), 2),
         "airport_risk": {"probability": round(risk, 4), "buffer_km": float(ap["buffer_km"])},
-        "share_back_to_belarus": round(by, 4),
-        "share_outside_lithuania": round(out_lt, 4),
+        "share_in_lithuania": lt,
+        "share_back_to_belarus": by,
+        "share_outside_lithuania": other,
     }
 
 

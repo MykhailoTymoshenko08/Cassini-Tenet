@@ -76,7 +76,9 @@ def mock_route(start: Place, target: RouteTarget, *, dispatch: bool = True) -> R
     walk_min = walk_km / ic["walk_last_leg"]["speed_kmh"] * 60
     lon, lat = geo.lonlat(x, y)
     coords = [tuple(geo.point_coords(a, b)) for a, b in zip(lon, lat)]
+    walk_from = None
     if walk_km:
+        walk_from = len(coords) - 1
         coords.append(tuple(geo.point_coords(target.lon, target.lat)))
     return Route(
         coords=coords,
@@ -85,6 +87,7 @@ def mock_route(start: Place, target: RouteTarget, *, dispatch: bool = True) -> R
         walk_min=round(walk_min, 1),
         drive_km=round(drive_km, 2),
         walk_km=round(walk_km, 2),
+        walk_from=walk_from,
     )
 
 

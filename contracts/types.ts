@@ -106,6 +106,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historical finds as GeoJSON (mock geocoding) */
+        get: operations["finds_api_v1_finds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hit rate of a simulation against that night's finds */
+        post: operations["validate_api_v1_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/layers/landcover": {
         parameters: {
             query?: never;
@@ -377,6 +411,102 @@ export interface components {
              */
             time: string;
         };
+        /** FindFeature */
+        FindFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            /**
+             * Id
+             * @description Unique within the collection; integer where possible
+             */
+            id: string | number;
+            geometry: components["schemas"]["Point"] | null;
+            properties: components["schemas"]["FindProps"];
+        };
+        /** FindHit */
+        FindHit: {
+            /** Event Id */
+            event_id: string;
+            /** Geocoded */
+            geocoded: boolean;
+            /**
+             * Sector Rank
+             * @description Rank of the forecast sector the find falls in (1 = most likely); null when not geocoded or outside every sector with probability > 0
+             */
+            sector_rank: number | null;
+            /** In Top20 */
+            in_top20: boolean;
+            /** In Top50 */
+            in_top50: boolean;
+        };
+        /** FindProps */
+        FindProps: {
+            /** Event Id */
+            event_id: string;
+            /**
+             * Type
+             * @description As in the dataset, e.g. 'balloon'
+             */
+            type: string | null;
+            /**
+             * Night Of
+             * @description Evening date of the night
+             */
+            night_of: string | null;
+            /** Municipality */
+            municipality: string | null;
+            /**
+             * Place
+             * @description Village / street as reported
+             */
+            place: string | null;
+            /**
+             * Count
+             * @description Number of balloons
+             */
+            count: number | null;
+            /**
+             * Packs
+             * @description Number of cigarette packs
+             */
+            packs: number | null;
+            /**
+             * Precision
+             * @description Location precision as in the dataset
+             */
+            precision: string | null;
+            /** Terrain */
+            terrain: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /**
+             * Geocoded
+             * @description False = position is a mock (municipality centroid + jitter), not the place
+             */
+            geocoded: boolean;
+        };
+        /**
+         * FindsResponse
+         * @description GeoJSON FeatureCollection with a `meta` foreign member; usable as a map source as-is.
+         */
+        FindsResponse: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /**
+             * Features
+             * @description geometry is null when the municipality could not be geocoded
+             */
+            features: components["schemas"]["FindFeature"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** Health */
         Health: {
             /**
@@ -437,6 +567,19 @@ export interface components {
              * @description Relative landing density, 1 = densest cell
              */
             intensity: number;
+        };
+        /** HitRates */
+        HitRates: {
+            /**
+             * Hit Rate Top20
+             * @description Share of finds in the top 20 sectors
+             */
+            hit_rate_top20: number | null;
+            /**
+             * Hit Rate Top50
+             * @description Share of finds in the top 50 sectors
+             */
+            hit_rate_top50: number | null;
         };
         /** Hotspot */
         Hotspot: {
@@ -762,8 +905,10 @@ export interface components {
             /** Simulation Id */
             simulation_id: string;
             target: components["schemas"]["TargetFeature"];
-            /** @description One route per crew, all to the target */
+            /** @description One route per crew: to_cargo crew to the target, the others to checkpoints */
             routes: components["schemas"]["RouteCollection"];
+            /** @description The same routes split by travel mode: a drive leg, then a walk leg if any */
+            route_segments: components["schemas"]["RouteSegmentCollection"];
             checkpoints: components["schemas"]["CheckpointCollection"];
             /** Collector Eta Min */
             collector_eta_min: number;
@@ -852,9 +997,62 @@ export interface components {
             distance_km: number;
             /**
              * Is Assigned
-             * @description True for the one crew sent to the target (lowest ETA)
+             * @description True for the to_cargo crew (lowest ETA to the target)
              */
             is_assigned: boolean;
+            /**
+             * Role
+             * @description to_cargo: drives to the target; to_checkpoint: road block
+             * @enum {string}
+             */
+            role: "to_cargo" | "to_checkpoint";
+            /**
+             * Checkpoint Rank
+             * @description Rank of the checkpoint this crew drives to; null for to_cargo
+             */
+            checkpoint_rank: number | null;
+        };
+        /** RouteSegmentCollection */
+        RouteSegmentCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["RouteSegmentFeature"][];
+        };
+        /** RouteSegmentFeature */
+        RouteSegmentFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            /**
+             * Id
+             * @description Unique within the collection; integer where possible
+             */
+            id: string | number;
+            geometry: components["schemas"]["LineString"];
+            properties: components["schemas"]["RouteSegmentProps"];
+        };
+        /** RouteSegmentProps */
+        RouteSegmentProps: {
+            /** Crew Id */
+            crew_id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drive" | "walk";
+            /**
+             * Minutes
+             * @description Travel time of this segment (dispatch delay not included)
+             */
+            minutes: number;
         };
         /** ScenarioCrew */
         ScenarioCrew: {
@@ -981,13 +1179,18 @@ export interface components {
             zone80_area_km2: number;
             airport_risk: components["schemas"]["AirportRisk"];
             /**
+             * Share In Lithuania
+             * @description Share of landings inside Lithuania
+             */
+            share_in_lithuania: number;
+            /**
              * Share Back To Belarus
              * @description Share of landings inside Belarus
              */
             share_back_to_belarus: number;
             /**
              * Share Outside Lithuania
-             * @description Share of landings outside Lithuania (includes share_back_to_belarus)
+             * @description Share of landings in OTHER countries (Latvia, Poland, Russia), excluding Belarus. share_in_lithuania + share_back_to_belarus + share_outside_lithuania = 1
              */
             share_outside_lithuania: number;
         };
@@ -1019,6 +1222,51 @@ export interface components {
              * @enum {string}
              */
             access_type: "road" | "track" | "offroad";
+        };
+        /** ValidateRequest */
+        ValidateRequest: {
+            /**
+             * Simulation Id
+             * @description From /simulate (or /assimilate)
+             */
+            simulation_id: string;
+        };
+        /** ValidationResponse */
+        ValidationResponse: {
+            /** Simulation Id */
+            simulation_id: string;
+            /**
+             * Night
+             * Format: date
+             */
+            night: string;
+            /**
+             * N Finds
+             * @description Finds with night_of = night
+             */
+            n_finds: number;
+            /**
+             * N Located
+             * @description Finds with a position (mock or real); the denominator
+             */
+            n_located: number;
+            /**
+             * Sector Km2
+             * @description Area of one sector
+             */
+            sector_km2: number;
+            /**
+             * Hit Rate Top20
+             * @description null when n_located = 0
+             */
+            hit_rate_top20: number | null;
+            /** Hit Rate Top50 */
+            hit_rate_top50: number | null;
+            /** @description Same metric for one deterministic trajectory: equal-area disc around its landing point (20 or 50 sectors) */
+            baseline_single_trajectory: components["schemas"]["HitRates"];
+            /** Finds */
+            finds: components["schemas"]["FindHit"][];
+            meta: components["schemas"]["Meta"];
         };
     };
     responses: never;
@@ -1327,6 +1575,118 @@ export interface operations {
             };
             /** @description Backend not implemented yet */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finds_api_v1_finds_get: {
+        parameters: {
+            query?: {
+                /** @description Only finds with this night_of */
+                night?: string | null;
+                /** @description Only this type (case-insensitive) */
+                type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindsResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description finds.csv has the wrong columns */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    validate_api_v1_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationResponse"];
+                };
+            };
+            /** @description Unknown simulation_id or night */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server bug */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description finds.csv has the wrong columns */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

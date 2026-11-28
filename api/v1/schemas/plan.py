@@ -11,6 +11,8 @@ from api.v1.schemas.geojson import Feature, FeatureCollection, LineString, Point
 
 Share = Annotated[float, Field(ge=0, le=1)]
 AccessType = Literal["road", "track", "offroad"]
+CrewRole = Literal["to_cargo", "to_checkpoint"]
+TravelMode = Literal["drive", "walk"]
 RoadClass = Literal[
     "motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "track"
 ]
@@ -47,7 +49,11 @@ class RouteProps(BaseModel):
     drive_min: float
     walk_min: float = Field(description="Last leg on foot; 0 when the target is on a road/track")
     distance_km: float = Field(description="Total path length (drive + walk)")
-    is_assigned: bool = Field(description="True for the one crew sent to the target (lowest ETA)")
+    is_assigned: bool = Field(description="True for the to_cargo crew (lowest ETA to the target)")
+    role: CrewRole = Field(description="to_cargo: drives to the target; to_checkpoint: road block")
+    checkpoint_rank: int | None = Field(
+        description="Rank of the checkpoint this crew drives to; null for to_cargo"
+    )
 
 
 class RouteFeature(Feature[LineString, RouteProps]):
@@ -56,6 +62,20 @@ class RouteFeature(Feature[LineString, RouteProps]):
 
 class RouteCollection(FeatureCollection[LineString, RouteProps]):
     features: list[RouteFeature]
+
+
+class RouteSegmentProps(BaseModel):
+    crew_id: str
+    mode: TravelMode
+    minutes: float = Field(description="Travel time of this segment (dispatch delay not included)")
+
+
+class RouteSegmentFeature(Feature[LineString, RouteSegmentProps]):
+    pass
+
+
+class RouteSegmentCollection(FeatureCollection[LineString, RouteSegmentProps]):
+    features: list[RouteSegmentFeature]
 
 
 class CheckpointProps(BaseModel):
@@ -85,7 +105,12 @@ class PlanKpi(BaseModel):
 class PlanResponse(BaseModel):
     simulation_id: str
     target: TargetFeature
-    routes: RouteCollection = Field(description="One route per crew, all to the target")
+    routes: RouteCollection = Field(
+        description="One route per crew: to_cargo crew to the target, the others to checkpoints"
+    )
+    route_segments: RouteSegmentCollection = Field(
+        description="The same routes split by travel mode: a drive leg, then a walk leg if any"
+    )
     checkpoints: CheckpointCollection
     collector_eta_min: float
     kpi: PlanKpi

@@ -2,11 +2,11 @@
   "method": "POST",
   "path": "/api/v1/assimilate",
   "body": {
-    "simulation_id": "sim_5738ed6116d2e0af",
+    "simulation_id": "sim_21a61dc8c417c570",
     "observation": {
-      "lat": 54.55006,
-      "lon": 25.58056,
-      "time": "2025-10-05T00:33:26+00:00",
+      "lat": 54.59779,
+      "lon": 25.50651,
+      "time": "2025-10-04T16:28:31+00:00",
       "sigma_km": 1.5,
       "synthetic": true
     }

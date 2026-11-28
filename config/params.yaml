@@ -131,10 +131,10 @@ ecmwf_open:               # IFS open data: forecast for the coming night
 
 demo_nights:              # date of the evening the night starts (Europe/Vilnius)
   - {night: "2025-10-04", label: "First Vilnius Airport closure, 25 balloons", balloons_reported: 25}  # main demo night (§7)
-  - {night: "2025-10-21", label: "Demo night", balloons_reported: null}
-  - {night: "2025-10-26", label: "Demo night", balloons_reported: null}
-  - {night: "2025-11-28", label: "Demo night", balloons_reported: null}
-  - {night: "2026-01-27", label: "Demo night", balloons_reported: null}
+  - {night: "2025-10-21", label: "Second airport closure, several dozen balloons", balloons_reported: null}
+  - {night: "2025-10-26", label: "Up to 66 balloons on radar, shoot-down authorised", balloons_reported: null}
+  - {night: "2025-11-28", label: "Record ~60 balloons on radar, airport shut 8 h", balloons_reported: null}
+  - {night: "2026-01-27", label: "Most intense wave of 2026, landing in Vilnius (Žirmūnai)", balloons_reported: null}
 
 scenario:                 # SYNTHETIC demo inputs served by GET /api/v1/scenarios
   crews:                  # placeholder patrol crews, not real VSAT positions

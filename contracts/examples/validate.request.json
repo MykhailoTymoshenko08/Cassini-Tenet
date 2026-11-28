@@ -1,0 +1,7 @@
+{
+  "method": "POST",
+  "path": "/api/v1/validate",
+  "body": {
+    "simulation_id": "sim_21a61dc8c417c570"
+  }
+}

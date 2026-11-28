@@ -10,6 +10,7 @@ from api.v1.schemas import ErrorResponse
 from core.config import load_params
 
 NOT_FOUND = {404: {"model": ErrorResponse, "description": "Unknown simulation_id or night"}}
+FINDS_INVALID = {503: {"model": ErrorResponse, "description": "finds.csv has the wrong columns"}}
 NOT_IMPLEMENTED = {501: {"model": ErrorResponse, "description": "Backend not implemented yet"}}
 
 

@@ -23,7 +23,7 @@ ACCESS_TYPE = {
 CREW_SPEED_SCALE_KM = 50.0  # priority halves at this straight-line distance to the nearest crew
 
 
-def _block_sum(m: np.ndarray, b: int) -> np.ndarray:
+def block_sum(m: np.ndarray, b: int) -> np.ndarray:
     pv, pu = (-m.shape[0]) % b, (-m.shape[1]) % b
     m = np.pad(m, ((0, pv), (0, pu)))
     return m.reshape(m.shape[0] // b, b, m.shape[1] // b, b).sum(axis=(1, 3))
@@ -33,7 +33,7 @@ def sectors(pr: Products, size_m: float = SECTOR_M):
     """~size_m square sectors: (x, y, mass) arrays, metric."""
     g = pr.grid
     b = max(1, round(size_m / g.cell_m))
-    m = _block_sum(g.mass, b)
+    m = block_sum(g.mass, b)
     iv, iu = np.nonzero(m > 0)
     cell = g.cell_m * b
     x, y = g.uv_to_xy(g.u0 + (iu + 0.5) * cell, g.v0 + (iv + 0.5) * cell)
@@ -60,18 +60,40 @@ def select_target(pr: Products, level: float, crews: list[Place], lc: LandCoverS
     }  # fmt: skip
 
 
+def _assign(crews: list[Place], cargo_routes: list, cps: list, routing: RoutingService):
+    """Fastest crew -> cargo; the others -> checkpoints in rank order.
+
+    Rank 1 gets the remaining crew with the lowest ETA to it, then rank 2, and so on. With
+    more crews than checkpoints, the extra crews double up starting again at rank 1.
+    Returns [(crew, route, role, checkpoint_rank)] in request order.
+    """
+    best = min(range(len(crews)), key=lambda i: cargo_routes[i].eta_min)
+    out = {best: (crews[best], cargo_routes[best], "to_cargo", None)}
+    left = [i for i in range(len(crews)) if i != best]
+    n = 0
+    while left and cps:
+        cp = cps[n % len(cps)]
+        dest = RouteTarget(lon=cp.lon, lat=cp.lat, access_type="road")
+        cand = {i: routing.route(crews[i], dest) for i in left}
+        i = min(cand, key=lambda k: cand[k].eta_min)
+        out[i] = (crews[i], cand[i], "to_checkpoint", cp.rank)
+        left.remove(i)
+        n += 1
+    return [out[i] for i in sorted(out)]
+
+
 def plan(
     pr: Products, level: float, crews: list[Place], origins: list[Place], k: int,
     routing: RoutingService, lc: LandCoverService,
 ) -> dict:  # fmt: skip
     t = select_target(pr, level, crews, lc)
     target = RouteTarget(lon=t["lon"], lat=t["lat"], access_type=t["access_type"])
-    routes = [(c, routing.route(c, target)) for c in crews]
-    best = min(range(len(routes)), key=lambda i: routes[i][1].eta_min)
+    cargo_routes = [routing.route(c, target) for c in crews]
     coll = [routing.route(o, target, dispatch=False) for o in origins]
     collector_eta = round(min(r.eta_min for r in coll), 1)
     cp = routing.checkpoints(pr.contours_ll[level], origins, k)
-    crew_eta = round(routes[best][1].eta_min, 1)
+    assigned = _assign(crews, cargo_routes, cp.checkpoints, routing)
+    crew_eta = round(next(r.eta_min for _, r, role, _ in assigned if role == "to_cargo"), 1)
 
     route_feats = [
         {
@@ -80,10 +102,23 @@ def plan(
             "properties": {
                 "crew_id": c.id, "eta_min": round(r.eta_min, 1), "dispatch_min": r.dispatch_min,
                 "drive_min": r.drive_min, "walk_min": r.walk_min,
-                "distance_km": round(r.distance_km, 2), "is_assigned": i == best,
+                "distance_km": round(r.distance_km, 2), "is_assigned": role == "to_cargo",
+                "role": role, "checkpoint_rank": rank,
             },
         }
-        for i, (c, r) in enumerate(routes)
+        for i, (c, r, role, rank) in enumerate(assigned)
+    ]  # fmt: skip
+    seg_feats = [
+        {
+            "type": "Feature", "id": n,
+            "geometry": {"type": "LineString", "coordinates": [list(p) for p in coords]},
+            "properties": {"crew_id": c.id, "mode": mode, "minutes": minutes},
+        }
+        for n, (c, mode, coords, minutes) in enumerate(
+            (c, mode, coords, minutes)
+            for c, r, _, _ in assigned
+            for mode, coords, minutes in r.segments()
+        )
     ]  # fmt: skip
     cp_feats = [
         {
@@ -103,6 +138,7 @@ def plan(
             "properties": {"p": t["p"], "access_type": t["access_type"]},
         },
         "routes": {"type": "FeatureCollection", "features": route_feats},
+        "route_segments": {"type": "FeatureCollection", "features": seg_feats},
         "checkpoints": {"type": "FeatureCollection", "features": cp_feats},
         "collector_eta_min": collector_eta,
         "kpi": {
