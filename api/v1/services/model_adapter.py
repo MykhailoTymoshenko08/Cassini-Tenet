@@ -208,6 +208,7 @@ class RealModelAdapter:
             t=float(observation.time.timestamp()),
             altitude_m=None if observation.altitude_m is None else float(observation.altitude_m),
             sigma_km=float(observation.sigma_km), synthetic=bool(observation.synthetic),
+            last_contact=bool(getattr(observation, "last_contact", False)),
         )  # fmt: skip
         post, contours, extra, new_state = service.assimilate(state, obs)
         return SimulationResult(

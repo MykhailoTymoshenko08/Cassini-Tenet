@@ -119,6 +119,11 @@ class Observation(LatLon):
     altitude_m: float | None = Field(None, ge=0, le=20000)
     sigma_km: float = Field(1.5, gt=0, le=20, description="Horizontal position error (1 sigma)")
     synthetic: bool = Field(True, description="True for a made-up demo radar contact")
+    last_contact: bool = Field(
+        False,
+        description="Radar lost the target here because it started descending (end of the radar "
+        "track); the real model then conditions on 'descending from this contact on'",
+    )
 
 
 class AssimilateRequest(BaseModel):

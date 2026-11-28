@@ -72,10 +72,12 @@ def plot_demo(case: dict, partial: bool, out: Path, dpi: int = 130) -> None:
     from model.postprocess import geom_to_lonlat
 
     borders = gpd.read_file(cfg.BORDERS_DIR / "lt_by.geojson")
-    titles = ["prior (no radar)", "after radar mark 1", "after radar mark 2"]
+    default = ["prior (no radar)", "after radar mark 1", "after radar mark 2"]
+    titles = [default[j] if "label" not in s else "prior (no radar)" if s["label"] == "prior" else f"after {s['label']}"
+              for j, s in enumerate(case["steps"])]
     colors = {0.95: "#fde0c5", 0.8: "#f4a261", 0.5: "#c0392b"}
     steps = case["steps"]
-    fig, axes = plt.subplots(1, len(steps), figsize=(6.2 * len(steps), 6.6), sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, len(steps), figsize=(5.4 * len(steps), 6.6))
     tl = case["truth"]
     # zoom: union of the prior zone95 and all marks
     b = geom_to_lonlat(steps[0]["contours"][0.95]).bounds
@@ -90,22 +92,33 @@ def plot_demo(case: dict, partial: bool, out: Path, dpi: int = 130) -> None:
         for i, m in enumerate(case["marks"][:j]):
             ax.plot(m.lon, m.lat, marker="^", color="#1f3b73", markersize=11, markeredgecolor="w",
                     zorder=5)
-            ax.annotate(f"radar {i + 1}", (m.lon, m.lat), xytext=(6, 6), textcoords="offset points",
+            ax.annotate("last contact" if getattr(m, "last_contact", False) else f"radar {i + 1}",
+                        (m.lon, m.lat), xytext=(6, 6), textcoords="offset points",
                         fontsize=9, color="#1f3b73", weight="bold")
         ax.plot(tl["landing_lon"], tl["landing_lat"], marker="x", color="k", markersize=12, mew=2.5,
                 zorder=6)
         alon, alat = cfg.VILNIUS_AIRPORT
         ax.plot(alon, alat, marker="*", color="orange", markersize=15, markeredgecolor="k", zorder=6)
-        ax.set_xlim(min(xs) - pad, max(xs) + pad)
-        ax.set_ylim(min(ys) - pad, max(ys) + pad)
+        zoom = s.get("label") == "last contact"  # tiny zone: own extent around it and the marks
+        if zoom:
+            zb = geom_to_lonlat(s["contours"][0.95]).bounds
+            zx = [zb[0], zb[2], tl["landing_lon"]] + [m.lon for m in case["marks"][-2:]]
+            zy = [zb[1], zb[3], tl["landing_lat"]] + [m.lat for m in case["marks"][-2:]]
+            ax.set_xlim(min(zx) - 0.05, max(zx) + 0.05)
+            ax.set_ylim(min(zy) - 0.03, max(zy) + 0.03)
+        else:
+            ax.set_xlim(min(xs) - pad, max(xs) + pad)
+            ax.set_ylim(min(ys) - pad, max(ys) + pad)
         ax.set_aspect(1 / np.cos(np.radians(np.mean(ys))))
         ax.set_xlabel("lon")
         ax.set_ylabel("lat" if j == 0 else "")
         sub = f"80% zone {s['area80']:,.0f} km²"
+        if "core50" in s:
+            sub += f"  ·  50% core {s['core50']:,.0f} km²"
         if s["ess"] is not None:
             sub += f"  ·  ESS {s['ess']:.0f}"
         sub += "\ntrue landing " + ("INSIDE 80% zone" if s["hit"] else f"{s['dist_km']:.1f} km outside")
-        ax.set_title(f"{titles[j]}\n{sub}", fontsize=11)
+        ax.set_title(f"{titles[j]}" + ("  (zoomed)" if zoom else "") + f"\n{sub}", fontsize=11)
     handles = [plt.Rectangle((0, 0), 1, 1, color=colors[lv]) for lv in (0.5, 0.8, 0.95)]
     handles += [plt.Line2D([], [], marker="^", ls="", color="#1f3b73", markersize=9),
                 plt.Line2D([], [], marker="x", ls="", color="k", markersize=9, mew=2),
@@ -117,7 +130,7 @@ def plot_demo(case: dict, partial: bool, out: Path, dpi: int = 130) -> None:
     fig.suptitle(f"Radar assimilation, night {NIGHT}: each contact shrinks the search zone"
                  + ("   [PARTIAL: 10-04 only, launch window truncated]" if partial else ""),
                  fontsize=13, color="firebrick" if partial else "k")
-    fig.tight_layout(rect=(0, 0.07, 1, 0.95))
+    fig.tight_layout(rect=(0, 0.07, 1, 0.92))
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=dpi)
 

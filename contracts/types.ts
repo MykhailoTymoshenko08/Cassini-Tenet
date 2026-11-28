@@ -962,6 +962,12 @@ export interface components {
              * @default true
              */
             synthetic: boolean;
+            /**
+             * Last Contact
+             * @description Radar lost the target here because it started descending (end of the radar track); the real model then conditions on 'descending from this contact on'
+             * @default false
+             */
+            last_contact: boolean;
         };
         /** ParticleCollection */
         ParticleCollection: {

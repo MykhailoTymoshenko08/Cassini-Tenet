@@ -33,6 +33,9 @@ class Obs:
     altitude_m: float | None = None
     sigma_km: float = 1.5
     synthetic: bool = True
+    # radar lost the target here because it started descending (h fell below its float altitude);
+    # the filter then keeps only particles consistent with "descending from now on"
+    last_contact: bool = False
 
 
 def _xy_m(lon, lat, lon0, lat0):
@@ -59,6 +62,11 @@ def weights(sim: SimResult, obs: Obs) -> tuple[np.ndarray, float, float, str | N
     lon, lat, h, air = positions_at(sim, obs.t)
     x, y = _xy_m(lon, lat, obs.lon, obs.lat)
     d2 = np.where(air, x**2 + y**2, np.inf)
+    if obs.last_contact:  # an ascending balloon would stay in radar view: inconsistent
+        k = int(np.clip(np.searchsorted(sim.times, obs.t, side="right"), 1, sim.times.size))
+        with np.errstate(invalid="ignore"):
+            top = np.nanmax(np.where(np.isfinite(sim.tracks[:, :k, 2]), sim.tracks[:, :k, 2], -np.inf), axis=1)
+        d2 = np.where(top >= sim.h_float - 0.5, d2, np.inf)
     dz2 = (h - obs.altitude_m) ** 2 if obs.altitude_m is not None else np.zeros_like(d2)
     sig = obs.sigma_km * 1000.0
     d_near = float(np.sqrt(np.min(d2))) if np.isfinite(d2).any() else np.inf
@@ -185,6 +193,10 @@ def assimilate(prior: SimResult, obs: Obs, seed: int) -> SimResult:
     st.nv[air] = rng.normal(0, cfg.WIND_NOISE_STD, m)
     rejuvenate(st, float(rec[k]), float(prior.params["t_float_median_s"]),
                float(prior.params["t_float_sigma"]), rng)
+    if obs.last_contact:  # floaters start descending now (the radar saw the target go down)
+        flo = st.phase == FLOAT
+        st.phase[flo] = DESCENT
+        st.float_end[flo] = float(rec[k])
 
     # tracks: past copied from the parent, future re-integrated
     tracks = np.full((n, rec.size, 3), np.nan, dtype=np.float32)

@@ -43,6 +43,10 @@ def geom_to_lonlat(g):
     return shapely.transform(g, lambda c: np.column_stack(_inv().transform(c[:, 0], c[:, 1])))
 
 
+def to_metric_geom(g):
+    return shapely.transform(g, lambda c: np.column_stack(_fwd().transform(c[:, 0], c[:, 1])))
+
+
 def _as_area(g) -> Polygon | MultiPolygon:
     if isinstance(g, (Polygon, MultiPolygon)):
         return g
@@ -102,6 +106,39 @@ def contours_points_metric(lon, lat, w=None, levels=LEVELS) -> dict[float, Polyg
             g = g.union(prev)
         out[lv] = prev = _as_area(g)
     return out
+
+
+HOTSPOT_KM2 = 30.0
+PLAN_MAX_KM2 = 40.0  # /plan min-cut works on zones up to this size (routing.checkpoints.min_cut_max_area_km2)
+
+
+def hotspot_points_metric(lon, lat, w=None, target_km2: float = HOTSPOT_KM2) -> tuple[Polygon | MultiPolygon, float]:
+    """densest cells adding up to ~target_km2 (same grid as the contours); returns (geometry, mass)."""
+    x, y = to_metric(lon, lat)
+    mass, tf = density_grid(x, y, w)
+    n = max(1, int(round(target_km2 * 1e6 / CELL_M**2)))
+    order = np.argsort(mass.ravel())[::-1][:n]
+    mask = np.zeros(mass.size, np.uint8)
+    mask[order] = 1
+    mask = mask.reshape(mass.shape)
+    polys = [shape(g) for g, _ in features.shapes(mask, mask=mask.astype(bool), transform=tf)]
+    g = unary_union(polys).simplify(SIMPLIFY_M, preserve_topology=True)
+    g = _drop_small(_as_area(g if g.is_valid else g.buffer(0)))
+    return _as_area(g), float(mass.ravel()[order].sum())
+
+
+def plan_zone(sim: SimResult, contours_m: dict) -> dict:
+    """zone for /plan min-cut: zone80 if <= 40 km², else the 50% core if <= 40 km², else the
+    ~30 km² top-density hotspot. geometry in lon/lat."""
+    for lv, rule in ((0.8, "zone80"), (0.5, "core50")):
+        a = area_km2(contours_m[lv])
+        if a <= PLAN_MAX_KM2:
+            return {"rule": rule, "level": lv, "mass": lv, "area_km2": round(a, 2),
+                    "geometry": _as_area(geom_to_lonlat(contours_m[lv]))}
+    landed = sim.status <= LANDED_OTHER
+    g, m = hotspot_points_metric(sim.end_lon[landed], sim.end_lat[landed])
+    return {"rule": "hotspot", "level": None, "mass": round(m, 4), "area_km2": round(area_km2(g), 2),
+            "geometry": _as_area(geom_to_lonlat(g))}
 
 
 def contours_lonlat(sim: SimResult, levels=LEVELS) -> dict[float, Polygon | MultiPolygon]:

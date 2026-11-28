@@ -1,13 +1,14 @@
 """precompute the 2025-10-04 demo scenario for MODEL_BACKEND=cached (deploys without ERA5 / RAM).
 
-scenario: /simulate (seed 42) -> /assimilate mark 1 -> mark 2 (typical radar seed from the filter
-validation) -> /backtrack from that case's true landing, found 1 h after landing.
+scenario: /simulate (seed 42) -> /assimilate mark 1 -> mark 2 -> last contact (start of descent;
+typical radar seed 102 from data/out/radar_track_validation_20251004.json) -> /backtrack from that case's true landing, found 1 h after landing.
 writes demo_cache/20251004/:
   manifest.json       requests of each step (frontend can replay them) + file index
   results/*.json      adapter-level SimulationResult (particles, contours, params) served by the cache
   responses/*.json    full api responses of the real backend (reference for the frontend and tests)
 
-usage: uv run python model/scripts/export_demo_cache.py   (needs data/era5 + data/out/filter_validation_20251004.json)
+usage: uv run python model/scripts/export_demo_cache.py   (needs data/era5 + data/out/radar_track_validation_20251004.json,
+       written by model/scripts/check_radar_track.py)
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ def main() -> int:
     from api.v1.store import store
     from model.wind import from_epoch, to_epoch
 
-    typ = json.loads((ROOT / "data/out/filter_validation_20251004.json").read_text())["typical_case"]
+    typ = json.loads((ROOT / "data/out/radar_track_validation_20251004.json").read_text())["demo"]
     client = TestClient(app)
     steps, sizes = [], {}
 
@@ -90,7 +91,8 @@ def main() -> int:
 
     manifest = {
         "night": NIGHT, "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "description": "precomputed real-model demo: simulate -> 2 synthetic radar contacts -> backtrack",
+        "description": "precomputed real-model demo: simulate -> synthetic radar marks 1, 2 and last contact "
+                       "(start of descent) -> backtrack",
         "radar_seed": typ["radar_seed"], "prior_seed": PRIOR_SEED, "synthetic_radar": True,
         "steps": steps,
     }

@@ -685,13 +685,17 @@ def test_cached_backend_demo_scenario(monkeypatch):
     other = post("/simulate", {"night": NIGHT, "n_particles": 300})
     assert other["stats"] == ref["stats"]
     parent = body["simulation_id"]
-    for name in ("assimilate_1", "assimilate_2"):
+    m = json.loads((DEMO_DIR / "manifest.json").read_text())
+    names = [x["name"] for x in m["steps"] if x["name"].startswith("assimilate_")]
+    assert len(names) == 3  # marks 1, 2 and last contact
+    for name in names:
         req, ref = _demo_step(name)
         body = post("/assimilate", {**req, "simulation_id": parent})
         s.AssimilationResponse.model_validate(body)
         assert strip_meta(body) == strip_meta(ref)
         parent = body["simulation_id"]
-    assert body["before_after"]["zone80_area_km2_after"] < 1000
+    assert req["observation"]["last_contact"] is True
+    assert body["before_after"]["zone80_area_km2_after"] < 200  # last contact: tens of km²
     req, ref = _demo_step("backtrack")
     body = post("/backtrack", req)
     s.BacktrackResponse.model_validate(body)

@@ -1,6 +1,6 @@
 """pitch visuals for 2025-10-04 at 200 dpi -> data/out/pitch/.
 
-zones (prior), filter typical 3-panel, backtrack demo, animated gif of 40 tracks over the night.
+zones (prior), filter typical 4-panel (marks 1, 2, last contact), backtrack demo, animated gif of 40 tracks over the night.
 usage: .venv/bin/python model/scripts/make_pitch.py   (needs data/era5, data/out/filter_validation_20251004.json
        and demo_cache/20251004/responses/simulate.json)
 """
@@ -18,7 +18,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "model" / "scripts"))
-from model import config as cfg  # noqa: E402
+from model import config as cfg
 
 NIGHT = "2025-10-04"
 DPI = 200
@@ -110,9 +110,10 @@ def gif(sim, contours_ll, out: Path, seed: int = 0) -> None:
 
 def main() -> int:
     from check_backtrack import plot_demo as plot_backtrack
-    from check_filter import PRIOR_SEED, TRUTH_SEED, run_case
+    from check_filter import PRIOR_SEED, TRUTH_SEED
     from check_filter import plot_demo as plot_filter
     from check_post import plot as plot_zones
+    from check_radar_track import run_marks
 
     from model import service
     from model.backtrack import backtrack
@@ -130,12 +131,15 @@ def main() -> int:
     plot_zones(body, state.tracks_sample, p, partial, dpi=DPI)
     files.append(p)
 
-    v = json.loads((cfg.DATA_DIR / "out" / "filter_validation_20251004.json").read_text())
-    typ = v["typical_case"]
+    from model.synthetic_radar import make_synthetic_radar
+
+    v = json.loads((cfg.DATA_DIR / "out" / "radar_track_validation_20251004.json").read_text())
+    typ = v["demo"]
     truth_sim = simulate_raw(NIGHT, n=400, seed=TRUTH_SEED, launch_window_local=state.run_key.window_local)
-    case = run_case(state, sim, truth_sim, typ["radar_seed"])
-    areas = [round(s["area80"], 1) for s in case["steps"]]
-    assert areas == typ["area80_km2"], (areas, typ["area80_km2"])
+    marks, truth = make_synthetic_radar(sim, k=2, seed=typ["radar_seed"], truth_sim=truth_sim, last_contact=True)
+    case = {"steps": run_marks(state, sim, marks, truth), "marks": marks, "truth": truth}
+    areas = [round(s["area80"], 2) for s in case["steps"]]
+    assert areas == [s["area80"] for s in typ["steps"]], (areas, typ["steps"])
     p = OUT / "filter_typical_20251004.png"
     plot_filter(case, partial, p, dpi=DPI)
     files.append(p)

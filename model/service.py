@@ -122,6 +122,15 @@ def make_key(night: _date | str, n: int, seed: int, params: dict[str, Any] | Non
 _OUT: OrderedDict[RunKey, tuple] = OrderedDict()  # contours/extra/state per run (small)
 
 
+def _plan_extra(sim, cm: dict) -> dict:
+    """core (50% hpd) area + the zone /plan should cut (see postprocess.plan_zone), json-ready."""
+    from shapely.geometry import mapping
+
+    pz = pp.plan_zone(sim, cm)
+    return {"core50_km2": round(pp.area_km2(cm[0.5]), 2),
+            "plan_zone": {**pz, "geometry": mapping(pz["geometry"])}}
+
+
 def simulate(night: _date | str, n: int, seed: int, params: dict[str, Any] | None = None):
     """run (or reuse) a wind-conditioned simulation.
     returns (sim, contours_lonlat {0.5, 0.8, 0.95}, extra params dict, ModelState)."""
@@ -131,9 +140,11 @@ def simulate(night: _date | str, n: int, seed: int, params: dict[str, Any] | Non
         hit = _OUT.get(key)
     if hit is not None:
         return (sim, *hit)
-    contours = pp.contours_lonlat(sim)
+    cm = pp.contours_metric(sim)
+    contours = {lv: pp._as_area(pp.geom_to_lonlat(g)) for lv, g in cm.items()}
     extra = {
         **pp.launch_shares(sim),
+        **_plan_extra(sim, cm),
         "partial": key.window_local is not None,
         "launch_window_local": list(key.window_local or (cfg.LAUNCH_LOCAL_START, cfg.LAUNCH_LOCAL_END)),
         "launch_centroid": pp.launch_centroid(sim),
@@ -182,6 +193,8 @@ def assimilate(prior_state: ModelState, obs: pf.Obs):
         "status_counts": post.counts(),
         "airport_risk_landed": round(float(pp.crossed_airport(post)[post.landed].mean()), 4)
         if post.landed.any() else 0.0,
+        "last_contact": bool(obs.last_contact),
+        **_plan_extra(post, cm_post),
     }
     state = ModelState(key=key, partial=prior_state.partial,
                        tracks_sample=pp.tracks_sample(post, TRACKS_SAMPLE_K, TRACKS_SAMPLE_STEP_S),
