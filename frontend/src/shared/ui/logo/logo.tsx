@@ -1,7 +1,9 @@
+import styles from "./logo.module.css";
+
 /** Hourglass mark: a wide forecast narrowing to one point, with the cargo on the ground. */
 export function LogoMark({ size = 22 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+    <svg className={styles.mark} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
       <path d="M14 8H50L32 32Z" fill="none" stroke="currentColor" strokeWidth={5} />
       <path d="M32 32L50 56H14Z" fill="currentColor" />
     </svg>
@@ -25,7 +27,7 @@ export function Wordmark({ height = 15 }: { height?: number }) {
 
 export function Logo({ markSize = 22, wordHeight = 15 }: { markSize?: number; wordHeight?: number }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+    <span className={styles.logo}>
       <LogoMark size={markSize} />
       <Wordmark height={wordHeight} />
     </span>
